@@ -6189,5 +6189,53 @@
         "attenuation_distance": 16
       }
     ]
+  },
+  "sfx_shield_pack_online": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:original/shield_pack/online_1",
+        "attenuation_distance": 22
+      },
+      {
+        "name": "sbw_helldiver:original/shield_pack/online_2",
+        "attenuation_distance": 22
+      },
+      {
+        "name": "sbw_helldiver:original/shield_pack/online_3",
+        "attenuation_distance": 22
+      }
+    ]
+  },
+  "sfx_shield_pack_hit": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:original/shield_pack/hit_1",
+        "attenuation_distance": 18
+      },
+      {
+        "name": "sbw_helldiver:original/shield_pack/hit_2",
+        "attenuation_distance": 18
+      },
+      {
+        "name": "sbw_helldiver:original/shield_pack/hit_3",
+        "attenuation_distance": 18
+      }
+    ]
+  },
+  "sfx_shield_pack_break": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:original/shield_pack/break_1",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "sbw_helldiver:original/shield_pack/break_2",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "sbw_helldiver:original/shield_pack/break_3",
+        "attenuation_distance": 24
+      }
+    ]
   }
 }
