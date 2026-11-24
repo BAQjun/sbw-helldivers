@@ -21,8 +21,8 @@ void main() {
 #ifdef SBW_ENERGY_POST
  if(gl_FragCoord.z>texture(SceneDepth,gl_FragCoord.xy/Viewport).r+0.000002)discard;
 #endif
- if(EffectMode>.5){float core=exp(-pow((effectUV.x-.5)*4.8,2.));float flow=.8+.2*sin(effectUV.y*55.-EffectTime*38.);vec3 c=mix(vec3(1.,.57,.16),vec3(1.,.96,.76),core);fragColor=vec4(c,(.12+.82*core)*Strength*flow)*vertexColor*ColorModulator;return;}
- float a=effectUV.y*3.14159265;float b=effectUV.x*6.2831853;vec3 n=vec3(sin(a)*cos(b),cos(a),sin(a)*sin(b));vec3 w=pow(abs(n),vec3(8.));w/=max(w.x+w.y+w.z,.001);vec3 p=n*ShieldRadius*1.25;
+ if(EffectMode>.5 && EffectMode<1.5){float core=exp(-pow((effectUV.x-.5)*4.8,2.));float flow=.8+.2*sin(effectUV.y*55.-EffectTime*38.);vec3 c=mix(vec3(1.,.57,.16),vec3(1.,.96,.76),core);fragColor=vec4(c,(.12+.82*core)*Strength*flow)*vertexColor*ColorModulator;return;}
+ float a=effectUV.y*3.14159265;float b=effectUV.x*6.2831853;vec3 n=vec3(sin(a)*cos(b),cos(a),sin(a)*sin(b));vec3 w=pow(abs(n),vec3(8.));w/=max(w.x+w.y+w.z,.001);vec3 p=n*ShieldRadius*(EffectMode>1.5 ? 3.8 : 1.25);
  float grid=hexline(p.yz)*w.x+hexline(p.xz)*w.y+hexline(p.xy)*w.z;
  float rim=pow(1.-clamp(abs(dot(n,normalize(ViewVector-n*ShieldRadius))),0.,1.),3.4);
  float pulse=.82+.18*sin(EffectTime*2.5+n.y*6.);

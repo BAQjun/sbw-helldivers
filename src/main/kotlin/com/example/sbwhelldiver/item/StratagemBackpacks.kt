@@ -30,6 +30,9 @@ object StratagemBackpacks {
     internal fun createWarpPack(properties: Item.Properties): WarpPack =
         if (usesCurios) BackpackCurios.createWarpPack(properties) else WarpPack(properties)
 
+    internal fun createShieldPack(properties: Item.Properties): ShieldPack =
+        if (usesCurios) BackpackCurios.createShieldPack(properties) else ShieldPack(properties)
+
     fun handlesBackpackKey(stack: ItemStack?): Boolean = when (stack?.item) {
         is GuardDogBackpack, is SupplyBackpack, is JumpPack, is HoverPack, is WarpPack -> true
         else -> false

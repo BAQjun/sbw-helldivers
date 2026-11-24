@@ -1,6 +1,9 @@
 package com.example.sbwhelldiver.entity
 
 import com.example.sbwhelldiver.MOD_ID
+import com.example.sbwhelldiver.item.ShieldPackCharge
+import net.minecraft.server.level.ServerPlayer
+import net.minecraft.world.entity.Entity
 import com.example.sbwhelldiver.compat.TaczBulletAccess
 import com.atsuishio.superbwarfare.entity.projectile.IBulletProperties
 import net.minecraft.server.level.ServerLevel
@@ -19,19 +22,36 @@ object ShieldInterception {
     // Track loaded generators instead of scanning every mob/item in every world
     // twenty times per second, including worlds with no shields at all.
     private val loaded=java.util.IdentityHashMap<ServerLevel,MutableSet<ShieldGeneratorEntity>>()
+    private val projectiles = java.util.IdentityHashMap<ServerLevel, MutableSet<Projectile>>()
+
     @SubscribeEvent(priority=net.neoforged.bus.api.EventPriority.LOWEST)
     fun joined(event:net.neoforged.neoforge.event.entity.EntityJoinLevelEvent){
-        val shield=event.entity as? ShieldGeneratorEntity ?: return
-        val level=event.level as? ServerLevel ?: return
-        loaded.getOrPut(level){linkedSetOf()}.add(shield)
+        val level = event.level as? ServerLevel ?: return
+        when (val entity = event.entity) {
+            is ShieldGeneratorEntity -> loaded.getOrPut(level) { linkedSetOf() }.add(entity)
+            is Projectile -> if (entity !is TaczBulletAccess) projectiles.getOrPut(level) { linkedSetOf() }.add(entity)
+        }
     }
-    @SubscribeEvent fun left(event:net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent){
-        val shield=event.entity as? ShieldGeneratorEntity ?: return
-        val level=event.level as? ServerLevel ?: return
-        loaded[level]?.let {it.remove(shield);if(it.isEmpty())loaded.remove(level)}
+
+    @SubscribeEvent fun left(event:net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent) {
+        val level = event.level as? ServerLevel ?: return
+        when (val entity = event.entity) {
+            is ShieldGeneratorEntity -> loaded[level]?.remove(entity)
+            is Projectile -> projectiles[level]?.remove(entity)
+        }
     }
-    @SubscribeEvent fun unload(event:net.neoforged.neoforge.event.level.LevelEvent.Unload){(event.level as? ServerLevel)?.let {loaded.remove(it)}}
-    @SubscribeEvent fun stopped(event:net.neoforged.neoforge.event.server.ServerStoppedEvent){loaded.clear()}
+
+    @SubscribeEvent fun unload(event:net.neoforged.neoforge.event.level.LevelEvent.Unload) {
+        val level = event.level as? ServerLevel ?: return
+        loaded.remove(level)
+        projectiles.remove(level)
+    }
+
+    @SubscribeEvent fun stopped(event:net.neoforged.neoforge.event.server.ServerStoppedEvent) {
+        loaded.clear()
+        projectiles.clear()
+    }
+
     fun entry(from:Vec3,to:Vec3,center:Vec3,radius:Double=ShieldGeneratorEntity.RADIUS):Double? {
         val p=from.subtract(center);val v=to.subtract(from);val c=p.lengthSqr()-radius*radius
         if(c< -1e-7)return null // Outbound fire is never intercepted.
@@ -53,28 +73,66 @@ object ShieldInterception {
     }
     @SubscribeEvent fun tick(event:net.neoforged.neoforge.event.tick.LevelTickEvent.Pre){
         val level=event.level as? ServerLevel ?: return
-        val shields=loaded[level]?.filter {it.shieldOnline&&!it.isRemoved} ?: return
-        if(shields.isEmpty())return
+        val shields = loaded[level].orEmpty().filter { it.shieldOnline && !it.isRemoved }
+        val wearers = level.players().filter(ShieldPackCharge::online)
+        if (shields.isEmpty() && wearers.isEmpty()) return
         // TACZ inserts the sphere into its own sorted, block-clipped ray hits.
         // Sweeping it here would absorb before nearer entities and miss newly spawned bullets.
-        // Absorption removes entities; iterate a snapshot so removing one round
-        // cannot invalidate the world's live iterator or skip the next round.
-        for(p in level.allEntities.filterIsInstance<Projectile>())if(p !is TaczBulletAccess)intercept(p,shields)
+        // Absorption removes entities and fires the leave event during this sweep.
+        for (projectile in projectiles[level]?.toList().orEmpty()) intercept(projectile, shields, wearers)
     }
-    fun intercept(p:Projectile,shields:List<ShieldGeneratorEntity>):Boolean {
-        if(p.isRemoved || p.level().isClientSide)return false
-        val from=p.position();val to=from.add(p.deltaMovement)
-        var nearest:ShieldGeneratorEntity?=null;var fraction=Double.POSITIVE_INFINITY
-        for(shield in shields)if(shield.shieldOnline){
-            val t=entry(from,to,shield.shieldCenter()) ?: continue
-            if(t<fraction){nearest=shield;fraction=t}
+    data class Impact(val target: Entity, val location: Vec3)
+
+    fun findImpact(level: ServerLevel, projectile: Projectile, from: Vec3, to: Vec3): Impact? =
+        nearest(projectile, from, to, loaded[level].orEmpty(), level.players())
+
+    private fun nearest(projectile: Projectile, from: Vec3, to: Vec3,
+                        shields: Collection<ShieldGeneratorEntity>, wearers: List<ServerPlayer>): Impact? {
+        var target: Entity? = null
+        var fraction = Double.POSITIVE_INFINITY
+        fun consider(entity: Entity, t: Double) {
+            if (t < fraction) {
+                target = entity
+                fraction = t
+            }
         }
-        val shield=nearest ?: return false
-        val point=from.lerp(to,fraction)
-        val block=p.level().clip(ClipContext(from,to,ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,p))
-        if(block.type!=HitResult.Type.MISS && block.location.distanceToSqr(from)<point.distanceToSqr(from)-1e-6)return false
-        if(!shield.absorb(projectileDamage(p,point),point))return false
-        p.setPos(point);p.discard() // Absorption never invokes an explosive projectile's terrain/area impact handler.
+        for (shield in shields) {
+            if (shield.shieldOnline && !shield.isRemoved) {
+                val t = entry(from, to, shield.shieldCenter(), ShieldGeneratorEntity.RADIUS) ?: continue
+                consider(shield, t)
+            }
+        }
+        for (wearer in wearers) {
+            if (projectile.owner == wearer) continue
+            val center = ShieldPackCharge.center(wearer)
+            val t = entry(from, to, center, ShieldPackCharge.RADIUS) ?: continue
+            if (t < fraction && ShieldPackCharge.online(wearer)) consider(wearer, t)
+        }
+        return target?.let { Impact(it, from.lerp(to, fraction)) }
+    }
+
+    fun absorbImpact(projectile: Projectile, target: Entity, point: Vec3): Boolean = when (target) {
+        is ShieldGeneratorEntity -> atSurface(point, target.shieldCenter(), ShieldGeneratorEntity.RADIUS) &&
+            target.absorb(projectileDamage(projectile, point), point)
+        is ServerPlayer -> atSurface(point, ShieldPackCharge.center(target), ShieldPackCharge.RADIUS) &&
+            ShieldPackCharge.absorb(target, projectileDamage(projectile, point), point)
+        else -> false
+    }
+
+    private fun atSurface(point: Vec3, center: Vec3, radius: Double): Boolean =
+        abs(point.distanceToSqr(center) - radius * radius) <= 1e-4
+
+    fun intercept(p: Projectile, shields: List<ShieldGeneratorEntity>, wearers: List<ServerPlayer> = emptyList()): Boolean {
+        if (p.isRemoved || p.level().isClientSide) return false
+        val from = p.position()
+        val to = from.add(p.deltaMovement)
+        val impact = nearest(p, from, to, shields, wearers) ?: return false
+        val point = impact.location
+        val block = p.level().clip(ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p))
+        if (block.type != HitResult.Type.MISS && block.location.distanceToSqr(from) < point.distanceToSqr(from) - 1e-6) return false
+        if (!absorbImpact(p, impact.target, point)) return false
+        p.setPos(point)
+        p.discard() // Absorption does not invoke explosive projectile impact handlers.
         return true
     }
 }

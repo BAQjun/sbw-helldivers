@@ -170,6 +170,11 @@ public final class FieldVolumeRenderer {
                 energy.add(entity);
             }
         }
+        for (var player : mc.level.players()) {
+            if (player.distanceToSqr(camera) < 80 * 80 && ShieldGeneratorClient.INSTANCE.visiblePersonalShield(player)) {
+                energy.add(player);
+            }
+        }
         visible=fields.size();
         float[] fuelFlames=FlameJetVisual.INSTANCE.volumeInstances(event.getPartialTick().getGameTimeDeltaPartialTick(false),camera,event.getFrustum());
         float[] impacts=OrbitalLaserImpact.INSTANCE.volumeInstances(event.getPartialTick().getGameTimeDeltaPartialTick(false),camera,event.getFrustum());

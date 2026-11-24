@@ -9,6 +9,8 @@ import com.example.sbwhelldiver.item.JumpPackFlight
 import com.example.sbwhelldiver.item.StratagemBackpacks
 import com.example.sbwhelldiver.item.SupplyBackpack
 import com.example.sbwhelldiver.item.WarpPack
+import com.example.sbwhelldiver.item.ShieldPack
+import com.example.sbwhelldiver.item.ShieldPackCharge
 import com.example.sbwhelldiver.item.WarpPackFlight
 import net.minecraft.client.Minecraft
 import net.minecraft.core.registries.BuiltInRegistries
@@ -50,6 +52,7 @@ object BackpackStatusHud {
                 Meter(remaining)
             }
             is SupplyBackpack -> Meter(SupplyBackpack.cases(stack).toFloat() / SupplyBackpack.CAPACITY)
+            is ShieldPack -> Meter(ShieldPackCharge.read(stack).health(gameTime) / ShieldPackCharge.CAPACITY)
             is WarpPack -> {
                 val energy = WarpPackVisual.displayEnergy(stack)
                 val tint = when (WarpPackFlight.phase(energy)) {
