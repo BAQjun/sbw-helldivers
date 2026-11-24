@@ -12,6 +12,7 @@ object StratagemCooldownConfig {
         "jump_pack" to 480.0,
         "hover_pack" to 480.0,
         "warp_pack" to 480.0,
+        "shield_pack" to 480.0,
         "guard_dog" to 480.0,
         "laser_guard_dog" to 480.0,
         "stun_guard_dog" to 480.0,

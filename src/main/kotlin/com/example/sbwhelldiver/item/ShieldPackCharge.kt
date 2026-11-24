@@ -1,0 +1,84 @@
+package com.example.sbwhelldiver.item
+
+import com.example.sbwhelldiver.MOD_ID
+import net.minecraft.nbt.CompoundTag
+import net.minecraft.server.level.ServerPlayer
+import net.minecraft.tags.DamageTypeTags
+import net.minecraft.world.entity.player.Player
+import net.minecraft.world.item.ItemStack
+import net.minecraft.world.phys.Vec3
+
+import net.minecraftforge.eventbus.api.EventPriority
+import net.minecraftforge.eventbus.api.SubscribeEvent
+import net.minecraftforge.event.entity.living.LivingAttackEvent
+import net.minecraftforge.fml.common.Mod
+
+@Mod.EventBusSubscriber(modid = MOD_ID)
+object ShieldPackCharge {
+    const val CAPACITY = 150f
+    const val HIT_DELAY = 60 * 20
+    const val BREAK_DELAY = 12 * 20
+    const val REGEN_PER_TICK = 150f / 20f
+    const val RADIUS = 1.42
+
+    private const val KEY = "PersonalShield"
+    private val full = State(CAPACITY, 0L, Vec3.ZERO)
+
+    data class State(val storedHealth: Float, val recoveryAt: Long, val impact: Vec3) {
+        val brokenAt get() = if (storedHealth == 0f) recoveryAt - BREAK_DELAY else null
+        val hitAt get() = recoveryAt - if (storedHealth == 0f) BREAK_DELAY else HIT_DELAY
+
+        fun health(now: Long): Float = (storedHealth +
+            (now - recoveryAt).coerceIn(0L, 20L) * REGEN_PER_TICK).coerceAtMost(CAPACITY)
+    }
+
+    fun read(stack: ItemStack): State {
+        val data = stack.tag ?: return full
+        if (!data.contains(KEY, 10)) return full
+        val shield = data.getCompound(KEY)
+        val health = shield.getFloat("Health").takeIf { it.isFinite() }?.coerceIn(0f, CAPACITY) ?: CAPACITY
+        return State(health, shield.getLong("RecoveryAt"),
+            Vec3(shield.getDouble("X"), shield.getDouble("Y"), shield.getDouble("Z")))
+    }
+
+    fun equipped(player: Player): ItemStack? =
+        if (player.isAlive && !player.isSpectator) StratagemBackpacks.equipped(player)?.takeIf { it.item is ShieldPack }
+        else null
+
+    fun center(player: Player, partial: Float = 1f): Vec3 =
+        player.getPosition(partial).add(0.0, player.bbHeight * 0.53, 0.0)
+
+    fun online(player: ServerPlayer): Boolean {
+        val pack = equipped(player) ?: return false
+        return read(pack).health(player.serverLevel().server.overworld().gameTime) > 0f
+    }
+
+    fun absorb(player: ServerPlayer, amount: Float, point: Vec3?): Boolean {
+        if (amount.isNaN() || amount < 0f) return false
+        val pack = equipped(player) ?: return false
+        val level = player.serverLevel()
+        val now = level.server.overworld().gameTime
+        val health = read(pack).health(now)
+        if (health <= 0f) return false
+        if (amount == 0f) return true
+
+        val remaining = (health - amount).coerceAtLeast(0f)
+        val broken = remaining == 0f
+        val direction = point?.subtract(center(player))?.normalize() ?: Vec3.ZERO
+        val data = CompoundTag()
+        data.putFloat("Health", remaining)
+        data.putLong("RecoveryAt", now + if (broken) BREAK_DELAY else HIT_DELAY)
+        data.putDouble("X", direction.x)
+        data.putDouble("Y", direction.y)
+        data.putDouble("Z", direction.z)
+        pack.orCreateTag.put(KEY, data)
+        return true
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    fun hurt(event: LivingAttackEvent) {
+        val player = event.entity as? ServerPlayer ?: return
+        if (player.abilities.invulnerable || event.source.`is`(DamageTypeTags.BYPASSES_INVULNERABILITY) || event.amount <= 0f) return
+        if (absorb(player, event.amount, event.source.sourcePosition)) event.isCanceled = true
+    }
+}

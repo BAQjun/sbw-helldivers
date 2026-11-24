@@ -54,6 +54,7 @@ internal object BackpackCurios {
 
     fun createHoverPack(properties: Item.Properties): HoverPack = CurioHoverPack(properties)
     fun createWarpPack(properties: Item.Properties): WarpPack = CurioWarpPack(properties)
+    fun createShieldPack(properties: Item.Properties): ShieldPack = CurioShieldPack(properties)
 
 
     private fun slots(player: Player) =
@@ -169,6 +170,10 @@ private class CurioHoverPack(properties: Item.Properties) : HoverPack(properties
     override fun canEquipFromUse(slotContext: SlotContext, stack: ItemStack) = true
 }
 private class CurioWarpPack(properties: Item.Properties) : WarpPack(properties), ICurioItem {
+    override fun canEquipFromUse(slotContext: SlotContext, stack: ItemStack) = true
+}
+
+private class CurioShieldPack(properties: Item.Properties) : ShieldPack(properties), ICurioItem {
     override fun canEquipFromUse(slotContext: SlotContext, stack: ItemStack) = true
 }
 

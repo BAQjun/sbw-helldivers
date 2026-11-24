@@ -1,6 +1,12 @@
 package com.example.sbwhelldiver.client
 
+import com.example.sbwhelldiver.item.ShieldPackCharge
 import com.example.sbwhelldiver.entity.ShieldGeneratorEntity
+import net.minecraft.world.entity.Entity
+import net.minecraft.world.entity.player.Player
+import net.minecraft.client.renderer.MultiBufferSource
+import net.minecraft.client.renderer.ShaderInstance
+import org.joml.Matrix4f
 import com.example.sbwhelldiver.entity.AbstractHellpodEntity.Phase
 import com.atsuishio.superbwarfare.client.animation.AnimationPlayType
 import com.mojang.blaze3d.vertex.PoseStack
@@ -25,6 +31,54 @@ object ShieldGeneratorClient {
         }
         if(g.phase==Phase.RETRACTING)g.getAnimationInstance()?.context?.stopAnimation("animation.shield.broken",0)
     }
+    fun visiblePersonalShield(entity: Entity): Boolean {
+        val player = entity as? Player ?: return false
+        val stack = ShieldPackCharge.equipped(player) ?: return false
+        val state = ShieldPackCharge.read(stack)
+        val now = player.level().gameTime
+        return state.health(now) > 0f || state.brokenAt?.let { now - it in 0L..11L } == true
+    }
+
+    private class Shell(private val lat: Int, private val lon: Int) {
+        private val points = Array(lat + 1) { y ->
+            val a = PI * y / lat
+            Array(lon + 1) { x ->
+                val b = 2 * PI * x / lon
+                Vec3(sin(a) * cos(b), cos(a), sin(a) * sin(b))
+            }
+        }
+
+        fun draw(matrix: Matrix4f, buffers: MultiBufferSource, center: Vec3, radius: Double) {
+            val out = buffers.getBuffer(ShieldRenderTypes.ENERGY)
+            fun vertex(y: Int, x: Int) {
+                val unit = points[y][x]
+                out.vertex(matrix, (center.x + unit.x * radius).toFloat(),
+                    (center.y + unit.y * radius).toFloat(), (center.z + unit.z * radius).toFloat())
+                    .color(1f, 1f, 1f, 1f).uv(x.toFloat() / lon, y.toFloat() / lat).endVertex()
+            }
+            for (y in 0 until lat) for (x in 0 until lon) {
+                vertex(y, x)
+                vertex(y + 1, x)
+                vertex(y + 1, x + 1)
+                vertex(y, x + 1)
+            }
+        }
+    }
+
+    private val relayShell = Shell(32, 96)
+    private val personalShell = Shell(16, 36)
+
+    private fun uniforms(shader: ShaderInstance, center: Vec3, radius: Double, now: Double,
+                         strength: Float, breakFlash: Float, mode: Float) {
+        shader.getUniform("ShieldCenter")?.set(center.x.toFloat(), center.y.toFloat(), center.z.toFloat())
+        shader.getUniform("ShieldRadius")?.set(radius.toFloat())
+        shader.getUniform("Strength")?.set(strength)
+        shader.getUniform("EffectTime")?.set((now / 20 % 1000).toFloat())
+        shader.getUniform("BreakFlash")?.set(breakFlash)
+        shader.getUniform("ViewVector")?.set(-center.x.toFloat(), -center.y.toFloat(), -center.z.toFloat())
+        shader.getUniform("EffectMode")?.set(mode)
+    }
+
     /** Each sphere and beam is flushed immediately with its own uniforms.
      * Deferring a shared material would apply beam mode to the shield sphere. */
     fun renderScene(partial:Float,camera:Vec3,pose:PoseStack,buffers:net.minecraft.client.renderer.MultiBufferSource,flush:Runnable){
@@ -37,10 +91,8 @@ object ShieldGeneratorClient {
             if(fading<=0 || g.distanceToSqr(camera.x,camera.y,camera.z)>192.0*192)continue
             val f=formation.coerceIn(0.0,1.0);val radius=ShieldGeneratorEntity.RADIUS*(f*f*(3-2*f)).coerceAtLeast(.015)*(if(g.phase==Phase.RETRACTING)max(.4,fading) else 1.0)
             val center=g.shieldCenter(partial).subtract(camera);val view=center.scale(-1.0)
-            shader.getUniform("ShieldCenter")?.set(center.x.toFloat(),center.y.toFloat(),center.z.toFloat())
-            shader.getUniform("ShieldRadius")?.set(radius.toFloat());shader.getUniform("Strength")?.set(fading.toFloat())
-            shader.getUniform("EffectTime")?.set((now/20%1000).toFloat());shader.getUniform("BreakFlash")?.set(if(g.shieldBroken)exp(-brokenAge*.35).toFloat() else 0f)
-            shader.getUniform("ViewVector")?.set(view.x.toFloat(),view.y.toFloat(),view.z.toFloat())
+            uniforms(shader, center, radius, now, fading.toFloat(),
+                if (g.shieldBroken) exp(-brokenAge * .35).toFloat() else 0f, 0f)
             val hits=g.shieldHits.getList("hits",10);var liveHits=0
             repeat(8){i->
                 val hit=hits.getOrNull(i) as? net.minecraft.nbt.CompoundTag;val age=if(hit==null)100.0 else (now-hit.getLong("time"))/20
@@ -48,16 +100,7 @@ object ShieldGeneratorClient {
                 if(age in 0.0..1.2)liveHits++
                 shader.getUniform("Hit$i")?.set(n.x.toFloat(),n.y.toFloat(),n.z.toFloat(),age.toFloat())
             }
-            shader.getUniform("EffectMode")?.set(0f)
-            val out=buffers.getBuffer(ShieldRenderTypes.ENERGY)
-            val lat=32;val lon=96
-            fun point(y:Int,x:Int):Vec3{val a=PI*y/lat;val b=2*PI*x/lon;return center.add(sin(a)*cos(b)*radius,cos(a)*radius,sin(a)*sin(b)*radius)}
-            for(y in 0 until lat)for(x in 0 until lon){
-                // UVs carry world-space spherical coordinates. Position already includes the camera
-                // pose matrix, so deriving a surface normal from Position would rotate hit locations.
-                val corners=arrayOf(y to x,y+1 to x,y+1 to x+1,y to x+1)
-                for((cy,cx) in corners){val p=point(cy,cx);out.vertex(matrix,p.x.toFloat(),p.y.toFloat(),p.z.toFloat()).color(1f,1f,1f,1f).uv(cx.toFloat()/lon,cy.toFloat()/lat).endVertex()}
-            }
+            relayShell.draw(matrix, buffers, center, radius)
             flush.run()
             if(g.shieldOnline){
                 shader.getUniform("EffectMode")?.set(1f);val beam=buffers.getBuffer(ShieldRenderTypes.ENERGY)
@@ -71,6 +114,29 @@ object ShieldGeneratorClient {
                 beamLayer(.16,.38,.25f);beamLayer(.04,.065,.95f);flush.run()
             }
             renderedFrames++;if(liveHits>0)renderedImpactFrames++
+        }
+        for (player in level.players()) {
+            val stack = ShieldPackCharge.equipped(player) ?: continue
+            val center = ShieldPackCharge.center(player, partial).subtract(camera)
+            if (center.lengthSqr() > 80.0 * 80.0) continue
+
+            val state = ShieldPackCharge.read(stack)
+            val now = level.gameTime + partial.toDouble()
+            val brokenAge = state.brokenAt?.let { now - it }
+            val health = state.health(level.gameTime)
+            val strength = if (health > 0f) .86f else {
+                if (brokenAge == null || brokenAge !in 0.0..<12.0) continue
+                (.86 * (1.0 - brokenAge / 12.0)).toFloat()
+            }
+            val flash = if (health == 0f && brokenAge != null) exp(-brokenAge * .35).toFloat() else 0f
+            val radius = ShieldPackCharge.RADIUS
+            uniforms(shader, center, radius, now, strength, flash, 2f)
+            val hit = state.impact
+            val age = (now - state.hitAt) / 20.0
+            shader.getUniform("Hit0")?.set(hit.x.toFloat(), hit.y.toFloat(), hit.z.toFloat(), age.toFloat())
+            for (index in 1..7) shader.getUniform("Hit$index")?.set(0f, 0f, 0f, 100f)
+            personalShell.draw(matrix, buffers, center, radius)
+            flush.run()
         }
     }
 }

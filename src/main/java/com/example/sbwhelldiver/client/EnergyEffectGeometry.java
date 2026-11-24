@@ -107,7 +107,7 @@ final class EnergyEffectGeometry implements MultiBufferSource {
     static void draw(List<net.minecraft.world.entity.Entity> entities,float partial,Vec3 camera,Matrix4f projection,Matrix3f inverseView,int w,int h)throws IOException {
         if(entities.isEmpty())return;
         Matrix4f matrix=new Matrix4f(projection).mul(new Matrix4f().set3x3(new Matrix3f(inverseView).invert()));
-        if(entities.stream().anyMatch(e->e instanceof ShieldGeneratorEntity)){
+        if(entities.stream().anyMatch(e->e instanceof ShieldGeneratorEntity || e instanceof net.minecraft.world.entity.player.Player)){
             shield.prepare(matrix,w,h);
             ShieldGeneratorClient.INSTANCE.renderScene(partial,camera,new PoseStack(),shield,shield::flush);
             shieldFrames++;

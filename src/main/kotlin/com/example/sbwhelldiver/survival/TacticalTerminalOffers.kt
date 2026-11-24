@@ -57,6 +57,7 @@ object TacticalTerminalOffers {
         offer(TerminalCategory.BACKPACK, "jump_pack", 180, 40, 5),
         offer(TerminalCategory.BACKPACK, "hover_pack", 200, 45, 5),
         offer(TerminalCategory.BACKPACK, "warp_pack", 300, 90, 10),
+        offer(TerminalCategory.BACKPACK, "shield_pack", 275, 80, 8),
         offer(TerminalCategory.BACKPACK, "guard_dog", 180, 40, 5),
         offer(TerminalCategory.BACKPACK, "laser_guard_dog", 260, 70, 10),
         offer(TerminalCategory.BACKPACK, "stun_guard_dog", 280, 80, 10),

@@ -12,6 +12,7 @@ import com.example.sbwhelldiver.item.GuardDogBackpack
 import com.example.sbwhelldiver.item.StratagemBackpacks
 import com.example.sbwhelldiver.item.HoverPack
 import com.example.sbwhelldiver.item.WarpPack
+import com.example.sbwhelldiver.item.ShieldPack
 import com.example.sbwhelldiver.item.JumpPack
 import com.example.sbwhelldiver.item.SupplyBackpack
 
@@ -573,7 +574,7 @@ object GuardDogVisual {
 
             val pack = StratagemBackpacks.equipped(player) ?: return
             val item = pack.item
-            if (item is JumpPack || item is HoverPack || item is WarpPack || item is SupplyBackpack) {
+            if (item is JumpPack || item is HoverPack || item is WarpPack || item is ShieldPack || item is SupplyBackpack) {
                 pose.pushPose()
                 parentModel.body.translateAndRotate(pose)
                 // The supply mesh places the shared shoulder straps slightly off the Guard Dog origin.
@@ -594,6 +595,8 @@ object GuardDogVisual {
                     SupplyBackpackVisual.draw(pack, pose, buffers, light)
                 } else if (item is HoverPack) {
                     HoverPackVisual.draw(pose, buffers, light, player, partial, age)
+                } else if (item is ShieldPack) {
+                    ShieldPackVisual.draw(pose, buffers, light)
                 } else if (item is WarpPack) {
                     WarpPackVisual.draw(pack, pose, buffers, light)
                 } else {
