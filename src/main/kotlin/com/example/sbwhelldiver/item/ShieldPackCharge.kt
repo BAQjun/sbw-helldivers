@@ -26,6 +26,7 @@ object ShieldPackCharge {
     const val RADIUS = 1.42
 
     private const val KEY = "PersonalShield"
+    private const val SHIELD_SOUND_VOLUME = 0.3f
     private val full = State(CAPACITY, 0L, Vec3.ZERO)
     private val activePacks = WeakHashMap<ServerPlayer, ItemStack>()
     private val nextHitSoundAt = WeakHashMap<ServerPlayer, Long>()
@@ -71,7 +72,7 @@ object ShieldPackCharge {
         }
         if (activePacks[player] !== pack) {
             activePacks[player] = pack
-            playSound(player, "sfx_shield_pack_online", 0.35f)
+            playSound(player, "sfx_shield_pack_online")
         }
     }
 
@@ -97,18 +98,22 @@ object ShieldPackCharge {
         if (broken) {
             activePacks.remove(player)
             nextHitSoundAt.remove(player)
-            playSound(player, "sfx_shield_pack_break", 0.4f)
+            playSound(player, "sfx_shield_pack_break")
         } else if (now >= (nextHitSoundAt[player] ?: 0L)) {
             nextHitSoundAt[player] = now + 8
-            playSound(player, "sfx_shield_pack_hit", 0.3f)
+            playSound(player, "sfx_shield_pack_hit")
         }
         return true
     }
 
-    private fun playSound(player: ServerPlayer, key: String, volume: Float) {
-        val center = center(player)
-        val sound = ModSounds.EVENTS.getValue(key).get()
-        player.serverLevel().playSound(null, center.x, center.y, center.z, sound, SoundSource.PLAYERS, volume, 1f)
+    private fun playSound(player: ServerPlayer, event: String) {
+        val position = center(player)
+        val level = player.serverLevel()
+        // Each Wwise random container chooses a clip independently. The manifest stores the layer gains.
+        for (key in listOf(event, "${event}_layer")) {
+            val sound = ModSounds.EVENTS.getValue(key).get()
+            level.playSound(null, position.x, position.y, position.z, sound, SoundSource.PLAYERS, SHIELD_SOUND_VOLUME, 1f)
+        }
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
