@@ -1,8 +1,10 @@
 package com.example.sbwhelldiver.item
 
 import com.example.sbwhelldiver.MOD_ID
+import com.example.sbwhelldiver.init.ModSounds
 import net.minecraft.nbt.CompoundTag
 import net.minecraft.server.level.ServerPlayer
+import net.minecraft.sounds.SoundSource
 import net.minecraft.tags.DamageTypeTags
 import net.minecraft.world.entity.player.Player
 import net.minecraft.world.item.ItemStack
@@ -12,6 +14,8 @@ import net.minecraftforge.eventbus.api.EventPriority
 import net.minecraftforge.eventbus.api.SubscribeEvent
 import net.minecraftforge.event.entity.living.LivingAttackEvent
 import net.minecraftforge.fml.common.Mod
+import net.minecraftforge.event.TickEvent
+import java.util.WeakHashMap
 
 @Mod.EventBusSubscriber(modid = MOD_ID)
 object ShieldPackCharge {
@@ -23,6 +27,8 @@ object ShieldPackCharge {
 
     private const val KEY = "PersonalShield"
     private val full = State(CAPACITY, 0L, Vec3.ZERO)
+    private val activePacks = WeakHashMap<ServerPlayer, ItemStack>()
+    private val nextHitSoundAt = WeakHashMap<ServerPlayer, Long>()
 
     data class State(val storedHealth: Float, val recoveryAt: Long, val impact: Vec3) {
         val brokenAt get() = if (storedHealth == 0f) recoveryAt - BREAK_DELAY else null
@@ -53,6 +59,22 @@ object ShieldPackCharge {
         return read(pack).health(player.serverLevel().server.overworld().gameTime) > 0f
     }
 
+    @SubscribeEvent
+    fun tick(event: TickEvent.PlayerTickEvent) {
+        if (event.phase != TickEvent.Phase.END) return
+        val player = event.player as? ServerPlayer ?: return
+        val pack = equipped(player)
+        if (pack == null || read(pack).health(player.serverLevel().server.overworld().gameTime) <= 0f) {
+            activePacks.remove(player)
+            nextHitSoundAt.remove(player)
+            return
+        }
+        if (activePacks[player] !== pack) {
+            activePacks[player] = pack
+            playSound(player, "sfx_shield_pack_online", 0.35f)
+        }
+    }
+
     fun absorb(player: ServerPlayer, amount: Float, point: Vec3?): Boolean {
         if (amount.isNaN() || amount < 0f) return false
         val pack = equipped(player) ?: return false
@@ -72,7 +94,21 @@ object ShieldPackCharge {
         data.putDouble("Y", direction.y)
         data.putDouble("Z", direction.z)
         pack.orCreateTag.put(KEY, data)
+        if (broken) {
+            activePacks.remove(player)
+            nextHitSoundAt.remove(player)
+            playSound(player, "sfx_shield_pack_break", 0.4f)
+        } else if (now >= (nextHitSoundAt[player] ?: 0L)) {
+            nextHitSoundAt[player] = now + 8
+            playSound(player, "sfx_shield_pack_hit", 0.3f)
+        }
         return true
+    }
+
+    private fun playSound(player: ServerPlayer, key: String, volume: Float) {
+        val center = center(player)
+        val sound = ModSounds.EVENTS.getValue(key).get()
+        player.serverLevel().playSound(null, center.x, center.y, center.z, sound, SoundSource.PLAYERS, volume, 1f)
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
