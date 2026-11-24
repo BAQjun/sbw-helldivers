@@ -10,6 +10,18 @@
     "com/example/sbwhelldiver/mixin/CreativeHostilityServerPlayerMixin": {
       "isCreative": "Lnet/minecraft/server/level/ServerPlayer;m_7500_()Z"
     },
+    "com/example/sbwhelldiver/mixin/DirectionalShieldItemLayerMixin": {
+      "renderArmWithItem": "Lnet/minecraft/client/renderer/entity/layers/ItemInHandLayer;m_117184_(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemDisplayContext;Lnet/minecraft/world/entity/HumanoidArm;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V"
+    },
+    "com/example/sbwhelldiver/mixin/DirectionalShieldPlayerArmMixin": {
+      "renderLeftHand": "Lnet/minecraft/client/renderer/entity/player/PlayerRenderer;m_117813_(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;ILnet/minecraft/client/player/AbstractClientPlayer;)V"
+    },
+    "com/example/sbwhelldiver/mixin/ExplosionRadiusAccess": {
+      "radius": "Lnet/minecraft/world/level/Explosion;f_46017_:F"
+    },
+    "com/example/sbwhelldiver/mixin/ProjectileImpactAccess": {
+      "onHit": "Lnet/minecraft/world/entity/projectile/Projectile;m_6532_(Lnet/minecraft/world/phys/HitResult;)V"
+    },
     "com/example/sbwhelldiver/mixin/AttackGoalAccess": {
       "targetType": "Lnet/minecraft/world/entity/ai/goal/target/NearestAttackableTargetGoal;f_26048_:Ljava/lang/Class;",
       "targetConditions": "Lnet/minecraft/world/entity/ai/goal/target/NearestAttackableTargetGoal;f_26051_:Lnet/minecraft/world/entity/ai/targeting/TargetingConditions;"
@@ -59,6 +71,18 @@
       },
       "com/example/sbwhelldiver/mixin/CreativeHostilityServerPlayerMixin": {
         "isCreative": "Lnet/minecraft/server/level/ServerPlayer;m_7500_()Z"
+      },
+      "com/example/sbwhelldiver/mixin/DirectionalShieldItemLayerMixin": {
+        "renderArmWithItem": "Lnet/minecraft/client/renderer/entity/layers/ItemInHandLayer;m_117184_(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemDisplayContext;Lnet/minecraft/world/entity/HumanoidArm;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V"
+      },
+      "com/example/sbwhelldiver/mixin/DirectionalShieldPlayerArmMixin": {
+        "renderLeftHand": "Lnet/minecraft/client/renderer/entity/player/PlayerRenderer;m_117813_(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;ILnet/minecraft/client/player/AbstractClientPlayer;)V"
+      },
+      "com/example/sbwhelldiver/mixin/ExplosionRadiusAccess": {
+        "radius": "Lnet/minecraft/world/level/Explosion;f_46017_:F"
+      },
+      "com/example/sbwhelldiver/mixin/ProjectileImpactAccess": {
+        "onHit": "Lnet/minecraft/world/entity/projectile/Projectile;m_6532_(Lnet/minecraft/world/phys/HitResult;)V"
       },
       "com/example/sbwhelldiver/mixin/AttackGoalAccess": {
         "targetType": "Lnet/minecraft/world/entity/ai/goal/target/NearestAttackableTargetGoal;f_26048_:Ljava/lang/Class;",

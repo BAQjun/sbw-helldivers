@@ -89,7 +89,7 @@ object ShieldGameTests {
   val g=setup(h);val shell=ModEntities.ANTI_TANK_EMPLACEMENT_SHELL.get().create(h.level)!!;shell.setPos(g.shieldCenter().add(ShieldGeneratorEntity.RADIUS+2,0.0,0.0));shell.shoot(-1.0,0.0,0.0,14f,0f);h.level.addFreshEntity(shell)
   val cow=EntityType.COW.create(h.level)!!;cow.isNoGravity=true;cow.isNoAi=true;cow.setPos(g.shieldCenter().add(1.0,0.0,0.0));h.level.addFreshEntity(cow);val hp=cow.health
   h.assertTrue(ShieldInterception.intercept(shell,listOf(g))&&shell.isRemoved,"Explosive crossed the shell")
-  h.assertTrue(cow.health==hp&&g.shieldHealth==420f,"Absorption detonated inside or discarded explosive damage")
+  h.assertTrue(shell.exploded&&cow.health==hp&&g.shieldHealth==420f,"Detonation did not occur at the sphere or the shield failed to absorb both impacts")
   cow.discard();g.discard();h.succeed()
  }
  @JvmStatic @GameTest(template="shield_test",timeoutTicks=30)

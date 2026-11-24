@@ -40,7 +40,11 @@ object SentryExplosion {
         val damage = projectile.getExplosionDamage()
         val source = ModDamageTypes.causeProjectileExplosionDamage(level.registryAccess(), projectile, projectile.owner)
         if (outer > 0 && damage > 0) {
-            level.getEntities(projectile, AABB(origin, origin).inflate(outer)) { !it.isRemoved && !it.ignoreExplosion() }
+            val targets = level.getEntities(projectile, AABB(origin, origin).inflate(outer)) { !it.isRemoved && !it.ignoreExplosion() }.toMutableList()
+            ShieldInterception.excludeCoveredBlastTargets(level, origin, targets) { distance ->
+                damageAt(distance, damage, fullDamageRadius, outer)
+            }
+            targets
                 .forEach { target ->
                     val amount = damageAt(distanceToBody(origin, target.boundingBox), damage, fullDamageRadius, outer)
                     if (amount <= 0f) return@forEach

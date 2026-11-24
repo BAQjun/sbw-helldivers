@@ -96,6 +96,7 @@ object ClientSetup {
         for (skin in event.skins) {
             val renderer = event.getSkin<net.minecraft.client.renderer.entity.player.PlayerRenderer>(skin) ?: continue
             renderer.addLayer(GuardDogVisual.PackLayer(renderer))
+            renderer.addLayer(DirectionalShieldVisual.WornLayer(renderer))
         }
     }
 

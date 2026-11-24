@@ -133,7 +133,10 @@ class AntiPersonnelMineEntity(type: EntityType<AntiPersonnelMineEntity>,level: L
         val world=level() as? ServerLevel ?: return
         val at=position().add(0.0,.1,0.0);val owner=ownerId?.let(world::getEntity) as? LivingEntity
         val source=world.damageSources().explosion(this,owner);discard()
-        val victims=if(kind.blastDamage>0)world.getEntities(this,AABB(at,at).inflate(kind.blastRadius)) { !it.isRemoved && !it.ignoreExplosion() } else emptyList()
+        val victims=if(kind.blastDamage>0)world.getEntities(this,AABB(at,at).inflate(kind.blastRadius)) { !it.isRemoved && !it.ignoreExplosion() } else mutableListOf()
+        if (kind.blastDamage > 0) ShieldInterception.excludeCoveredBlastTargets(world, at, victims) { distance ->
+            SentryExplosion.damageAt(distance, kind.blastDamage, kind.innerRadius, kind.blastRadius)
+        }
         for(target in victims) {
             val damage=SentryExplosion.damageAt(SentryExplosion.distanceToBody(at,target.boundingBox),kind.blastDamage,kind.innerRadius,kind.blastRadius)
             if(damage<=0)continue

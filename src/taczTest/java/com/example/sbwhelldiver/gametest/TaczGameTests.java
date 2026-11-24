@@ -138,15 +138,18 @@ public final class TaczGameTests {
     }
 
     @GameTest(template="shield_test", timeoutTicks=30)
-    public static void explosiveIncendiaryBulletIsAbsorbedWithoutDetonation(GameTestHelper h) {
+    public static void explosiveBulletDetonatesOnTheDome(GameTestHelper h) {
         try (Scene s = new Scene(h, 4)) {
             ShieldGeneratorEntity g = s.shield(); Vec3 c = g.shieldCenter(1f);
             Cow protectedCow = s.cow(c.add(-12, -.5, 0));
+            Cow exposedCow = s.cow(c.add(-16, -.5, 2));
             EntityKineticBullet b = s.bullet(c.add(-20,0,0), new Vec3(40,0,0), 17, 1);
             field(b,"explosion",true); field(b,"explosionDamage",70f); field(b,"explosionRadius",8f); field(b,"igniteEntity",true);
             b.tick();
             h.assertTrue(b.isRemoved() && g.getShieldHealth() == 553, "Explosive payload did not debit the shield correctly");
-            h.assertTrue(protectedCow.getHealth() == protectedCow.getMaxHealth() && !protectedCow.isOnFire(), "Absorbed payload exploded/ignited behind the shield");
+            h.assertTrue(protectedCow.getHealth() == protectedCow.getMaxHealth() && !protectedCow.isOnFire(),
+                    "The dome must protect creatures inside from an intercepted explosive round");
+            h.assertTrue(exposedCow.getHealth() < exposedCow.getMaxHealth(), "Explosive round did not detonate on the dome");
         } h.succeed();
     }
 

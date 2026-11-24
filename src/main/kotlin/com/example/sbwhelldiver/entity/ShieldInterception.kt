@@ -2,10 +2,20 @@ package com.example.sbwhelldiver.entity
 
 import com.example.sbwhelldiver.MOD_ID
 import com.example.sbwhelldiver.item.ShieldPackCharge
+import com.example.sbwhelldiver.item.DirectionalShield
 import net.minecraft.server.level.ServerPlayer
 import net.minecraft.world.entity.Entity
 import com.example.sbwhelldiver.compat.TaczBulletAccess
+import com.example.sbwhelldiver.compat.TaczExplosionAccess
 import com.atsuishio.superbwarfare.entity.projectile.IBulletProperties
+import com.atsuishio.superbwarfare.entity.projectile.FastThrowableProjectile
+import com.atsuishio.superbwarfare.tools.CustomExplosion
+import com.example.sbwhelldiver.mixin.ProjectileImpactAccess
+import net.minecraft.core.BlockPos
+import net.minecraft.core.Direction
+import net.minecraft.world.phys.BlockHitResult
+import com.example.sbwhelldiver.mixin.ExplosionRadiusAccess
+import net.minecraftforge.event.level.ExplosionEvent
 import net.minecraft.server.level.ServerLevel
 import net.minecraft.world.entity.projectile.*
 import net.minecraft.world.level.ClipContext
@@ -63,11 +73,12 @@ object ShieldInterception {
     }
     fun projectileDamage(p:Projectile,hit:Vec3=p.position()):Float=when(p){
         is TaczBulletAccess -> p.`helldivers$shieldDamage`(hit)
-        is IBulletProperties -> (p.getDamage()+p.getExplosionDamage()).coerceAtLeast(0f)
+        is IBulletProperties -> p.getDamage().coerceAtLeast(0f)
         is ThrownTrident -> 8f
         is AbstractArrow -> (p.baseDamage*p.deltaMovement.length()).toFloat().coerceAtLeast(1f)
         is SmallFireball -> 5f
         is Fireball -> 6f
+        is FireworkRocketEntity -> 0f
         is Snowball,is ThrownEgg,is ThrownEnderpearl,is ThrownPotion,is ThrownExperienceBottle -> 0f
         else -> 8f
     }
@@ -75,7 +86,7 @@ object ShieldInterception {
         val level=event.level as? ServerLevel ?: return
         if(event.phase!=TickEvent.Phase.START)return
         val shields = loaded[level].orEmpty().filter { it.shieldOnline && !it.isRemoved }
-        val wearers = level.players().filter(ShieldPackCharge::online)
+        val wearers = level.players().filter { ShieldPackCharge.online(it) || DirectionalShield.active(it) }
         if (shields.isEmpty() && wearers.isEmpty()) return
         // TACZ inserts the sphere into its own sorted, block-clipped ray hits.
         // Sweeping it here would absorb before nearer entities and miss newly spawned bullets.
@@ -106,8 +117,11 @@ object ShieldInterception {
         for (wearer in wearers) {
             if (projectile.owner == wearer) continue
             val center = ShieldPackCharge.center(wearer)
-            val t = entry(from, to, center, ShieldPackCharge.RADIUS) ?: continue
-            if (t < fraction && ShieldPackCharge.online(wearer)) consider(wearer, t)
+            val sphere = entry(from, to, center, ShieldPackCharge.RADIUS)
+            if (sphere != null && sphere < fraction && ShieldPackCharge.online(wearer)) consider(wearer, sphere)
+            if (DirectionalShield.active(wearer)) {
+                DirectionalShield.surface(wearer).entry(from, to)?.let { consider(wearer, it) }
+            }
         }
         return target?.let { Impact(it, from.lerp(to, fraction)) }
     }
@@ -115,9 +129,64 @@ object ShieldInterception {
     fun absorbImpact(projectile: Projectile, target: Entity, point: Vec3): Boolean = when (target) {
         is ShieldGeneratorEntity -> atSurface(point, target.shieldCenter(), ShieldGeneratorEntity.RADIUS) &&
             target.absorb(projectileDamage(projectile, point), point)
-        is ServerPlayer -> atSurface(point, ShieldPackCharge.center(target), ShieldPackCharge.RADIUS) &&
-            ShieldPackCharge.absorb(target, projectileDamage(projectile, point), point)
+        is ServerPlayer -> when {
+            DirectionalShield.active(target) && DirectionalShield.surface(target).contains(point) ->
+                DirectionalShield.absorb(target, projectileDamage(projectile, point), point)
+            atSurface(point, ShieldPackCharge.center(target), ShieldPackCharge.RADIUS) ->
+                ShieldPackCharge.absorb(target, projectileDamage(projectile, point), point)
+            else -> false
+        }
         else -> false
+    }
+
+    /** Detonate at the intercepted position using the projectile's native payload. */
+    fun detonateImpact(projectile: Projectile, point: Vec3) {
+        when (projectile) {
+            is TaczBulletAccess -> projectile.`helldivers$detonateAtShield`(point)
+            is FastThrowableProjectile -> if (projectile.getExplosionDamage() > 0f && projectile.getExplosionRadius() > 0f) {
+                projectile.causeExplode(point)
+                projectile.causeRangedEffects(point)
+            }
+            is LargeFireball, is WitherSkull, is FireworkRocketEntity -> {
+                val face = Direction.getNearest(-projectile.deltaMovement.x, -projectile.deltaMovement.y, -projectile.deltaMovement.z)
+                (projectile as ProjectileImpactAccess).invokeHelldiversOnHit(
+                    BlockHitResult(point, face, BlockPos.containing(point), false))
+            }
+        }
+    }
+
+    @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.HIGHEST)
+    fun blast(event: ExplosionEvent.Detonate) {
+        val level = event.level as? ServerLevel ?: return
+        val explosion = event.explosion
+        val origin = explosion.position
+        val diameter = (explosion as ExplosionRadiusAccess).getHelldiversBlastRadius() * 2.0
+        if (diameter <= 0.0) return
+        excludeCoveredBlastTargets(level, origin, event.affectedEntities) { distance ->
+            val exposure = (1 - distance / diameter).coerceAtLeast(0.0)
+            when (explosion) {
+                is CustomExplosion -> ((exposure * exposure + exposure) * .5 * explosion.damage).toFloat()
+                is TaczExplosionAccess -> (1 - distance * 2 / diameter).coerceAtLeast(0.0).toFloat() *
+                    explosion.`helldivers$getBlastDamage`()
+                else -> if (exposure > 0) ((exposure * exposure + exposure) * 3.5 * diameter + 1).toFloat() else 0f
+            }
+        }
+    }
+
+    fun excludeCoveredBlastTargets(level: ServerLevel, origin: Vec3, targets: MutableList<Entity>,
+                                   damageAt: (Double) -> Float) {
+        val radius = ShieldGeneratorEntity.RADIUS
+        for (shield in loaded[level].orEmpty()) {
+            if (!shield.shieldOnline || shield.isRemoved) continue
+            val center = shield.shieldCenter()
+            val distance = center.distanceTo(origin)
+            // The shield's interior stays exposed to explosions originating inside it.
+            if (distance < radius - 1e-5) continue
+            val damage = damageAt((distance - radius).coerceAtLeast(0.0))
+            if (damage <= 0f) continue
+            val point = center.add(center.vectorTo(origin).scale(radius / distance))
+            if (shield.absorb(damage, point)) targets.removeIf { it.position().distanceToSqr(center) < radius * radius }
+        }
     }
 
     private fun atSurface(point: Vec3, center: Vec3, radius: Double): Boolean =
@@ -133,7 +202,8 @@ object ShieldInterception {
         if (block.type != HitResult.Type.MISS && block.location.distanceToSqr(from) < point.distanceToSqr(from) - 1e-6) return false
         if (!absorbImpact(p, impact.target, point)) return false
         p.setPos(point)
-        p.discard() // Absorption does not invoke explosive projectile impact handlers.
+        detonateImpact(p, point)
+        p.discard()
         return true
     }
 }
