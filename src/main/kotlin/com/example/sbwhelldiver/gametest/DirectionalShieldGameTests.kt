@@ -2,17 +2,21 @@ package com.example.sbwhelldiver.gametest
 
 import com.atsuishio.superbwarfare.data.gun.GunData
 import com.example.sbwhelldiver.entity.ShieldInterception
+import com.example.sbwhelldiver.entity.ItemDeliveryHellpodEntity
 import com.example.sbwhelldiver.entity.AbstractHellpodEntity
 import net.minecraft.nbt.CompoundTag
 import com.example.sbwhelldiver.init.ModEntities
 import com.example.sbwhelldiver.init.ModItems
 import com.example.sbwhelldiver.item.DirectionalShield
+import com.example.sbwhelldiver.stratagem.Stratagems
+import com.example.sbwhelldiver.survival.TacticalTerminalOffers
 import com.mojang.authlib.GameProfile
 import net.minecraft.core.BlockPos
 import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.gametest.framework.GameTest
 import net.minecraft.gametest.framework.GameTestHelper
 import net.minecraft.resources.ResourceLocation
+import net.minecraft.world.InteractionHand
 import net.minecraft.world.entity.EquipmentSlot
 import net.minecraft.world.entity.EntityType
 import net.minecraft.world.item.ItemStack
@@ -138,4 +142,48 @@ object DirectionalShieldGameTests {
             broken.health(now + 184) == 160f, "A broken shield must wait 6 seconds before restoring health")
         h.succeed()
     }
+
+    @JvmStatic
+    @GameTest(template = "shield_test")
+    fun deploysFromEitherHandAndStowsOnRelease(h: GameTestHelper) {
+        val player = FakePlayerFactory.get(h.level, GameProfile(UUID.randomUUID(), "ManualShieldQA"))
+        val item = ModItems.DIRECTIONAL_SHIELD.get()
+        for (hand in InteractionHand.entries) {
+            val shield = ItemStack(item)
+            player.setItemInHand(hand, shield)
+            h.assertTrue(DirectionalShield.equipped(player) === shield && !DirectionalShield.active(player),
+                "Holding the shield must expose its capacity with the shield stowed")
+            h.assertTrue(item.use(h.level, player, hand).result.consumesAction() && DirectionalShield.active(player),
+                "Using the shield in either hand must raise it")
+            h.assertTrue(DirectionalShield.absorb(player, 12f, DirectionalShield.surface(player).center),
+                "A manually raised shield must absorb hits")
+            h.assertTrue(DirectionalShield.charge(shield).health(h.level.gameTime) == 148f,
+                "Protection must spend the charge of the held shield")
+            player.stopUsingItem()
+            h.assertTrue(!DirectionalShield.active(player), "Releasing Use must stow the shield")
+            player.setItemInHand(hand, ItemStack.EMPTY)
+        }
+        h.succeed()
+    }
+
+    @JvmStatic
+    @GameTest(template = "shield_test")
+    fun directionalShieldStratagemSendsAnItemPod(h: GameTestHelper) {
+        val card = ItemStack(ModItems.DIRECTIONAL_SHIELD_STRATAGEM.get())
+        val def = Stratagems.fromItem(card) ?: error("Directional shield card has no stratagem")
+        h.assertTrue(TacticalTerminalOffers.byId[def.id] != null, "The shield must be available in the terminal")
+        val marker = ModEntities.STRATAGEM_MARKER.get().create(h.level)!!
+        val center = Vec3.atBottomCenterOf(h.absolutePos(BlockPos(1, 2, 1)))
+        marker.setPos(center)
+        marker.configure(def.dropId, 20, null)
+        h.level.addFreshEntity(marker)
+        h.succeedWhen {
+            val pod = marker.podUUID?.let(h.level::getEntity) as? ItemDeliveryHellpodEntity
+            h.assertTrue(pod?.item(ItemDeliveryHellpodEntity.Side.FRONT)?.item === ModItems.DIRECTIONAL_SHIELD.get(),
+                "The beacon must send a shield on the standard item delivery rack")
+            pod?.discard()
+            marker.discard()
+        }
+    }
+
 }

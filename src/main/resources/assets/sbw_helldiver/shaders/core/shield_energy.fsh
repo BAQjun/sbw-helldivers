@@ -22,9 +22,8 @@ void main() {
  if(gl_FragCoord.z>texture(SceneDepth,gl_FragCoord.xy/Viewport).r+0.000002)discard;
 #endif
  if(EffectMode>2.5){
-  bool firstPerson=EffectMode>3.5;
-  float edge=firstPerson ? hexline(effectUV.yx*5.2)*.8 : smoothstep(.78,.98,vertexColor.r);
-  float border=firstPerson ? 0. : smoothstep(.64,1.,vertexColor.g);
+  float edge=smoothstep(.78,.98,vertexColor.r);
+  float border=smoothstep(.64,1.,vertexColor.g);
   float alive=step(0.,Hit0.w)*(1.-smoothstep(.06,.61,Hit0.w));
   float d=length(effectUV-Hit0.xy);
   float impact=alive*(.72*exp(-16.*pow(d-Hit0.w*3.1,2.))+.55*exp(-10.*d*d));

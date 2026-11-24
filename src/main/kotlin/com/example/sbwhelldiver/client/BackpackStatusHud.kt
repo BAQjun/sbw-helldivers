@@ -1,6 +1,7 @@
 package com.example.sbwhelldiver.client
 
 import com.example.sbwhelldiver.MOD_ID
+import com.example.sbwhelldiver.item.DirectionalShield
 import com.example.sbwhelldiver.item.GuardDogBackpack
 import com.example.sbwhelldiver.item.HoverPack
 import com.example.sbwhelldiver.item.HoverPackFlight
@@ -13,9 +14,11 @@ import com.example.sbwhelldiver.item.ShieldPack
 import com.example.sbwhelldiver.item.ShieldPackCharge
 import com.example.sbwhelldiver.item.WarpPackFlight
 import net.minecraft.client.Minecraft
+import net.minecraft.client.gui.GuiGraphics
 import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.world.item.Item
 import net.minecraft.world.item.ItemCooldowns
+import net.minecraft.world.item.ItemStack
 import net.minecraftforge.api.distmarker.Dist
 import net.minecraftforge.client.event.RenderGuiEvent
 import net.minecraftforge.eventbus.api.SubscribeEvent
@@ -37,11 +40,25 @@ object BackpackStatusHud {
         val mc = Minecraft.getInstance()
         val player = mc.player ?: return
         if (mc.options.hideGui || mc.screen != null || !player.isAlive || player.isSpectator) return
-        val stack = StratagemBackpacks.equipped(player) ?: return
-        val item = stack.item
         val gameTime = player.level().gameTime
         val partial = event.partialTick
-        val meter = when (item) {
+        val gui = event.guiGraphics
+        var shieldRow = 0
+        StratagemBackpacks.equipped(player)?.let { stack ->
+            val meter = backpackMeter(stack, player.cooldowns, gameTime, partial)
+            val itemId = BuiltInRegistries.ITEM.getKey(stack.item).path
+            val icon = if (stack.item is GuardDogBackpack) itemId.removeSuffix("_backpack") else itemId
+            if (meter != null && drawMeter(gui, icon, 0, meter)) shieldRow = 1
+        }
+        DirectionalShield.equipped(player)?.let { stack ->
+            val remaining = DirectionalShield.charge(stack).health(gameTime) / DirectionalShield.CAPACITY
+            drawMeter(gui, "directional_shield", shieldRow, Meter(remaining))
+        }
+    }
+
+    private fun backpackMeter(stack: ItemStack, cooldowns: ItemCooldowns, gameTime: Long, partial: Float): Meter? {
+        val item = stack.item
+        return when (item) {
             is GuardDogBackpack -> {
                 val maximum = GuardDogBackpack.reserveCapacity(stack)
                 val remaining = when {
@@ -62,18 +79,17 @@ object BackpackStatusHud {
                 }
                 Meter(energy.toFloat() / WarpPackFlight.FULL, tint)
             }
-            is JumpPack -> charge(item, player.cooldowns, JumpPackFlight.readyAt(stack), JumpPackFlight.RECHARGE_TICKS, gameTime, partial)
-            is HoverPack -> charge(item, player.cooldowns, HoverPackFlight.readyAt(stack), HoverPackFlight.COOLDOWN_TICKS, gameTime, partial)
-            else -> return
+            is JumpPack -> charge(item, cooldowns, JumpPackFlight.readyAt(stack), JumpPackFlight.RECHARGE_TICKS, gameTime, partial)
+            is HoverPack -> charge(item, cooldowns, HoverPackFlight.readyAt(stack), HoverPackFlight.COOLDOWN_TICKS, gameTime, partial)
+            else -> null
         }
+    }
 
-        val itemId = BuiltInRegistries.ITEM.getKey(item).path
-        val iconId = if (item is GuardDogBackpack) itemId.removeSuffix("_backpack") else itemId
-        val gui = event.guiGraphics
-        val top = gui.guiHeight() - MARGIN - ICON_SIZE
+    private fun drawMeter(gui: GuiGraphics, iconId: String, row: Int, meter: Meter): Boolean {
+        val top = gui.guiHeight() - MARGIN - ICON_SIZE - row * (ICON_SIZE + 5)
         val bottom = top + ICON_SIZE
         val tint = meter.tint
-        if (!BeaconCallHud.drawWhiteIcon(gui, iconId, MARGIN, top, ICON_SIZE, tint)) return
+        if (!BeaconCallHud.drawWhiteIcon(gui, iconId, MARGIN, top, ICON_SIZE, tint)) return false
 
         val left = MARGIN + ICON_SIZE + 3
         val right = left + BAR_WIDTH
@@ -81,6 +97,7 @@ object BackpackStatusHud {
         gui.fill(left, top, right, bottom, 0x60000000 or tint)
         val filled = (ICON_SIZE * meter.remaining).roundToInt()
         if (filled > 0) gui.fill(left, bottom - filled, right, bottom, 0xFF000000.toInt() or tint)
+        return true
     }
 
     private fun charge(item: Item, cooldowns: ItemCooldowns, readyAt: Long, duration: Int, gameTime: Long, partial: Float): Meter {

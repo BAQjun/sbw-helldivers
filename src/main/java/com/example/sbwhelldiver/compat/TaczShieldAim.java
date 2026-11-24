@@ -15,9 +15,12 @@ public final class TaczShieldAim {
     }
 
     public static boolean aiming(Player player) {
-        ItemStack stack = player.getMainHandItem();
+        return IGunOperator.fromLivingEntity(player).getSynIsAiming();
+    }
+
+    public static boolean isSupportedGun(ItemStack stack) {
         IGun gun = IGun.getIGunOrNull(stack);
-        if (gun == null || !IGunOperator.fromLivingEntity(player).getSynIsAiming()) return false;
+        if (gun == null) return false;
         return TimelessAPI.getCommonGunIndex(gun.getGunId(stack))
                 .map(index -> "pistol".equals(index.getType()) || "smg".equals(index.getType()))
                 .orElse(false);

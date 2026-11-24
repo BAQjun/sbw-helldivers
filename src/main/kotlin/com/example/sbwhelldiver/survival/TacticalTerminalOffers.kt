@@ -50,6 +50,7 @@ object TacticalTerminalOffers {
         offer(TerminalCategory.DEFENSE,"gas_minefield",70,15),
         offer(TerminalCategory.DEFENSE,"hmg_emplacement",110,15,5),
         offer(TerminalCategory.DEFENSE,"shield_generator",75,15),
+        offer(TerminalCategory.DEFENSE,"directional_shield",150,40,5),
         offer(TerminalCategory.DEFENSE,"anti_tank_minefield",70,15),
         offer(TerminalCategory.DEFENSE,"anti_tank_emplacement",150,20,5),
         offer(TerminalCategory.DEFENSE,"grenadier_battlement",110,15,5),

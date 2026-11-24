@@ -1,9 +1,11 @@
 package com.example.sbwhelldiver.client
 
 import com.atsuishio.superbwarfare.api.event.RenderPlayerArmEvent
+import com.atsuishio.superbwarfare.event.ClientEventHandler
 import com.atsuishio.superbwarfare.item.gun.GunItem
 import com.example.sbwhelldiver.MOD_ID
 import com.example.sbwhelldiver.item.DirectionalShield
+import com.example.sbwhelldiver.item.DirectionalShieldItem
 import com.mojang.blaze3d.vertex.PoseStack
 import com.mojang.math.Axis
 import net.minecraft.client.Minecraft
@@ -24,6 +26,8 @@ import net.minecraft.world.phys.Vec3
 import net.minecraftforge.eventbus.api.EventPriority
 import net.minecraftforge.eventbus.api.SubscribeEvent
 import net.minecraftforge.fml.common.Mod
+import net.minecraftforge.fml.ModList
+import net.minecraftforge.client.event.InputEvent
 import net.minecraftforge.client.event.RenderHandEvent
 import net.minecraftforge.api.distmarker.Dist
 import java.util.WeakHashMap
@@ -54,14 +58,36 @@ object DirectionalShieldVisual {
         }
     }
 
-    private fun drawDevice(pose: PoseStack, buffers: MultiBufferSource, light: Int) =
+    internal fun drawDevice(pose: PoseStack, buffers: MultiBufferSource, light: Int) =
         MachineMesh.draw("directional_shield", "", 0f, pose, buffers, light)
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    fun useShield(event: InputEvent.InteractionKeyMappingTriggered) {
+        if (!event.isUseItem || event.hand != InteractionHand.MAIN_HAND) return
+        val client = Minecraft.getInstance()
+        val player = client.player ?: return
+        val hand = DirectionalShield.hand(player) ?: return
+        if (!DirectionalShield.canUseByHand(player, hand)) return
+        val gameMode = client.gameMode ?: return
+        if (!gameMode.useItem(player, hand).consumesAction()) return
+        event.isCanceled = true
+        event.setSwingHand(false)
+    }
 
     @SubscribeEvent(priority = EventPriority.LOWEST, receiveCanceled = true)
     fun hand(event: RenderHandEvent) {
-        if (event.hand != InteractionHand.OFF_HAND) return
+        if (event.itemStack.item !is DirectionalShieldItem) return
         val player = Minecraft.getInstance().player ?: return
-        if (wearingShieldWithGun(player)) event.isCanceled = true
+        val wasCanceled = event.isCanceled
+        event.isCanceled = true
+        if (wasCanceled || event.hand != DirectionalShield.hand(player) || wearingShieldWithGun(player)) return
+        val pose = event.poseStack
+        pose.pushPose()
+        pose.translate(-.48, if (DirectionalShield.usingByHand(player)) -.29 else -.43, -.82)
+        // Model front is -Z. Angle the emitter toward the front-left.
+        pose.mulPose(Axis.YP.rotationDegrees(50f))
+        drawDevice(pose, event.multiBufferSource, event.packedLight)
+        pose.popPose()
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
@@ -114,8 +140,20 @@ object DirectionalShieldVisual {
         }
     }
 
-    fun visible(player: Player): Boolean =
-        DirectionalShield.active(player) || (DirectionalShield.equipped(player) != null && fades.containsKey(player))
+    private fun raised(player: Player): Boolean {
+        val local = Minecraft.getInstance().player
+        if (local == null || local !== player) return DirectionalShield.raised(player)
+        if (DirectionalShield.usingByHand(local)) return true
+        if (!DirectionalShield.canAim(local)) return false
+        return if (local.mainHandItem.item is GunItem) ClientEventHandler.zoom
+        else ModList.get().isLoaded("tacz") && TaczDirectionalShield.aiming(local)
+    }
+
+    fun visible(player: Player): Boolean {
+        val stack = DirectionalShield.equipped(player) ?: return false
+        return (raised(player) && DirectionalShield.charge(stack).health(player.level().gameTime) > 0f) ||
+            fades.containsKey(player)
+    }
 
     fun render(player: Player, partial: Float, camera: Vec3, pose: PoseStack, buffers: MultiBufferSource,
                shader: ShaderInstance, flush: Runnable) {
@@ -127,7 +165,7 @@ object DirectionalShieldVisual {
         val tick = player.level().gameTime
         val now = tick + partial.toDouble()
         val charge = DirectionalShield.charge(stack)
-        val raised = DirectionalShield.aiming(player) && charge.health(tick) > 0f
+        val raised = raised(player) && charge.health(tick) > 0f
         val old = fades[player]
         if (old == null && !raised) return
         val fade = if (old?.raised == raised) old else Fade(raised, now, old?.strength(now) ?: 0f)
@@ -142,30 +180,23 @@ object DirectionalShieldVisual {
         val client = Minecraft.getInstance()
         val firstPerson = client.options.cameraType.isFirstPerson &&
             client.gameRenderer.mainCamera.entity === player
-        val surface = DirectionalShield.surface(player, partial)
+        val worldSurface = DirectionalShield.surface(player, partial)
+        // Lift the first-person mesh along the existing shield plane to the player's eye level.
+        val surface = if (firstPerson) {
+            val elevation = player.getEyePosition(partial).subtract(worldSurface.center).dot(worldSurface.up)
+                .coerceIn(0.22, 0.42)
+            worldSurface.copy(center = worldSurface.center.add(worldSurface.up.scale(elevation)))
+        } else worldSurface
+        val impactHeight = surface.center.subtract(worldSurface.center).dot(worldSurface.up).toFloat()
         val hit = charge.impact
         val age = (now - charge.lastHit) / 20.0
-        shader.getUniform("EffectMode")?.set(if (firstPerson) 4f else 3f)
+        shader.getUniform("EffectMode")?.set(3f)
         shader.getUniform("EffectTime")?.set((now / 20 % 1000).toFloat())
         shader.getUniform("Strength")?.set(strength)
         shader.getUniform("BreakFlash")?.set(if (charge.health(tick) == 0f && age in 0.0..1.0)
             exp(-age * 11).toFloat() else 0f)
         val out = buffers.getBuffer(ShieldRenderTypes.ENERGY)
-        if (firstPerson) {
-            val aspect = client.window.width.toFloat() / client.window.height.coerceAtLeast(1)
-            val eyeOffset = player.eyePosition.subtract(surface.center).dot(surface.up).toFloat()
-            shader.getUniform("Hit0")?.set(-hit.x.toFloat(), hit.y.toFloat() - eyeOffset, 0f, age.toFloat())
-            fun corner(x: Float, y: Float) {
-                out.vertex(x.toDouble(), y.toDouble(), -1.0).color(1f, 1f, 1f, 1f).uv(x * aspect, y).endVertex()
-            }
-            corner(-1f, -1f)
-            corner(1f, -1f)
-            corner(1f, 1f)
-            corner(-1f, 1f)
-            flush.run()
-            return
-        }
-        shader.getUniform("Hit0")?.set(hit.x.toFloat(), hit.y.toFloat(), 0f, age.toFloat())
+        shader.getUniform("Hit0")?.set(hit.x.toFloat(), hit.y.toFloat() - impactHeight, 0f, age.toFloat())
         val matrix = pose.last().pose()
         for (cell in DirectionalShield.cells) {
             fun vertex(p: DirectionalShield.Point, edge: Float, outer: Float) {
