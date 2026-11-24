@@ -6,6 +6,8 @@
   "mixins": [
     "tacz.TaczEntityUtilMixin",
     "tacz.TaczBulletMixin",
+    "tacz.TaczExplosionMixin",
+    "ProjectileImpactAccess",
     "AttackGoalAccess",
     "HoverPackFloatingMixin",
     "BeaconInventoryMixin",
@@ -24,6 +26,8 @@
   ],
   "client": [
     "BeaconHotbarMixin",
+    "DirectionalShieldPlayerArmMixin",
+    "DirectionalShieldItemLayerMixin",
     "EagleProjectileRenderMixin",
     "HellpodMeshRenderMixin",
     "ModListSearchMixin",

@@ -56,6 +56,7 @@ public final class TaczHits {
     public static boolean absorb(Projectile bullet, EntityHitResult hit) {
         if (!ShieldInterception.INSTANCE.absorbImpact(bullet, hit.getEntity(), hit.getLocation())) return false;
         bullet.setPos(hit.getLocation());
+        ShieldInterception.INSTANCE.detonateImpact(bullet, hit.getLocation());
         return true;
     }
 }

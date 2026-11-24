@@ -20,10 +20,10 @@ import java.util.WeakHashMap
 
 @EventBusSubscriber(modid = MOD_ID)
 object ShieldPackCharge {
-    const val CAPACITY = 150f
+    const val CAPACITY = 25f
     const val HIT_DELAY = 60 * 20
     const val BREAK_DELAY = 12 * 20
-    const val REGEN_PER_TICK = 150f / 20f
+    const val REGEN_PER_TICK = 25f / 20f
     const val RADIUS = 1.42
 
     private const val KEY = "PersonalShield"

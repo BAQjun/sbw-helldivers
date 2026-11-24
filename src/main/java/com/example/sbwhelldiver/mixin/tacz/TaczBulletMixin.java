@@ -3,6 +3,7 @@ package com.example.sbwhelldiver.mixin.tacz;
 import com.example.sbwhelldiver.compat.TaczBulletAccess;
 import com.example.sbwhelldiver.compat.TaczHits;
 import com.tacz.guns.util.TacHitResult;
+import com.tacz.guns.util.ExplodeUtil;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Mixin;
@@ -18,13 +19,24 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class TaczBulletMixin implements TaczBulletAccess {
     @Shadow private boolean explosion;
     @Shadow private float explosionDamage;
+    @Shadow private float explosionRadius;
+    @Shadow private boolean explosionKnockback;
+    @Shadow private boolean explosionDestroyBlock;
     @Shadow private int pierce;
     @Shadow public abstract float getDamage(Vec3 hit);
 
     @Unique
     @Override public float helldivers$shieldDamage(Vec3 hit) {
-        float damage = getDamage(hit) + (explosion ? explosionDamage : 0f);
+        float damage = getDamage(hit);
         return Float.isFinite(damage) ? Math.max(0f, damage) : 0f;
+    }
+
+    @Unique
+    @Override public void helldivers$detonateAtShield(Vec3 hit) {
+        if (!explosion) return;
+        Projectile bullet = (Projectile) (Object) this;
+        ExplodeUtil.createExplosion(bullet.getOwner(), bullet, explosionDamage, explosionRadius,
+                explosionKnockback, explosionDestroyBlock, hit);
     }
 
     @Inject(method = "onHitEntity", at = @At("HEAD"), cancellable = true)
@@ -33,7 +45,7 @@ public abstract class TaczBulletMixin implements TaczBulletAccess {
         if (bullet.level().isClientSide()) return;
         if (TaczHits.absorb(bullet, hit)) {
             // The caller decrements pierce and discards before processing later hits.
-            // Keep ignition and explosions out of the protected volume.
+            // The shield already handled the impact and any explosive payload.
             pierce = 1;
             ci.cancel();
         } else if (TaczHits.isStructure(hit.getEntity())) {

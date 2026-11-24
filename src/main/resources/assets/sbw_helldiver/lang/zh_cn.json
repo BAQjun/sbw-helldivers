@@ -1,4 +1,6 @@
 {
+  "item.sbw_helldiver.directional_shield": "定向护盾",
+  "tooltip.sbw_helldiver.directional_shield": "装备于副手，使用手枪或冲锋枪瞄准时展开护盾。可拦截正面弹射物。爆炸弹体会在盾面引爆，爆炸伤害仍然生效。容量 160 点，每秒恢复 50 点。受击后等待 3 秒恢复，破盾后等待 6 秒。",
   "entity.sbw_helldiver.machine_container": "设备集装箱",
   "itemGroup.sbw_helldiver.main": "绝地潜兵战备",
   "item.sbw_helldiver.machine_gun_sentry_stratagem": "哨戒机枪",
@@ -392,7 +394,7 @@
   "subtitles.sbw_helldiver.hover_pack_land": "悬浮背包降落",
   "item.sbw_helldiver.shield_pack": "护盾生成器背包",
   "item.sbw_helldiver.shield_pack_stratagem": "护盾生成器背包",
-  "tooltip.sbw_helldiver.shield_pack": "装备后自动生成随身护罩。容量 150 点，未破盾时受击后等待 60 秒开始恢复，破盾后等待 12 秒，每秒恢复 150 点。",
+  "tooltip.sbw_helldiver.shield_pack": "装备后自动生成随身护罩。容量 25 点，未破盾时受击后等待 60 秒开始恢复，破盾后等待 12 秒，每秒恢复 25 点。",
   "item.sbw_helldiver.warp_pack": "传送背包",
   "item.sbw_helldiver.warp_pack_stratagem": "传送背包",
   "tooltip.sbw_helldiver.warp_pack": "按背包交互键向前传送最多 10 格，消耗 33% 能量。每秒恢复 6%。紫色安全，黄色损失 8 点生命且可能着火，红色会导致死亡并摧毁背包。",

@@ -33,6 +33,7 @@ object ShieldGeneratorClient {
     }
     fun visiblePersonalShield(entity: Entity): Boolean {
         val player = entity as? Player ?: return false
+        if (DirectionalShieldVisual.visible(player)) return true
         val stack = ShieldPackCharge.equipped(player) ?: return false
         val state = ShieldPackCharge.read(stack)
         val now = player.level().gameTime
@@ -116,6 +117,7 @@ object ShieldGeneratorClient {
             renderedFrames++;if(liveHits>0)renderedImpactFrames++
         }
         for (player in level.players()) {
+            DirectionalShieldVisual.render(player, partial, camera, pose, buffers, shader, flush)
             val stack = ShieldPackCharge.equipped(player) ?: continue
             val center = ShieldPackCharge.center(player, partial).subtract(camera)
             if (center.lengthSqr() > 80.0 * 80.0) continue

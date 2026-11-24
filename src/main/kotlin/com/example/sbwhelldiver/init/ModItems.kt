@@ -82,6 +82,9 @@ object ModItems {
     val WARP_PACK = ITEMS.register("warp_pack") { _ ->
         com.example.sbwhelldiver.item.StratagemBackpacks.createWarpPack(Item.Properties().stacksTo(1))
     }
+    val DIRECTIONAL_SHIELD = ITEMS.register("directional_shield") { _ ->
+        com.example.sbwhelldiver.item.DirectionalShieldItem(Item.Properties().stacksTo(1))
+    }
     val SHIELD_PACK_STRATAGEM = ITEMS.register("shield_pack_stratagem") { _ ->
         StratagemItem(Item.Properties().stacksTo(16), dropId("shield_pack"))
     }

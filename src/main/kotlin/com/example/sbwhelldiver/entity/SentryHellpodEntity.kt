@@ -238,18 +238,21 @@ class SentryHellpodEntity(type: EntityType<*>, level: Level) : AbstractHellpodEn
         val origin = position().add(0.0, .1, 0.0)
         val source = world.damageSources().explosion(this, lastAttacker as? LivingEntity)
         val blast=net.minecraft.world.level.Explosion(world,this,origin.x,origin.y,origin.z,4f,false,net.minecraft.world.level.Explosion.BlockInteraction.KEEP)
-        world.getEntities(this, AABB(origin, origin).inflate(4.0)) { !it.isRemoved && !it.ignoreExplosion(blast) }
-            .forEach { victim ->
-                val damage = SentryExplosion.damageAt(SentryExplosion.distanceToBody(origin, victim.boundingBox), 60f, .4, 4.0)
-                if (damage <= 0f) return@forEach
-                val cooldown = victim.invulnerableTime
-                try {
-                    victim.invulnerableTime = 0
-                    victim.forceHurt(source, damage)
-                } finally {
-                    victim.invulnerableTime = cooldown
-                }
+        val victims = world.getEntities(this, AABB(origin, origin).inflate(4.0)) { !it.isRemoved && !it.ignoreExplosion(blast) }
+        ShieldInterception.excludeCoveredBlastTargets(world, origin, victims) { distance ->
+            SentryExplosion.damageAt(distance, 60f, .4, 4.0)
+        }
+        victims.forEach { victim ->
+            val damage = SentryExplosion.damageAt(SentryExplosion.distanceToBody(origin, victim.boundingBox), 60f, .4, 4.0)
+            if (damage <= 0f) return@forEach
+            val cooldown = victim.invulnerableTime
+            try {
+                victim.invulnerableTime = 0
+                victim.forceHurt(source, damage)
+            } finally {
+                victim.invulnerableTime = cooldown
             }
+        }
         // Native sound/flash/smoke only: radial damage was already settled above.
         CustomExplosion.Builder(this).attacker(lastAttacker).position(origin).radius(4f).damage(0f).keepBlock().explode()
         world.sendParticles(ParticleTypes.FLAME, origin.x, origin.y + .3, origin.z, 48, .8, .4, .8, .08)
