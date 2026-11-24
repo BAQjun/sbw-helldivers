@@ -39,6 +39,7 @@ import org.joml.Quaternionf
 import org.joml.Vector3f
 import java.util.WeakHashMap
 import kotlin.math.exp
+import kotlin.math.sin
 
 @Mod.EventBusSubscriber(modid = MOD_ID, value = [Dist.CLIENT])
 object DirectionalShieldVisual {
@@ -50,9 +51,29 @@ object DirectionalShieldVisual {
         }
     }
 
+    private class HandMotion(private var sampledAt: Double) {
+        private var position = 0.0
+        private var velocity = 0.0
+
+        fun sample(now: Double, raised: Boolean): Double {
+            val elapsed = (now - sampledAt).coerceAtLeast(0.0)
+            sampledAt = now
+            val target = if (raised) 1.0 else 0.0
+            val rate = if (raised) 1.0 else .78
+            val offset = position - target
+            // Critical damping keeps the arm's velocity continuous when use is interrupted.
+            val drift = velocity + rate * offset
+            val decay = exp(-rate * elapsed)
+            position = target + (offset + drift * elapsed) * decay
+            velocity = (velocity - rate * drift * elapsed) * decay
+            return position.coerceIn(0.0, 1.0)
+        }
+    }
+
     private val fades = WeakHashMap<Player, Fade>()
-    private val handPoses = WeakHashMap<Player, Fade>()
-    private val loweredArm = forearmRotation(Vector3f(.10f, .32f, -.68f), Vector3f(-.85f, .32f, -.41f))
+    private val handPoses = WeakHashMap<Player, HandMotion>()
+    // Match the reach of vanilla's resting empty left hand.
+    private val loweredArm = forearmRotation(Vector3f(-.334f, .470f, -.817f), Vector3f(-.85f, .32f, -.41f))
     private val raisedArm = forearmRotation(Vector3f(.72f, .10f, -.22f), Vector3f(0f, .70f, -.71f))
 
     private fun forearmRotation(wristDirection: Vector3f, emitterDirection: Vector3f): Quaternionf {
@@ -98,9 +119,15 @@ object DirectionalShieldVisual {
     fun hand(event: RenderHandEvent) {
         val client = Minecraft.getInstance()
         val player = client.player ?: return
-        if (event.itemStack.item !is DirectionalShieldItem) {
-            val shieldHand = DirectionalShield.hand(player)
-            if (shieldHand == null) handPoses.remove(player)
+        val shieldHand = DirectionalShield.hand(player)
+        val renderingShieldStack = event.itemStack.item is DirectionalShieldItem
+        if (shieldHand == null || player.isInvisible || wearingShieldWithGun(player)) {
+            handPoses.remove(player)
+            // The hand renderer can retain the previous stack during the equip animation.
+            if (renderingShieldStack) event.isCanceled = true
+            return
+        }
+        if (!renderingShieldStack) {
             if (event.itemStack.isEmpty && event.hand == InteractionHand.MAIN_HAND &&
                 player.mainArm == HumanoidArm.LEFT && shieldHand == InteractionHand.OFF_HAND) {
                 // The offhand shield renders the physical left arm itself.
@@ -110,28 +137,23 @@ object DirectionalShieldVisual {
         }
         val wasCanceled = event.isCanceled
         event.isCanceled = true
-        if (wasCanceled || event.hand != DirectionalShield.hand(player) || player.isInvisible) return
-        if (wearingShieldWithGun(player)) {
-            handPoses.remove(player)
-            return
-        }
+        if (wasCanceled || event.hand != shieldHand) return
         val renderer = client.entityRenderDispatcher.getRenderer(player) as? PlayerRenderer ?: return
-        val raised = DirectionalShield.usingByHand(player)
         val now = player.level().gameTime + event.partialTick.toDouble()
-        val last = handPoses[player]
-        val transition = if (last?.raised == raised) last else Fade(raised, now, last?.strength(now) ?: 0f)
-        handPoses[player] = transition
-        val progress = transition.strength(now)
+        val motion = handPoses.getOrPut(player) { HandMotion(now) }
+        val progress = motion.sample(now, DirectionalShield.usingByHand(player))
 
         val pose = event.poseStack
         pose.pushPose()
-        val blend = progress.toDouble()
+        // Curve the shoulder's path slightly toward the camera's forward direction during the turn.
+        val arc = 4.0 * progress * (1.0 - progress)
+        val breath = sin(now * .13) * Mth.lerp(progress, .008, .003)
         pose.translate(
-            Mth.lerp(blend, -.78, -.60),
-            Mth.lerp(blend, -.43, -.45) - .55 * event.equipProgress,
-            Mth.lerp(blend, -.64, -.76)
+            Mth.lerp(progress, -.35, -.50),
+            Mth.lerp(progress, -.818, -.565) + .035 * arc + breath - .60 * event.equipProgress,
+            Mth.lerp(progress, -.663, -.70) - .025 * arc
         )
-        pose.mulPose(Quaternionf(loweredArm).slerp(raisedArm, progress))
+        pose.mulPose(Quaternionf(loweredArm).slerp(raisedArm, progress.toFloat()))
         // Rotate the arm around its shoulder, then use the same animated part for the device.
         pose.translate(-5.0 / 16, -2.0 / 16, 0.0)
         renderer.renderLeftHand(pose, event.multiBufferSource, event.packedLight, player)
