@@ -27,6 +27,7 @@
   "client": [
     "BeaconHotbarMixin",
     "DirectionalShieldPlayerArmMixin",
+    "DirectionalShieldBlockPoseMixin",
     "DirectionalShieldItemLayerMixin",
     "EagleProjectileRenderMixin",
     "HellpodMeshRenderMixin",

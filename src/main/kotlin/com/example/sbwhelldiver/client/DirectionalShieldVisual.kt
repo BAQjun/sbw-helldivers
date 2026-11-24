@@ -11,12 +11,15 @@ import com.mojang.math.Axis
 import net.minecraft.client.Minecraft
 import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer
 import net.minecraft.client.renderer.MultiBufferSource
+import net.minecraft.client.model.HumanoidModel
 import net.minecraft.client.model.PlayerModel
 import net.minecraft.client.model.geom.ModelPart
 import net.minecraft.client.player.AbstractClientPlayer
 import net.minecraft.client.renderer.entity.RenderLayerParent
 import net.minecraft.client.renderer.entity.layers.RenderLayer
+import net.minecraft.client.renderer.entity.player.PlayerRenderer
 import net.minecraft.client.renderer.ShaderInstance
+import net.minecraft.util.Mth
 import net.minecraft.world.InteractionHand
 import net.minecraft.world.entity.HumanoidArm
 import net.minecraft.world.entity.player.Player
@@ -29,7 +32,11 @@ import net.neoforged.fml.common.EventBusSubscriber
 import net.neoforged.fml.ModList
 import net.neoforged.neoforge.client.event.InputEvent
 import net.neoforged.neoforge.client.event.RenderHandEvent
+import net.neoforged.neoforge.client.event.RenderPlayerEvent
 import net.neoforged.api.distmarker.Dist
+import org.joml.Matrix3f
+import org.joml.Quaternionf
+import org.joml.Vector3f
 import java.util.WeakHashMap
 import kotlin.math.exp
 
@@ -44,6 +51,19 @@ object DirectionalShieldVisual {
     }
 
     private val fades = WeakHashMap<Player, Fade>()
+    private val handPoses = WeakHashMap<Player, Fade>()
+    private val loweredArm = forearmRotation(Vector3f(.10f, .32f, -.68f), Vector3f(-.85f, .32f, -.41f))
+    private val raisedArm = forearmRotation(Vector3f(.72f, .10f, -.22f), Vector3f(0f, .70f, -.71f))
+
+    private fun forearmRotation(wristDirection: Vector3f, emitterDirection: Vector3f): Quaternionf {
+        // The arm extends along local +Y and the emitter faces local +X.
+        val alongArm = wristDirection.normalize()
+        val outward = emitterDirection.sub(Vector3f(alongArm).mul(emitterDirection.dot(alongArm))).normalize()
+        val cross = Vector3f(outward).cross(alongArm)
+        return Quaternionf().setFromNormalized(
+            Matrix3f().setColumn(0, outward).setColumn(1, alongArm).setColumn(2, cross)
+        )
+    }
 
     val itemRenderer by lazy {
         val client = Minecraft.getInstance()
@@ -76,18 +96,59 @@ object DirectionalShieldVisual {
 
     @SubscribeEvent(priority = EventPriority.LOWEST, receiveCanceled = true)
     fun hand(event: RenderHandEvent) {
-        if (event.itemStack.item !is DirectionalShieldItem) return
-        val player = Minecraft.getInstance().player ?: return
+        val client = Minecraft.getInstance()
+        val player = client.player ?: return
+        if (event.itemStack.item !is DirectionalShieldItem) {
+            val shieldHand = DirectionalShield.hand(player)
+            if (shieldHand == null) handPoses.remove(player)
+            if (event.itemStack.isEmpty && event.hand == InteractionHand.MAIN_HAND &&
+                player.mainArm == HumanoidArm.LEFT && shieldHand == InteractionHand.OFF_HAND) {
+                // The offhand shield renders the physical left arm itself.
+                event.isCanceled = true
+            }
+            return
+        }
         val wasCanceled = event.isCanceled
         event.isCanceled = true
-        if (wasCanceled || event.hand != DirectionalShield.hand(player) || wearingShieldWithGun(player)) return
+        if (wasCanceled || event.hand != DirectionalShield.hand(player) || player.isInvisible) return
+        if (wearingShieldWithGun(player)) {
+            handPoses.remove(player)
+            return
+        }
+        val renderer = client.entityRenderDispatcher.getRenderer(player) as? PlayerRenderer ?: return
+        val raised = DirectionalShield.usingByHand(player)
+        val now = player.level().gameTime + event.partialTick.toDouble()
+        val last = handPoses[player]
+        val transition = if (last?.raised == raised) last else Fade(raised, now, last?.strength(now) ?: 0f)
+        handPoses[player] = transition
+        val progress = transition.strength(now)
+
         val pose = event.poseStack
         pose.pushPose()
-        pose.translate(-.48, if (DirectionalShield.usingByHand(player)) -.29 else -.43, -.82)
-        // Model front is -Z. Angle the emitter toward the front-left.
-        pose.mulPose(Axis.YP.rotationDegrees(50f))
-        drawDevice(pose, event.multiBufferSource, event.packedLight)
+        val blend = progress.toDouble()
+        pose.translate(
+            Mth.lerp(blend, -.78, -.60),
+            Mth.lerp(blend, -.43, -.45) - .55 * event.equipProgress,
+            Mth.lerp(blend, -.64, -.76)
+        )
+        pose.mulPose(Quaternionf(loweredArm).slerp(raisedArm, progress))
+        // Rotate the arm around its shoulder, then use the same animated part for the device.
+        pose.translate(-5.0 / 16, -2.0 / 16, 0.0)
+        renderer.renderLeftHand(pose, event.multiBufferSource, event.packedLight, player)
+        renderer.model.leftArm.translateAndRotate(pose)
+        drawOnForearm(pose, event.multiBufferSource, event.packedLight)
         pose.popPose()
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    fun thirdPersonPose(event: RenderPlayerEvent.Pre) {
+        val player = event.entity
+        if (!DirectionalShield.usingByHand(player)) return
+        val model = event.renderer.model
+        // Use the vanilla blocking pose without activating vanilla damage blocking.
+        model.leftArmPose = HumanoidModel.ArmPose.BLOCK
+        val rightHand = if (player.mainArm == HumanoidArm.RIGHT) player.mainHandItem else player.offhandItem
+        if (rightHand.item is DirectionalShieldItem) model.rightArmPose = HumanoidModel.ArmPose.EMPTY
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
