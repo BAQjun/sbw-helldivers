@@ -7,6 +7,7 @@ import com.example.sbwhelldiver.compat.TaczShieldAim
 import net.minecraft.core.component.DataComponents
 import net.minecraft.world.item.component.CustomData
 import net.minecraft.nbt.CompoundTag
+import net.minecraft.world.InteractionHand
 import net.minecraft.util.Mth
 import net.minecraft.world.entity.player.Player
 import net.minecraft.world.item.ItemStack
@@ -134,27 +135,52 @@ object DirectionalShield {
         return Charge(health, data.getLong("RechargeAt"), Point(data.getDouble("X"), data.getDouble("Y")))
     }
 
-    fun equipped(player: Player): ItemStack? =
-        player.offhandItem.takeIf { player.isAlive && !player.isSpectator && it.item is DirectionalShieldItem }
-
-    fun holdingGun(player: Player): Boolean = player.mainHandItem.item is GunItem ||
-        (ModList.get().isLoaded("tacz") && TaczShieldAim.isGun(player.mainHandItem))
-
-    fun aiming(player: Player): Boolean {
-        val stack = player.mainHandItem
-        if (stack.item !is GunItem) return ModList.get().isLoaded("tacz") && TaczShieldAim.aiming(player)
-        val gun = GunData.from(stack)
-        val type = gun.getDefault().gunType
-        return (type == GunType.HANDGUN || type == GunType.SMG) && gun.zooming.get()
+    fun hand(player: Player): InteractionHand? {
+        if (!player.isAlive || player.isSpectator) return null
+        return when {
+            player.offhandItem.item is DirectionalShieldItem -> InteractionHand.OFF_HAND
+            player.mainHandItem.item is DirectionalShieldItem -> InteractionHand.MAIN_HAND
+            else -> null
+        }
     }
+
+    fun equipped(player: Player): ItemStack? = hand(player)?.let(player::getItemInHand)
+
+    private fun isGun(stack: ItemStack): Boolean = stack.item is GunItem ||
+        (ModList.get().isLoaded("tacz") && TaczShieldAim.isGun(stack))
+
+    fun holdingGun(player: Player): Boolean = isGun(player.mainHandItem) || isGun(player.offhandItem)
+
+    fun canUseByHand(player: Player, hand: InteractionHand): Boolean =
+        !player.isPassenger && hand(player) == hand && !holdingGun(player)
+
+    fun usingByHand(player: Player): Boolean =
+        player.isUsingItem && player.useItem.item is DirectionalShieldItem &&
+            canUseByHand(player, player.usedItemHand)
+
+    fun canAim(player: Player): Boolean {
+        if (player.isPassenger || hand(player) != InteractionHand.OFF_HAND) return false
+        val stack = player.mainHandItem
+        if (stack.item !is GunItem) return ModList.get().isLoaded("tacz") && TaczShieldAim.isSupportedGun(stack)
+        val type = GunData.from(stack).getDefault().gunType
+        return type == GunType.HANDGUN || type == GunType.SMG
+    }
+
+    private fun aiming(player: Player): Boolean {
+        if (!canAim(player)) return false
+        val stack = player.mainHandItem
+        return if (stack.item is GunItem) GunData.from(stack).zooming.get() else TaczShieldAim.aiming(player)
+    }
+
+    fun raised(player: Player): Boolean = usingByHand(player) || aiming(player)
 
     fun active(player: Player): Boolean {
         val stack = equipped(player) ?: return false
-        return aiming(player) && charge(stack).health(player.level().gameTime) > 0f
+        return raised(player) && charge(stack).health(player.level().gameTime) > 0f
     }
 
     fun absorb(player: Player, damage: Float, point: Vec3): Boolean {
-        if (damage.isNaN() || damage < 0f || !aiming(player)) return false
+        if (damage.isNaN() || damage < 0f || !raised(player)) return false
         val stack = equipped(player) ?: return false
         val now = player.level().gameTime
         val current = charge(stack).health(now)

@@ -1,6 +1,7 @@
 {
   "item.sbw_helldiver.directional_shield": "Directional Shield",
-  "tooltip.sbw_helldiver.directional_shield": "Equip in the off hand. Aim a pistol or submachine gun to deploy the shield. Blocks incoming projectiles when deployed. Explosive rounds detonate on contact, and their blasts can still deal damage. Capacity 160, recovery 50 per second. Recovery starts 3 seconds after a hit or 6 seconds after breaking.",
+  "item.sbw_helldiver.directional_shield_stratagem": "Directional Shield",
+  "tooltip.sbw_helldiver.directional_shield": "Hold Use with the shield in either hand while no gun is held. With the shield in your off hand, aim a pistol or submachine gun to deploy it. Blocks incoming projectiles when deployed. Explosive rounds detonate on contact, and their blasts can still deal damage. Capacity 160, recovery 50 per second. Recovery starts 3 seconds after a hit or 6 seconds after breaking.",
   "entity.sbw_helldiver.machine_container": "Machine Container",
   "itemGroup.sbw_helldiver.main": "Helldivers Stratagems",
   "item.sbw_helldiver.machine_gun_sentry_stratagem": "Machine Gun Sentry",

@@ -1,5 +1,6 @@
 # Artwork requirements
 
+- Stratagem icons must use the corresponding verified original-game icon and the established extraction, recoloring, and export workflow. Never design, draw, generate, or substitute a new stratagem icon. If the original source is unverified or unavailable, leave the icon pending. Item thumbnails and stratagem icons are separate assets.
 - Keep related models and their geometry, animations, textures and audio references in sync. Recreate previews from the final accepted model.
 - Rocket reload: fixed tray and spare ammunition, launcher descends 4.80 units, reload is silent. Narrow guides have real slots. Other turrets have no reload animation.
 - Pod open/deploy includes the actual cover ejection and sound; do not replace it with hiding the cover.
@@ -16,3 +17,5 @@
 
 
 - User-facing changelogs and release notes describe features, fixes, balance and compatibility only. Keep test counts, build success, server/client verification results and QA process details in internal records, not release notes.
+
+- Shield Generator Pack uses the user-provided Shield_Generator_Pack_Stratagem_Icon_Background.svg (trace credited to Dogo314). Directional Shield uses DataTemplate.Icon.StratagemType.DirectionalEnergyShield from the extracted stratagem_icons.xaml. Preserve the source geometry and export separate colored cards and white HUD glyphs.

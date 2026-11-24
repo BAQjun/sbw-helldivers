@@ -48,7 +48,8 @@ object BeaconCallHud : ResourceManagerReloadListener {
         // Derive the shared HUD silhouette while preserving coloured inventory and loadout cards.
         val sources=(Stratagems.definitions+Stratagems.equipmentDeployment+Stratagems.resupply).map{it.id to it.icon}
         sources.distinctBy{it.first}.forEach { (id,texture) ->
-            manager.getResource(texture).orElseThrow().open().use { stream ->
+            val hudTexture = ResourceLocation.fromNamespaceAndPath(MOD_ID, "textures/gui/stratagem/$id.png")
+            manager.getResource(hudTexture).orElseGet { manager.getResource(texture).orElseThrow() }.open().use { stream ->
                 NativeImage.read(stream).use { source ->
                     val mask = NativeImage(source.width, source.height, false)
                     for (y in 0 until source.height) for (x in 0 until source.width) {
