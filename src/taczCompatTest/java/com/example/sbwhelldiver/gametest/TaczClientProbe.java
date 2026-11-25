@@ -19,7 +19,7 @@ public final class TaczClientProbe {
     private static int ticks;
     private static boolean done;
     @SubscribeEvent public static void tick(ClientTickEvent.Post event) throws Exception {
-        if (!Boolean.getBoolean("sbw_helldiver.taczCompatTests") || done) return;
+        if (!Boolean.getBoolean("sbw_helldiver.taczCompatTests") || Boolean.getBoolean("sbw_helldiver.ballisticShieldTests") || done) return;
         var mc=Minecraft.getInstance();
         if(mc.player==null || mc.level==null || mc.screen!=null || ++ticks<120)return;
         for (String name : new String[]{"InputExtraCheck", "CameraSetupEvent", "RenderCrosshairEvent"}) {

@@ -60,6 +60,7 @@ neoForge {
             if (providers.gradleProperty("resupplyTests").isPresent && !providers.gradleProperty("hoverPackTests").isPresent) systemProperty("sbw_helldiver.resupplyTests", "true")
             if (providers.gradleProperty("itemDeliveryTests").isPresent) systemProperty("sbw_helldiver.itemDeliveryTests", "true")
             if (providers.gradleProperty("taczCompatTests").isPresent) systemProperty("sbw_helldiver.taczCompatTests", "true")
+            if (providers.gradleProperty("ballisticShieldTests").isPresent) systemProperty("sbw_helldiver.ballisticShieldTests", "true")
             if (providers.gradleProperty("rocketTests").isPresent) systemProperty("sbw_helldiver.rocketRegression", "true")
             if (providers.gradleProperty("explosionTests").isPresent) systemProperty("sbw_helldiver.explosionRegression", "true")
             if (providers.gradleProperty("destroyerTests").isPresent) systemProperty("sbw_helldiver.destroyerRegression", "true")
@@ -133,4 +134,11 @@ if (providers.gradleProperty("portTests").isPresent) {
         val cleanup = tasks.register<Delete>("clean${runName}World") { delete(testSave) }
         tasks.named(runName) { dependsOn(reset); finalizedBy(cleanup) }
     }
+}
+
+if (providers.gradleProperty("ballisticShieldTests").isPresent) {
+    val save = clientRunDirectory.resolve("saves/ballistic-shield-qa")
+    val reset = tasks.register<Delete>("resetBallisticShieldTestWorld") { delete(save) }
+    val cleanup = tasks.register<Delete>("cleanBallisticShieldTestWorld") { delete(save) }
+    tasks.named("runClient") { dependsOn(reset); finalizedBy(cleanup) }
 }

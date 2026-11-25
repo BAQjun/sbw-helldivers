@@ -17,10 +17,13 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(ItemInHandRenderer.class)
 public abstract class BallisticShieldHandsMixin {
-    @Inject(method = "renderHandsWithItems", at = @At("HEAD"))
+    // Draw after gun renderers and their scope passes have finished using the hand buffers.
+    @Inject(method = "renderHandsWithItems", at = @At("RETURN"))
     private void helldivers$renderShield(float partial, PoseStack pose, MultiBufferSource.BufferSource buffers,
                                          LocalPlayer player, int light, CallbackInfo ci) {
-        BallisticShieldVisual.renderHands(player, partial, pose, buffers, light);
+        if (BallisticShieldVisual.renderHands(player, partial, pose, buffers, light)) {
+            buffers.endBatch();
+        }
     }
 
     @Inject(method = "renderArmWithItem", at = @At("HEAD"))

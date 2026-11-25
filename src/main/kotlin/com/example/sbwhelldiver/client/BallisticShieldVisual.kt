@@ -169,32 +169,33 @@ object BallisticShieldVisual {
 
     @JvmStatic
     fun renderHands(player: LocalPlayer, partial: Float, pose: PoseStack,
-                    buffers: MultiBufferSource, light: Int) {
+                    buffers: MultiBufferSource, light: Int): Boolean {
         if (!visible(player) || player.isInvisible) {
             animations.remove(player)
-            return
+            return false
         }
         val mc = Minecraft.getInstance()
-        val renderer = mc.entityRenderDispatcher.getRenderer(player) as? PlayerRenderer ?: return
+        val renderer = mc.entityRenderDispatcher.getRenderer(player) as? PlayerRenderer ?: return false
         val lift = lift(player, partial)
         val deploy = unfold(lift)
         val settle = 4f * lift * (1f - lift)
 
         val aspect = (mc.window.width.toDouble() / mc.window.height.coerceAtLeast(1)).coerceIn(1.33, 2.34)
         val frameHeight = (2 * .165 * kotlin.math.tan(Math.toRadians(lastHandFov) * .5)).toFloat()
-        val x = Mth.lerp(lift, -.58f, 0f)
-        val y = Mth.lerp(lift, -.51f, 0f) - .055f * settle
+        val x = Mth.lerp(lift, -.46f, 0f)
+        val y = Mth.lerp(lift, -.55f, 0f) - .055f * settle
         val z = Mth.lerp(lift, -.80f, -.165f)
-        val rotation = Axis.YP.rotationDegrees(Mth.lerp(lift, 57f, 0f))
+        val rotation = Axis.YP.rotationDegrees(Mth.lerp(lift, 34f, 0f))
             .mul(Axis.ZP.rotationDegrees(Mth.lerp(lift, -10f, 0f) + 5f * settle))
         val scaleX = Mth.lerp(lift, 1.16f, frameHeight * aspect.toFloat() * .75f / (2.28f / 16f))
         val scaleY = Mth.lerp(lift, 1.16f, frameHeight * .49f / (.87f / 16f))
         val scaleZ = Mth.lerp(lift, 1.16f, .32f)
         val armScale = Mth.lerp(lift, .94f, .62f)
-        // Anchor the side grip on the inner face and leave the sleeve room behind it.
+        // The folded pose brings the palm into the handle while the raised pose
+        // gives the forearm more clearance from the shield.
+        val palmDepth = Mth.lerp(lift, .068f, (INNER_SURFACE - grip.z) * scaleZ + firstPersonArmDepth * armScale)
         val palm = rotation.transform(Vector3f(grip).sub(0f, WINDOW_Y.toFloat() * lift, 0f)
-            .mul(scaleX, scaleY, scaleZ).add(0f, 0f,
-                (INNER_SURFACE - grip.z) * scaleZ + firstPersonArmDepth * armScale)).add(x, y, z)
+            .mul(scaleX, scaleY, scaleZ).add(0f, 0f, palmDepth)).add(x, y, z)
 
         pose.pushPose()
         pose.translate(palm.x, palm.y, palm.z)
@@ -216,6 +217,7 @@ object BallisticShieldVisual {
         pose.translate(0.0, -WINDOW_Y * lift, 0.0)
         MachineMesh.draw(MODEL, "extend", deploy, pose, buffers, light)
         pose.popPose()
+        return true
     }
 
     @JvmStatic
@@ -282,7 +284,7 @@ object BallisticShieldVisual {
             val armCenter = Vector3f(.0625f, .25f, 0f)
             val armDepth = .16f * (abs(normal.x) + abs(normal.z)) + .41f * abs(normal.y)
             val limit = armCenter.dot(normal) - armDepth - (INNER_SURFACE - grip.z) * WORN_SCALE
-            anchor.fma(-maxOf(0f, anchor.dot(normal) - limit), normal)
+            anchor.fma(-lift * maxOf(0f, anchor.dot(normal) - limit), normal)
             pose.translate(anchor.x, anchor.y, anchor.z)
             pose.mulPose(mount)
             pose.scale(WORN_SCALE, WORN_SCALE, WORN_SCALE)
