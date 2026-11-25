@@ -1,0 +1,43 @@
+{
+  "ballisticFirst": {
+    "idlePosition": [-0.46, -0.55, -0.8],
+    "raisedPosition": [0, 0, -0.165],
+    "idleRotation": [0, 34, -10],
+    "raisedRotation": [0, 0, 0],
+    "armDirection": [0.968, 0.22, -0.12],
+    "armTwist": 20.053523,
+    "armOffset": [-6, -11, 0],
+    "armScale": [0.94, 0.62]
+  },
+  "directionalGun": {
+    "idlePosition": [-0.46, -0.55, -0.8],
+    "raisedPosition": [0, 0, -0.165],
+    "idleRotation": [0, 34, -10],
+    "raisedRotation": [0, 0, 0],
+    "armDirection": [0.968, 0.22, -0.12],
+    "armTwist": 20.053523,
+    "armOffset": [-6, -11, 0],
+    "armScale": [0.94, 0.62]
+  },
+  "directionalHand": {
+    "idlePosition": [-0.35, -0.818, -0.663],
+    "raisedPosition": [-0.5, -0.565, -0.7],
+    "idleWrist": [-0.334, 0.47, -0.817],
+    "raisedWrist": [0.72, 0.1, -0.22],
+    "idleOutward": [-0.85, 0.32, -0.41],
+    "raisedOutward": [0, 0.7, -0.71],
+    "armOffset": [-5, -2, 0]
+  },
+  "directionalEmitter": {
+    "offset": [0, 0, 0],
+    "rotation": [0, 0, 0]
+  },
+  "ballisticThird": {
+    "idleArm": [-0.12, -0.1, -0.14],
+    "raisedArm": [-1.42, 0.65, 0.18],
+    "idleGrip": [0.035, 0.53, -0.075],
+    "raisedGrip": [0.1171875, 0.609375, 0],
+    "idleShield": [0, 76, 173],
+    "raisedShield": [0, 0, 180]
+  }
+}

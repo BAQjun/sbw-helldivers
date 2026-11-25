@@ -35,9 +35,7 @@ import net.neoforged.fml.ModList
 import net.neoforged.neoforge.client.event.RenderHandEvent
 import net.neoforged.neoforge.client.event.RenderPlayerEvent
 import net.neoforged.api.distmarker.Dist
-import org.joml.Matrix3f
 import org.joml.Quaternionf
-import org.joml.Vector3f
 import java.util.WeakHashMap
 import kotlin.math.exp
 import kotlin.math.sin
@@ -73,19 +71,6 @@ object DirectionalShieldVisual {
 
     private val fades = WeakHashMap<Player, Fade>()
     private val handPoses = WeakHashMap<Player, HandMotion>()
-    // Match the reach of vanilla's resting empty left hand.
-    private val loweredArm = forearmRotation(Vector3f(-.334f, .470f, -.817f), Vector3f(-.85f, .32f, -.41f))
-    private val raisedArm = forearmRotation(Vector3f(.72f, .10f, -.22f), Vector3f(0f, .70f, -.71f))
-
-    private fun forearmRotation(wristDirection: Vector3f, emitterDirection: Vector3f): Quaternionf {
-        // The arm extends along local +Y and the emitter faces local +X.
-        val alongArm = wristDirection.normalize()
-        val outward = emitterDirection.sub(Vector3f(alongArm).mul(emitterDirection.dot(alongArm))).normalize()
-        val cross = Vector3f(outward).cross(alongArm)
-        return Quaternionf().setFromNormalized(
-            Matrix3f().setColumn(0, outward).setColumn(1, alongArm).setColumn(2, cross)
-        )
-    }
 
     val itemRenderer by lazy {
         val client = Minecraft.getInstance()
@@ -130,6 +115,7 @@ object DirectionalShieldVisual {
         val now = player.level().gameTime + event.partialTick.toDouble()
         val motion = handPoses.getOrPut(player) { HandMotion(now) }
         val progress = motion.sample(now, DirectionalShield.usingByHand(player))
+        val hand = ShieldPoseSettings.get().directionalHand
 
         val pose = event.poseStack
         pose.pushPose()
@@ -137,13 +123,14 @@ object DirectionalShieldVisual {
         val arc = 4.0 * progress * (1.0 - progress)
         val breath = sin(now * .13) * Mth.lerp(progress, .008, .003)
         pose.translate(
-            Mth.lerp(progress, -.35, -.50),
-            Mth.lerp(progress, -.818, -.565) + .035 * arc + breath - .60 * event.equipProgress,
-            Mth.lerp(progress, -.663, -.70) - .025 * arc
+            Mth.lerp(progress, hand.idlePosition.x.toDouble(), hand.raisedPosition.x.toDouble()),
+            Mth.lerp(progress, hand.idlePosition.y.toDouble(), hand.raisedPosition.y.toDouble()) +
+                .035 * arc + breath - .60 * event.equipProgress,
+            Mth.lerp(progress, hand.idlePosition.z.toDouble(), hand.raisedPosition.z.toDouble()) - .025 * arc
         )
-        pose.mulPose(Quaternionf(loweredArm).slerp(raisedArm, progress.toFloat()))
+        pose.mulPose(Quaternionf(hand.idleRotation).slerp(hand.raisedRotation, progress.toFloat()))
         // Rotate the arm around its shoulder, then use the same animated part for the device.
-        pose.translate(-5.0 / 16, -2.0 / 16, 0.0)
+        pose.translate(hand.armOffset.x, hand.armOffset.y, hand.armOffset.z)
         renderer.renderLeftHand(pose, event.multiBufferSource, event.packedLight, player)
         renderer.model.leftArm.translateAndRotate(pose)
         drawOnForearm(pose, event.multiBufferSource, event.packedLight)
@@ -200,11 +187,14 @@ object DirectionalShieldVisual {
         else ModList.get().isLoaded("tacz") && !TaczDirectionalShield.animatingReload(player)
     }
 
-    internal fun drawOnForearm(pose: PoseStack, buffers: MultiBufferSource, light: Int) {
+    internal fun drawOnForearm(pose: PoseStack, buffers: MultiBufferSource, light: Int, firstPerson: Boolean = true) {
         pose.translate(.21875, .390625, 0.0)
+        val emitter = if (firstPerson) ShieldPoseSettings.get().directionalEmitter else null
+        emitter?.offset?.let { pose.translate(it.x, it.y, it.z) }
         // The emitter faces local -Z; point it out from the left arm along +X.
         pose.mulPose(Axis.YP.rotationDegrees(-90f))
         pose.mulPose(Axis.ZP.rotationDegrees(180f))
+        emitter?.let { pose.mulPose(it.rotation) }
         drawDevice(pose, buffers, light)
     }
 
@@ -215,7 +205,7 @@ object DirectionalShieldVisual {
             if (player.isInvisible || DirectionalShield.equipped(player) == null) return
             pose.pushPose()
             parentModel.leftArm.translateAndRotate(pose)
-            drawOnForearm(pose, buffers, light)
+            drawOnForearm(pose, buffers, light, firstPerson = false)
             pose.popPose()
         }
     }
