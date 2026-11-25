@@ -1,0 +1,93 @@
+package com.example.sbwhelldiver.gametest
+
+import com.atsuishio.superbwarfare.data.gun.GunData
+import com.example.sbwhelldiver.entity.ShieldInterception
+import com.example.sbwhelldiver.init.ModEntities
+import com.example.sbwhelldiver.init.ModItems
+import com.example.sbwhelldiver.item.BallisticShield
+import com.mojang.authlib.GameProfile
+import net.minecraft.core.BlockPos
+import net.minecraft.core.registries.BuiltInRegistries
+import net.minecraft.gametest.framework.GameTest
+import net.minecraft.gametest.framework.GameTestHelper
+import net.minecraft.resources.ResourceLocation
+import net.minecraft.world.InteractionHand
+import net.minecraft.world.entity.player.Player
+import net.minecraft.world.item.ItemStack
+import net.minecraft.world.phys.Vec3
+import net.minecraftforge.common.util.FakePlayer
+import net.minecraftforge.gametest.GameTestHolder
+import net.minecraftforge.gametest.PrefixGameTestTemplate
+import java.util.UUID
+
+@GameTestHolder("sbw_helldiver_shield")
+@PrefixGameTestTemplate(false)
+object BallisticShieldGameTests {
+    private fun <P : Player> equipShield(h: GameTestHelper, player: P): P {
+        val anchor = h.absolutePos(BlockPos(16, 240, 16))
+        h.level.getChunk(anchor)
+        player.setPos(Vec3.atBottomCenterOf(anchor))
+        player.setItemInHand(InteractionHand.OFF_HAND, ItemStack(ModItems.BALLISTIC_SHIELD.get()))
+        return player
+    }
+
+    @JvmStatic
+    @GameTest(template = "shield_test")
+    fun frontalBlockingConsumesDamageWithoutDurability(h: GameTestHelper) {
+        val player = equipShield(h, h.makeMockPlayer())
+        val stack = player.offhandItem
+        val attacker = h.makeMockPlayer()
+        val forward = player.getViewVector(1f)
+        fun strike(amount: Float, front: Boolean) {
+            attacker.setPos(player.position().add(forward.scale(if (front) 2.0 else -2.0)))
+            player.invulnerableTime = 0
+            player.hurt(h.level.damageSources().playerAttack(attacker), amount)
+        }
+        h.assertTrue(!stack.isDamageableItem, "The shield must not have vanilla durability")
+        h.assertTrue(stack.use(h.level, player, InteractionHand.OFF_HAND).result.consumesAction(),
+            "The shield should raise on Use with an empty main hand")
+        val initial = player.health
+        strike(32.5f, true)
+        h.assertTrue(player.health == initial && BallisticShield.remaining(stack.copy()) == 127.5f,
+            "A frontal hit must subtract its exact damage (health=${player.health}, charge=${BallisticShield.remaining(stack)})")
+        strike(1f, false)
+        h.assertTrue(player.health < initial && BallisticShield.remaining(stack) == 127.5f,
+            "An attack from behind must bypass the shield")
+        val healthBeforeBreak = player.health
+        strike(127.5f, true)
+        h.assertTrue(player.offhandItem.isEmpty && !player.isUsingItem && player.health == healthBeforeBreak,
+            "Cumulative 160 damage must break the item and absorb the breaking hit")
+        h.succeed()
+    }
+
+    @JvmStatic
+    @GameTest(template = "shield_test")
+    fun pistolAimInterceptsOnlyIncomingFirearmRounds(h: GameTestHelper) {
+        val player = equipShield(h, FakePlayer(h.level, GameProfile(UUID.randomUUID(), "BallisticShieldQA")))
+        val shield = player.offhandItem
+        fun gun(id: String, aim: Boolean) {
+            val item = BuiltInRegistries.ITEM.get(ResourceLocation.tryBuild("superbwarfare", id)!!)
+            val stack = ItemStack(item)
+            GunData.from(stack).zooming.set(aim)
+            player.setItemInHand(InteractionHand.MAIN_HAND, stack)
+        }
+        fun shoot(x: Double = 0.0, incoming: Boolean = true): Boolean {
+            val face = BallisticShield.face(player)
+            val normal = face.normal.scale(if (incoming) 1.0 else -1.0)
+            val round = ModEntities.SENTRY_BULLET.get().create(h.level)!!
+            round.setPos(face.origin.add(face.right.scale(x)).add(normal.scale(3.0)))
+            round.deltaMovement = normal.scale(-6.0)
+            round.setDamage(31.25f)
+            return ShieldInterception.intercept(round, emptyList(), listOf(player)) && round.isRemoved
+        }
+        gun("mp_443", false)
+        h.assertTrue(!shoot(), "Hip fire leaves the shield folded")
+        gun("ak_12", true)
+        h.assertTrue(!shoot(), "Rifle aim leaves the shield folded")
+        gun("mp_443", true)
+        h.assertTrue(!shoot(incoming = false) && !shoot(x = 1.0), "Only incoming rounds on the plate are blocked")
+        h.assertTrue(shoot() && BallisticShield.remaining(shield) == 128.75f,
+            "Aiming a supported pistol must intercept fast incoming rounds and charge their exact damage")
+        h.succeed()
+    }
+}

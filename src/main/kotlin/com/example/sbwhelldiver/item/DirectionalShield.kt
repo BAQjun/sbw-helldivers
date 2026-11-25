@@ -144,7 +144,7 @@ object DirectionalShield {
 
     fun equipped(player: Player): ItemStack? = hand(player)?.let(player::getItemInHand)
 
-    private fun isGun(stack: ItemStack): Boolean = stack.item is GunItem ||
+    internal fun isGun(stack: ItemStack): Boolean = stack.item is GunItem ||
         (ModList.get().isLoaded("tacz") && TaczShieldAim.isGun(stack))
 
     fun holdingGun(player: Player): Boolean = isGun(player.mainHandItem) || isGun(player.offhandItem)
@@ -158,7 +158,10 @@ object DirectionalShield {
 
     fun canAim(player: Player): Boolean {
         if (player.isPassenger || hand(player) != InteractionHand.OFF_HAND) return false
-        val stack = player.mainHandItem
+        return isSupportedGun(player.mainHandItem)
+    }
+
+    internal fun isSupportedGun(stack: ItemStack): Boolean {
         if (stack.item !is GunItem) return ModList.get().isLoaded("tacz") && TaczShieldAim.isSupportedGun(stack)
         val type = GunData.from(stack).getDefault().gunType
         return type == GunType.HANDGUN || type == GunType.SMG
@@ -166,6 +169,10 @@ object DirectionalShield {
 
     private fun aiming(player: Player): Boolean {
         if (!canAim(player)) return false
+        return gunAiming(player)
+    }
+
+    internal fun gunAiming(player: Player): Boolean {
         val stack = player.mainHandItem
         return if (stack.item is GunItem) GunData.from(stack).zooming.get() else TaczShieldAim.aiming(player)
     }

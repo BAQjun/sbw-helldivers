@@ -8,6 +8,7 @@
     "tacz.TaczBulletMixin",
     "tacz.TaczExplosionMixin",
     "ProjectileImpactAccess",
+    "BallisticShieldBlockMixin",
     "WardenSonicBoomMixin",
     "ExplosionRadiusAccess",
     "AttackGoalAccess",
@@ -29,6 +30,9 @@
   "client": [
     "BeaconHotbarMixin",
     "DirectionalShieldPlayerArmMixin",
+    "BallisticShieldHandsMixin",
+    "BallisticShieldArmPoseMixin",
+    "tacz.TaczBallisticShieldMixin",
     "DirectionalShieldBlockPoseMixin",
     "DirectionalShieldItemLayerMixin",
     "EagleProjectileRenderMixin",

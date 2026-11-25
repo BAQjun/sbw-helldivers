@@ -1,4 +1,6 @@
 {
+  "item.sbw_helldiver.ballistic_shield": "Ballistic Shield",
+  "tooltip.sbw_helldiver.ballistic_shield": "Remaining damage capacity %s / %s",
   "item.sbw_helldiver.directional_shield": "Directional Shield",
   "item.sbw_helldiver.directional_shield_stratagem": "Directional Shield",
   "tooltip.sbw_helldiver.directional_shield": "Hold Use with the shield in either hand while no gun is held. With the shield in your off hand, aim a pistol or submachine gun to deploy it. Blocks incoming projectiles when deployed. Explosive rounds detonate on contact, and their blasts can still deal damage. Capacity 160, recovery 50 per second. Recovery starts 3 seconds after a hit or 6 seconds after breaking.",
