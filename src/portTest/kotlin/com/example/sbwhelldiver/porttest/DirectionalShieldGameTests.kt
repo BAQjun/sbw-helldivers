@@ -25,6 +25,11 @@ import net.minecraft.world.phys.Vec3
 import net.neoforged.neoforge.common.util.FakePlayerFactory
 import net.neoforged.neoforge.gametest.GameTestHolder
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate
+import net.minecraft.world.damagesource.DamageSource
+import net.neoforged.neoforge.common.NeoForge
+import net.neoforged.neoforge.common.damagesource.DamageContainer
+import net.neoforged.neoforge.common.util.FakePlayer
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent
 import java.util.UUID
 
 @GameTestHolder("sbw_helldiver")
@@ -136,6 +141,35 @@ object DirectionalShieldGameTests {
         val broken = DirectionalShield.charge(shield.copy())
         h.assertTrue(broken.health(now + 120) == 0f && broken.health(now + 121) == 2.5f &&
             broken.health(now + 184) == 160f, "A broken shield must wait 6 seconds before restoring health")
+        h.succeed()
+    }
+
+    @JvmStatic
+    @GameTest(template = "port_test")
+    fun interceptsSonicBoomOnlyAcrossTheRaisedFront(h: GameTestHelper) {
+        val player = object : FakePlayer(h.level, GameProfile(UUID.randomUUID(), "SonicShieldQA")) {
+            override fun isInvulnerableTo(source: DamageSource): Boolean = false
+        }
+        player.setPos(Vec3.atBottomCenterOf(h.absolutePos(BlockPos(3, 25, 3))))
+        val shield = ItemStack(ModItems.DIRECTIONAL_SHIELD.get())
+        player.setItemInHand(InteractionHand.OFF_HAND, shield)
+        val warden = EntityType.WARDEN.create(h.level)!!
+        warden.setPos(player.position().add(0.0, 0.0, 6.0))
+        val source = h.level.damageSources().sonicBoom(warden)
+
+        fun attack(): Boolean = NeoForge.EVENT_BUS.post(
+            LivingIncomingDamageEvent(player, DamageContainer(source, 10f))
+        ).isCanceled
+
+        h.assertTrue(!attack(), "A stowed shield must let the wave through")
+        player.startUsingItem(InteractionHand.OFF_HAND)
+        h.assertTrue(attack(), "A raised shield must cancel incoming sonic damage")
+        h.assertTrue(DirectionalShield.charge(shield).health(h.level.gameTime) == 150f,
+            "Blocking the sonic boom must spend ten shield points")
+        player.yRot = 180f
+        h.assertTrue(!attack(), "A raised shield must let the wave through from behind")
+        h.assertTrue(DirectionalShield.charge(shield).health(h.level.gameTime) == 150f,
+            "A wave passing behind the shield must not spend shield points")
         h.succeed()
     }
 

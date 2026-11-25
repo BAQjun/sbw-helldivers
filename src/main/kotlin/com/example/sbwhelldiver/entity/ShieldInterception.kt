@@ -4,7 +4,12 @@ import com.example.sbwhelldiver.MOD_ID
 import com.example.sbwhelldiver.item.ShieldPackCharge
 import com.example.sbwhelldiver.item.DirectionalShield
 import net.minecraft.server.level.ServerPlayer
+import net.minecraft.world.damagesource.DamageSource
+import net.minecraft.world.damagesource.DamageTypes
 import net.minecraft.world.entity.Entity
+import net.minecraft.world.entity.EntityAttachment
+import net.minecraft.world.entity.LivingEntity
+import net.minecraft.world.entity.monster.warden.Warden
 import com.example.sbwhelldiver.compat.TaczBulletAccess
 import com.example.sbwhelldiver.compat.TaczExplosionAccess
 import com.atsuishio.superbwarfare.entity.projectile.IBulletProperties
@@ -15,6 +20,7 @@ import net.minecraft.core.BlockPos
 import net.minecraft.core.Direction
 import net.minecraft.world.phys.BlockHitResult
 import net.minecraft.world.entity.projectile.windcharge.AbstractWindCharge
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent
 import net.neoforged.neoforge.event.level.ExplosionEvent
 import net.minecraft.server.level.ServerLevel
 import net.minecraft.world.entity.projectile.*
@@ -186,6 +192,23 @@ object ShieldInterception {
             val point = center.add(center.vectorTo(origin).scale(radius / distance))
             if (shield.absorb(damage, point)) targets.removeIf { it.position().distanceToSqr(center) < radius * radius }
         }
+    }
+
+    @SubscribeEvent
+    fun sonicBoom(event: LivingIncomingDamageEvent) {
+        if (absorbSonicBoom(event.entity, event.source, event.amount)) event.isCanceled = true
+    }
+
+    fun absorbSonicBoom(target: LivingEntity, source: DamageSource, damage: Float): Boolean {
+        if (!source.`is`(DamageTypes.SONIC_BOOM) || damage <= 0f) return false
+        val player = target as? ServerPlayer ?: return false
+        val warden = source.entity as? Warden ?: return false
+        if (player.abilities.invulnerable || player.isInvulnerableTo(source) || !DirectionalShield.active(player)) return false
+
+        val origin = warden.position().add(warden.attachments.get(EntityAttachment.WARDEN_CHEST, 0, warden.yRot))
+        val destination = player.eyePosition
+        val fraction = DirectionalShield.surface(player).entry(origin, destination) ?: return false
+        return DirectionalShield.absorb(player, damage, origin.lerp(destination, fraction))
     }
 
     private fun atSurface(point: Vec3, center: Vec3, radius: Double): Boolean =

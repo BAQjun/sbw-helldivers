@@ -30,7 +30,6 @@ import net.neoforged.bus.api.EventPriority
 import net.neoforged.bus.api.SubscribeEvent
 import net.neoforged.fml.common.EventBusSubscriber
 import net.neoforged.fml.ModList
-import net.neoforged.neoforge.client.event.InputEvent
 import net.neoforged.neoforge.client.event.RenderHandEvent
 import net.neoforged.neoforge.client.event.RenderPlayerEvent
 import net.neoforged.api.distmarker.Dist
@@ -101,19 +100,6 @@ object DirectionalShieldVisual {
 
     internal fun drawDevice(pose: PoseStack, buffers: MultiBufferSource, light: Int) =
         MachineMesh.draw("directional_shield", "", 0f, pose, buffers, light)
-
-    @SubscribeEvent(priority = EventPriority.LOWEST)
-    fun useShield(event: InputEvent.InteractionKeyMappingTriggered) {
-        if (!event.isUseItem || event.hand != InteractionHand.MAIN_HAND) return
-        val client = Minecraft.getInstance()
-        val player = client.player ?: return
-        val hand = DirectionalShield.hand(player) ?: return
-        if (!DirectionalShield.canUseByHand(player, hand)) return
-        val gameMode = client.gameMode ?: return
-        if (!gameMode.useItem(player, hand).consumesAction()) return
-        event.isCanceled = true
-        event.setSwingHand(false)
-    }
 
     @SubscribeEvent(priority = EventPriority.LOWEST, receiveCanceled = true)
     fun hand(event: RenderHandEvent) {
