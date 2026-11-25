@@ -47,36 +47,11 @@ object BallisticShieldVisual {
     private const val MODEL = "ballistic_shield"
     private const val WINDOW_Y = 8.56 / 16.0
     private const val WORN_SCALE = 1.38f
-    private const val IDLE_PITCH = -.12f
-    private const val IDLE_YAW = -.10f
-    private const val IDLE_ROLL = -.14f
-    private const val BLOCK_PITCH = -1.42f
-    private const val BLOCK_YAW = .65f
-    private const val BLOCK_ROLL = .18f
     private const val INNER_SURFACE = .104f
 
     // Center of the interior handle in the exported mesh.
     private val grip = Vector3f(.1202f, .2151f, .0864f)
-    private val firstPersonArm = Quaternionf()
-        .rotationTo(Vector3f(0f, 1f, 0f), Vector3f(.968f, .22f, -.12f).normalize())
-        .rotateY(.35f)
-    private val firstPersonArmDepth = firstPersonArm.transform(Vector3f(1f, 0f, 0f)).let { side ->
-        val wrist = firstPersonArm.transform(Vector3f(0f, 1f, 0f))
-        val thickness = firstPersonArm.transform(Vector3f(0f, 0f, 1f))
-        .141f * (abs(side.z) + abs(thickness.z)) - .0625f * wrist.z
-    }
-
-    private val foldedMount = Quaternionf().rotationZYX(IDLE_ROLL, IDLE_YAW, IDLE_PITCH).conjugate()
-        .mul(Axis.ZP.rotationDegrees(173f)).mul(Axis.YP.rotationDegrees(76f))
-    private val raisedMount = Quaternionf().rotationZYX(BLOCK_ROLL, BLOCK_YAW, BLOCK_PITCH).conjugate()
-        .mul(Axis.ZP.rotationDegrees(180f))
-    private val foldedAnchor = Quaternionf().rotationZYX(IDLE_ROLL, IDLE_YAW, IDLE_PITCH).conjugate()
-        .transform(Vector3f(0f, .02f, 0f))
-        .add(.035f, .53f, -.075f)
-        .add(foldedMount.transform(Vector3f(grip).mul(WORN_SCALE)))
     private val raisedClearanceAnchor = Vector3f(.0625f, .53f, 0f)
-    // The distal palm near the outer edge is shared by classic and slim arms.
-    private val raisedPalmGrip = Vector3f(1.875f / 16f, 9.75f / 16f, 0f)
     private var ownLeftArm = false
     private var plainFov = 70.0
     private var lastHandFov = 70.0
@@ -191,33 +166,33 @@ object BallisticShieldVisual {
         val up = if (directional) DirectionalShieldVisual.raised(player) else raised(player)
         val lift = lift(player, partial, up)
         val settle = 4f * lift * (1f - lift)
+        val profile = ShieldPoseSettings.get()
+        val hand = if (directional) profile.directionalGun else profile.ballisticFirst
 
         val aspect = (mc.window.width.toDouble() / mc.window.height.coerceAtLeast(1)).coerceIn(1.33, 2.34)
         val frameHeight = (2 * .165 * kotlin.math.tan(Math.toRadians(lastHandFov) * .5)).toFloat()
-        val x = Mth.lerp(lift, -.46f, 0f)
-        val y = Mth.lerp(lift, -.55f, 0f) - .055f * settle
-        val z = Mth.lerp(lift, -.80f, -.165f)
-        val rotation = Axis.YP.rotationDegrees(Mth.lerp(lift, 34f, 0f))
-            .mul(Axis.ZP.rotationDegrees(Mth.lerp(lift, -10f, 0f) + 5f * settle))
+        val offset = Vector3f(hand.idlePosition).lerp(hand.raisedPosition, lift).add(0f, -.055f * settle, 0f)
+        val angles = Vector3f(hand.idleRotation).lerp(hand.raisedRotation, lift)
+        val rotation = ShieldPoseSettings.rotation(angles, 5f * settle)
         val foldedScale = .20f * (1f - lift)
         val scaleX = Mth.lerp(lift, 1.16f, frameHeight * aspect.toFloat() * .75f / (2.28f / 16f)) + foldedScale
         val scaleY = Mth.lerp(lift, 1.16f, frameHeight * .49f / (.87f / 16f)) + foldedScale
         val scaleZ = Mth.lerp(lift, 1.16f, .32f) + foldedScale
         val localGrip = Vector3f(grip).sub(0f, WINDOW_Y.toFloat() * lift, 0f)
         // Scale the folded shield around the grip so the hand stays where it was.
-        val position = Vector3f(x, y, z).sub(rotation.transform(Vector3f(localGrip).mul(foldedScale)))
-        val armScale = Mth.lerp(lift, .94f, .62f)
+        val position = offset.sub(rotation.transform(Vector3f(localGrip).mul(foldedScale)))
+        val armScale = Mth.lerp(lift, hand.idleArmScale, hand.raisedArmScale)
         // The folded pose brings the palm into the handle while the raised pose
         // gives the forearm more clearance from the shield.
-        val palmDepth = Mth.lerp(lift, .068f, (INNER_SURFACE - grip.z) * scaleZ + firstPersonArmDepth * armScale)
+        val palmDepth = Mth.lerp(lift, .068f, (INNER_SURFACE - grip.z) * scaleZ + hand.armDepth * armScale)
         val palm = rotation.transform(localGrip.mul(scaleX, scaleY, scaleZ)
             .add(0f, 0f, palmDepth)).add(position)
 
         pose.pushPose()
         pose.translate(palm.x, palm.y, palm.z)
-        pose.mulPose(Quaternionf(rotation).mul(firstPersonArm))
+        pose.mulPose(Quaternionf(rotation).mul(hand.armRotation))
         pose.scale(armScale, armScale, armScale)
-        pose.translate(-6.0 / 16.0, -11.0 / 16.0, 0.0)
+        pose.translate(hand.armOffset.x, hand.armOffset.y, hand.armOffset.z)
         ownLeftArm = true
         try {
             renderer.renderLeftHand(pose, buffers, light, player)
@@ -271,9 +246,10 @@ object BallisticShieldVisual {
         }
         val lift = lift(player, partial)
         val left = model.leftArm
-        left.xRot = Mth.lerp(lift, IDLE_PITCH, BLOCK_PITCH)
-        left.yRot = Mth.lerp(lift, IDLE_YAW, BLOCK_YAW)
-        left.zRot = Mth.lerp(lift, IDLE_ROLL, BLOCK_ROLL)
+        val worn = ShieldPoseSettings.get().ballisticThird
+        left.xRot = Mth.lerp(lift, worn.idleArm.x, worn.raisedArm.x)
+        left.yRot = Mth.lerp(lift, worn.idleArm.y, worn.raisedArm.y)
+        left.zRot = Mth.lerp(lift, worn.idleArm.z, worn.raisedArm.z)
         model.leftSleeve.copyFrom(left)
     }
 
@@ -298,9 +274,15 @@ object BallisticShieldVisual {
             val arm = parentModel.leftArm
             pose.pushPose()
             arm.translateAndRotate(pose)
-            val mount = Quaternionf(foldedMount).slerp(raisedMount, lift)
+            val worn = ShieldPoseSettings.get().ballisticThird
+            val mount = Quaternionf(worn.idleMount).slerp(worn.raisedMount, lift)
             val normal = mount.transform(Vector3f(0f, 0f, 1f))
-            val anchor = Vector3f(foldedAnchor).lerp(raisedClearanceAnchor, lift)
+            val idleArm = worn.idleArm
+            val foldedAnchor = Quaternionf().rotationZYX(idleArm.z, idleArm.y, idleArm.x).conjugate()
+                .transform(Vector3f(0f, .02f, 0f))
+                .add(worn.idleGrip)
+                .add(worn.idleMount.transform(Vector3f(grip).mul(WORN_SCALE)))
+            val anchor = foldedAnchor.lerp(raisedClearanceAnchor, lift)
             // Project the arm and sleeve onto the shield normal so the plate stays outside
             // the forearm even between the two endpoint poses.
             val armCenter = Vector3f(.0625f, .25f, 0f)
@@ -309,7 +291,7 @@ object BallisticShieldVisual {
             anchor.fma(-lift * maxOf(0f, anchor.dot(normal) - limit), normal)
             // Keep clearance while the shield is moving across the forearm, then seat the grip in the palm.
             val seat = ((lift - .72f) / .28f).coerceIn(0f, 1f)
-            anchor.lerp(raisedPalmGrip, seat * seat * (3f - 2f * seat))
+            anchor.lerp(worn.raisedGrip, seat * seat * (3f - 2f * seat))
             pose.translate(anchor.x, anchor.y, anchor.z)
             pose.mulPose(mount)
             pose.scale(WORN_SCALE, WORN_SCALE, WORN_SCALE)
