@@ -212,7 +212,7 @@ object BallisticShieldVisual {
         val stack = player.mainHandItem
         val reloading = if (stack.item is GunItem) GunData.from(stack).reloading()
         else ModList.get().isLoaded("tacz") && TaczDirectionalShield.reloading(player)
-        val drop = motion(player).reload.sample(now(player, partial), reloading, 5.5, 5.5)
+        val drop = motion(player).reload.sample(now(player, partial), reloading, 10.0, 5.5)
         val aim = unfold(lift(player, partial))
         pose.translate(.57 * aim, -.34 * aim - 1.9 * drop, -.06 * aim)
         pose.mulPose(Axis.XP.rotationDegrees(16f * drop))
