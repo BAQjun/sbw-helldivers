@@ -60,6 +60,7 @@ object ModCreativeTabs {
                 output.accept(ModItems.SHIELD_PACK.get())
                 output.accept(ModItems.DIRECTIONAL_SHIELD_STRATAGEM.get())
                 output.accept(ModItems.DIRECTIONAL_SHIELD.get())
+                output.accept(ModItems.BALLISTIC_SHIELD.get())
                 output.accept(ModItems.GUARD_DOG.get())
                 output.accept(ModItems.GUARD_DOG_BACKPACK.get())
                 output.accept(ModItems.LASER_GUARD_DOG.get())

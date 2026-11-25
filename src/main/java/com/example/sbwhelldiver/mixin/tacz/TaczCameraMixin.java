@@ -1,6 +1,7 @@
 package com.example.sbwhelldiver.mixin.tacz;
 
 import com.example.sbwhelldiver.entity.HmgEmplacementEntity;
+import com.example.sbwhelldiver.client.BallisticShieldVisual;
 import com.example.sbwhelldiver.entity.PlayerHellpodEntity;
 import net.minecraft.client.Minecraft;
 import org.spongepowered.asm.mixin.Mixin;
@@ -13,6 +14,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Pseudo
 @Mixin(targets = "com.tacz.guns.client.event.CameraSetupEvent", remap = false)
 public abstract class TaczCameraMixin {
+    @Inject(method = {"applyScopeMagnification", "applyGunModelFovModifying", "applyItemInHandCameraAnimation"},
+            at = @At("HEAD"), cancellable = true)
+    private static void helldivers$shieldSight(CallbackInfo ci) {
+        if (BallisticShieldVisual.shieldSight()) ci.cancel();
+    }
+
     @Inject(method = {"applyScopeMagnification", "applyGunModelFovModifying",
             "applyLevelCameraAnimation", "applyItemInHandCameraAnimation",
             "applyCameraRecoil", "onComputeMovementFov"}, at = @At("HEAD"), cancellable = true)

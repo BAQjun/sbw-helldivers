@@ -1,4 +1,6 @@
 {
+  "item.sbw_helldiver.ballistic_shield": "防弹盾牌",
+  "tooltip.sbw_helldiver.ballistic_shield": "剩余可吸收伤害 %s / %s",
   "item.sbw_helldiver.directional_shield": "定向护盾",
   "item.sbw_helldiver.directional_shield_stratagem": "定向护盾",
   "tooltip.sbw_helldiver.directional_shield": "未持枪时，任一手持盾并按住右键即可展开。使用手枪或冲锋枪时，把盾放在副手并瞄准即可展开。可拦截正面弹射物。爆炸弹体会在盾面引爆，爆炸伤害仍然生效。容量 160 点，每秒恢复 50 点。受击后等待 3 秒恢复，破盾后等待 6 秒。",

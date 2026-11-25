@@ -3,6 +3,7 @@ package com.example.sbwhelldiver.entity
 import com.example.sbwhelldiver.MOD_ID
 import com.example.sbwhelldiver.item.ShieldPackCharge
 import com.example.sbwhelldiver.item.DirectionalShield
+import com.example.sbwhelldiver.item.BallisticShield
 import net.minecraft.server.level.ServerPlayer
 import net.minecraft.world.damagesource.DamageSource
 import net.minecraft.world.damagesource.DamageTypes
@@ -91,7 +92,7 @@ object ShieldInterception {
     @SubscribeEvent fun tick(event:net.neoforged.neoforge.event.tick.LevelTickEvent.Pre){
         val level=event.level as? ServerLevel ?: return
         val shields = loaded[level].orEmpty().filter { it.shieldOnline && !it.isRemoved }
-        val wearers = level.players().filter { ShieldPackCharge.online(it) || DirectionalShield.active(it) }
+        val wearers = level.players().filter { ShieldPackCharge.online(it) || DirectionalShield.active(it) || BallisticShield.raised(it) }
         if (shields.isEmpty() && wearers.isEmpty()) return
         // TACZ inserts the sphere into its own sorted, block-clipped ray hits.
         // Sweeping it here would absorb before nearer entities and miss newly spawned bullets.
@@ -119,6 +120,7 @@ object ShieldInterception {
                 consider(shield, t)
             }
         }
+        val firearm = projectile is IBulletProperties || projectile is TaczBulletAccess
         for (wearer in wearers) {
             if (projectile.owner == wearer) continue
             val center = ShieldPackCharge.center(wearer)
@@ -126,6 +128,9 @@ object ShieldInterception {
             if (sphere != null && sphere < fraction && ShieldPackCharge.online(wearer)) consider(wearer, sphere)
             if (DirectionalShield.active(wearer)) {
                 DirectionalShield.surface(wearer).entry(from, to)?.let { consider(wearer, it) }
+            }
+            if (firearm && BallisticShield.raised(wearer)) {
+                BallisticShield.face(wearer).intersection(from, to)?.let { consider(wearer, it) }
             }
         }
         return target?.let { Impact(it, from.lerp(to, fraction)) }
@@ -137,6 +142,14 @@ object ShieldInterception {
         is ServerPlayer -> when {
             DirectionalShield.active(target) && DirectionalShield.surface(target).contains(point) ->
                 DirectionalShield.absorb(target, projectileDamage(projectile, point), point)
+            (projectile is IBulletProperties || projectile is TaczBulletAccess) &&
+                BallisticShield.raised(target) && BallisticShield.face(target).contains(point) -> {
+                if (!BallisticShield.absorb(target, projectileDamage(projectile, point))) false
+                else {
+                    target.playSound(net.minecraft.sounds.SoundEvents.SHIELD_BLOCK, .9f, 1f)
+                    true
+                }
+            }
             atSurface(point, ShieldPackCharge.center(target), ShieldPackCharge.RADIUS) ->
                 ShieldPackCharge.absorb(target, projectileDamage(projectile, point), point)
             else -> false
