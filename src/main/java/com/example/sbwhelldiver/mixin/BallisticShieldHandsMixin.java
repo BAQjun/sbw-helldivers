@@ -28,7 +28,7 @@ public abstract class BallisticShieldHandsMixin {
                                      float swing, ItemStack stack, float equip, PoseStack pose,
                                      MultiBufferSource buffers, int light, CallbackInfo ci) {
         if (player instanceof LocalPlayer local && hand == InteractionHand.MAIN_HAND && stack.getItem() instanceof GunItem
-            && BallisticShield.INSTANCE.withGun(player)) {
+            && BallisticShield.INSTANCE.canAim(player)) {
             pose.pushPose();
             BallisticShieldVisual.weaponPose(local, partial, pose);
         }
@@ -39,6 +39,6 @@ public abstract class BallisticShieldHandsMixin {
                                            float swing, ItemStack stack, float equip, PoseStack pose,
                                            MultiBufferSource buffers, int light, CallbackInfo ci) {
         if (player instanceof LocalPlayer && hand == InteractionHand.MAIN_HAND && stack.getItem() instanceof GunItem
-            && BallisticShield.INSTANCE.withGun(player)) pose.popPose();
+            && BallisticShield.INSTANCE.canAim(player)) pose.popPose();
     }
 }

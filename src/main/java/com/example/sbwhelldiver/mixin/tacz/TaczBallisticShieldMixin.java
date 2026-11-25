@@ -19,7 +19,7 @@ public abstract class TaczBallisticShieldMixin {
     @Inject(method = "renderFirstPerson", at = @At("HEAD"))
     private void helldivers$lowerGun(LocalPlayer player, ItemStack stack, ItemDisplayContext context,
                                      PoseStack pose, MultiBufferSource buffers, int light, float partial, CallbackInfo ci) {
-        if (!BallisticShield.INSTANCE.withGun(player)) return;
+        if (!BallisticShield.INSTANCE.canAim(player)) return;
         pose.pushPose();
         BallisticShieldVisual.weaponPose(player, partial, pose);
     }
@@ -27,6 +27,6 @@ public abstract class TaczBallisticShieldMixin {
     @Inject(method = "renderFirstPerson", at = @At("RETURN"))
     private void helldivers$restoreGunPose(LocalPlayer player, ItemStack stack, ItemDisplayContext context,
                                            PoseStack pose, MultiBufferSource buffers, int light, float partial, CallbackInfo ci) {
-        if (BallisticShield.INSTANCE.withGun(player)) pose.popPose();
+        if (BallisticShield.INSTANCE.canAim(player)) pose.popPose();
     }
 }
