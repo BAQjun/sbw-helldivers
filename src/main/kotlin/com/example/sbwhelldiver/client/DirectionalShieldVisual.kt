@@ -1,6 +1,7 @@
 package com.example.sbwhelldiver.client
 
 import com.atsuishio.superbwarfare.api.event.RenderPlayerArmEvent
+import com.atsuishio.superbwarfare.data.gun.GunData
 import com.atsuishio.superbwarfare.event.ClientEventHandler
 import com.atsuishio.superbwarfare.item.gun.GunItem
 import com.example.sbwhelldiver.MOD_ID
@@ -15,6 +16,7 @@ import net.minecraft.client.model.HumanoidModel
 import net.minecraft.client.model.PlayerModel
 import net.minecraft.client.model.geom.ModelPart
 import net.minecraft.client.player.AbstractClientPlayer
+import net.minecraft.client.player.LocalPlayer
 import net.minecraft.client.renderer.entity.RenderLayerParent
 import net.minecraft.client.renderer.entity.layers.RenderLayer
 import net.minecraft.client.renderer.entity.player.PlayerRenderer
@@ -180,6 +182,7 @@ object DirectionalShieldVisual {
     @JvmStatic
     fun gunLeftArm(player: Player, arm: ModelPart, pose: PoseStack, buffers: MultiBufferSource, light: Int) {
         if (player.mainHandItem.item is GunItem || !wearingShieldWithGun(player)) return
+        if (player is LocalPlayer && replacesGunArm(player)) return
         pose.pushPose()
         arm.translateAndRotate(pose)
         drawOnForearm(pose, buffers, light)
@@ -189,7 +192,15 @@ object DirectionalShieldVisual {
     private fun wearingShieldWithGun(player: Player): Boolean =
         !player.isPassenger && DirectionalShield.equipped(player) != null && DirectionalShield.holdingGun(player)
 
-    private fun drawOnForearm(pose: PoseStack, buffers: MultiBufferSource, light: Int) {
+    internal fun replacesGunArm(player: LocalPlayer): Boolean {
+        if (player.isInvisible || !Minecraft.getInstance().options.cameraType.isFirstPerson ||
+            !DirectionalShield.canAim(player)) return false
+        val gun = player.mainHandItem
+        return if (gun.item is GunItem) !GunData.from(gun).reloading()
+        else ModList.get().isLoaded("tacz") && !TaczDirectionalShield.animatingReload(player)
+    }
+
+    internal fun drawOnForearm(pose: PoseStack, buffers: MultiBufferSource, light: Int) {
         pose.translate(.21875, .390625, 0.0)
         // The emitter faces local -Z; point it out from the left arm along +X.
         pose.mulPose(Axis.YP.rotationDegrees(-90f))
@@ -209,7 +220,7 @@ object DirectionalShieldVisual {
         }
     }
 
-    private fun raised(player: Player): Boolean {
+    internal fun raised(player: Player): Boolean {
         val local = Minecraft.getInstance().player
         if (local == null || local !== player) return DirectionalShield.raised(player)
         if (DirectionalShield.usingByHand(local)) return true
