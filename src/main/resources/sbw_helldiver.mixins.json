@@ -39,6 +39,7 @@
     "HellpodMeshRenderMixin",
     "tacz.TaczInputMixin",
     "tacz.TaczCameraMixin",
+    "tacz.TaczShieldOpticMixin",
     "tacz.TaczCrosshairMixin",
     "ModListSearchMixin",
     "GuardDogTrackingMixin"

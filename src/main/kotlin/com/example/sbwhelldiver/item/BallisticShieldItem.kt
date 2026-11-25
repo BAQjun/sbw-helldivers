@@ -5,6 +5,7 @@ import net.minecraft.ChatFormatting
 import net.minecraft.network.chat.Component
 import net.minecraft.world.InteractionHand
 import net.minecraft.world.InteractionResultHolder
+import net.minecraft.world.entity.EquipmentSlot
 import net.minecraft.world.entity.player.Player
 import net.minecraft.world.item.Item
 import net.minecraft.world.item.UseAnim
@@ -16,7 +17,7 @@ import net.minecraft.world.item.TooltipFlag
 import net.minecraftforge.client.extensions.common.IClientItemExtensions
 import java.util.function.Consumer
 
-class BallisticShieldItem(properties: Properties) : Item(properties) {
+class BallisticShieldItem(properties: Properties) : BackpackStratagemItem(properties) {
     override fun initializeClient(consumer: Consumer<IClientItemExtensions>) {
         consumer.accept(object : IClientItemExtensions {
             override fun getCustomRenderer() = BallisticShieldVisual.itemRenderer
@@ -26,6 +27,8 @@ class BallisticShieldItem(properties: Properties) : Item(properties) {
     override fun use(level: Level, player: Player, hand: InteractionHand): InteractionResultHolder<ItemStack> {
         val stack = player.getItemInHand(hand)
         if (!BallisticShield.canUseByHand(player, hand)) return InteractionResultHolder.pass(stack)
+        if (player.isShiftKeyDown && player.getItemBySlot(EquipmentSlot.CHEST).isEmpty &&
+            StratagemBackpacks.equipped(player) == null) return super.use(level, player, hand)
         player.startUsingItem(hand)
         return InteractionResultHolder.consume(stack)
     }
@@ -45,5 +48,6 @@ class BallisticShieldItem(properties: Properties) : Item(properties) {
     override fun appendHoverText(stack: ItemStack, level: net.minecraft.world.level.Level?, tooltip: MutableList<Component>, flag: TooltipFlag) {
         tooltip.add(Component.translatable("tooltip.sbw_helldiver.ballistic_shield",
             kotlin.math.ceil(BallisticShield.remaining(stack)).toInt(), BallisticShield.CAPACITY.toInt()).withStyle(ChatFormatting.GRAY))
+        tooltip.add(Component.translatable("tooltip.sbw_helldiver.ballistic_shield.back").withStyle(ChatFormatting.GRAY))
     }
 }

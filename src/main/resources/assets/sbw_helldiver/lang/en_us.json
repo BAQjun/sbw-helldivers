@@ -1,5 +1,7 @@
 {
   "item.sbw_helldiver.ballistic_shield": "Ballistic Shield",
+  "item.sbw_helldiver.ballistic_shield_stratagem": "Ballistic Shield",
+  "tooltip.sbw_helldiver.ballistic_shield.back": "Sneak-use to wear on your back. A folded shield blocks shots from behind. With a two-handed gun in your main hand, an off-hand shield moves to your back.",
   "tooltip.sbw_helldiver.ballistic_shield": "Remaining damage capacity %s / %s",
   "item.sbw_helldiver.directional_shield": "Directional Shield",
   "item.sbw_helldiver.directional_shield_stratagem": "Directional Shield",

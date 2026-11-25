@@ -14,7 +14,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Pseudo
 @Mixin(targets = "com.tacz.guns.client.event.CameraSetupEvent", remap = false)
 public abstract class TaczCameraMixin {
-    @Inject(method = {"applyScopeMagnification", "applyGunModelFovModifying", "applyItemInHandCameraAnimation"},
+    @Inject(method = {"applyScopeMagnification", "applyGunModelFovModifying",
+            "applyLevelCameraAnimation", "applyItemInHandCameraAnimation"},
             at = @At("HEAD"), cancellable = true)
     private static void helldivers$shieldSight(CallbackInfo ci) {
         if (BallisticShieldVisual.shieldSight()) ci.cancel();

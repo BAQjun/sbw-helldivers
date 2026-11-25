@@ -133,14 +133,8 @@ object DirectionalShield {
         return Charge(health, data.getLong("RechargeAt"), Point(data.getDouble("X"), data.getDouble("Y")))
     }
 
-    fun hand(player: Player): InteractionHand? {
-        if (!player.isAlive || player.isSpectator) return null
-        return when {
-            player.offhandItem.item is DirectionalShieldItem -> InteractionHand.OFF_HAND
-            player.mainHandItem.item is DirectionalShieldItem -> InteractionHand.MAIN_HAND
-            else -> null
-        }
-    }
+    fun hand(player: Player): InteractionHand? =
+        HandheldShields.hand(player)?.takeIf { player.getItemInHand(it).item is DirectionalShieldItem }
 
     fun equipped(player: Player): ItemStack? = hand(player)?.let(player::getItemInHand)
 

@@ -50,6 +50,11 @@ object StratagemBackpacks {
     internal fun createWarpPack(properties: Item.Properties): WarpPack =
         if (usesCurios) BackpackCurios.createWarpPack(properties) else WarpPack(properties)
 
+    fun remove(player: Player, stack: ItemStack) {
+        if (chest(player) === stack) player.setItemSlot(EquipmentSlot.CHEST, ItemStack.EMPTY)
+        else if (usesCurios) BackpackCurios.remove(player, stack)
+    }
+
     internal fun createShieldPack(properties: Item.Properties): ShieldPack =
         if (usesCurios) BackpackCurios.createShieldPack(properties) else ShieldPack(properties)
 

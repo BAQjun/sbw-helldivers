@@ -1,5 +1,7 @@
 {
   "item.sbw_helldiver.ballistic_shield": "防弹盾牌",
+  "item.sbw_helldiver.ballistic_shield_stratagem": "防弹盾牌",
+  "tooltip.sbw_helldiver.ballistic_shield.back": "潜行时右键可背负。折叠的盾牌能拦截来自背后的弹射物。主手持需要双手操作的枪械时，副手盾牌会自动移到背后。",
   "tooltip.sbw_helldiver.ballistic_shield": "剩余可吸收伤害 %s / %s",
   "item.sbw_helldiver.directional_shield": "定向护盾",
   "item.sbw_helldiver.directional_shield_stratagem": "定向护盾",

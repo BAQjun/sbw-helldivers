@@ -63,6 +63,15 @@ internal object BackpackCurios {
 
 
 
+    fun remove(player: Player, stack: ItemStack) {
+        val slots = slots(player) ?: return
+        for (index in 0 until slots.slots) {
+            if (slots.getStackInSlot(index) !== stack) continue
+            slots.setStackInSlot(index, ItemStack.EMPTY)
+            return
+        }
+    }
+
     fun equipped(player: Player): ItemStack? {
 
         val slots = slots(player) ?: return null
