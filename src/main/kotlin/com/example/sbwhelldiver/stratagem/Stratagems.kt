@@ -55,6 +55,7 @@ object Stratagems {
         StratagemDefinition("supply_backpack", listOf(DOWN, LEFT, DOWN, UP, UP, DOWN), StratagemCategory.BLUE),
         StratagemDefinition("jump_pack", listOf(DOWN, UP, UP, DOWN, UP), StratagemCategory.BLUE),
         StratagemDefinition("hover_pack", listOf(DOWN, UP, UP, DOWN, LEFT, RIGHT), StratagemCategory.BLUE),
+        StratagemDefinition("ballistic_shield", listOf(DOWN, LEFT, DOWN, DOWN, UP, LEFT), StratagemCategory.BLUE),
         StratagemDefinition("directional_shield", listOf(DOWN, UP, LEFT, RIGHT, UP, UP), StratagemCategory.BLUE),
         StratagemDefinition("shield_pack", listOf(DOWN, UP, LEFT, RIGHT, LEFT, RIGHT), StratagemCategory.BLUE),
         StratagemDefinition("warp_pack", listOf(DOWN, LEFT, RIGHT, DOWN, LEFT, RIGHT), StratagemCategory.BLUE),

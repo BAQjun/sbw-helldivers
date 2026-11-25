@@ -10,6 +10,7 @@
     "sbw_helldiver:jump_pack",
     "sbw_helldiver:hover_pack",
     "sbw_helldiver:warp_pack",
-    "sbw_helldiver:shield_pack"
+    "sbw_helldiver:shield_pack",
+    "sbw_helldiver:ballistic_shield"
   ]
 }

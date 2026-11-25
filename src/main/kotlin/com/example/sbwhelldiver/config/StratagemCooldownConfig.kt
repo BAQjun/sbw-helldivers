@@ -14,6 +14,7 @@ object StratagemCooldownConfig {
         "warp_pack" to 480.0,
         "shield_pack" to 480.0,
         "directional_shield" to 300.0,
+        "ballistic_shield" to 300.0,
         "guard_dog" to 480.0,
         "laser_guard_dog" to 480.0,
         "stun_guard_dog" to 480.0,

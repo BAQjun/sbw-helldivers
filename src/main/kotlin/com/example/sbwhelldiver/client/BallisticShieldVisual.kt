@@ -40,6 +40,7 @@ import net.neoforged.neoforge.client.gui.VanillaGuiLayers
 import org.joml.Quaternionf
 import org.joml.Vector3f
 import java.util.WeakHashMap
+import kotlin.math.abs
 
 @EventBusSubscriber(modid = MOD_ID, value = [Dist.CLIENT])
 object BallisticShieldVisual {
@@ -49,24 +50,31 @@ object BallisticShieldVisual {
     private const val IDLE_PITCH = -.12f
     private const val IDLE_YAW = -.10f
     private const val IDLE_ROLL = -.14f
-    private const val BLOCK_PITCH = -.9424779f
-    private const val BLOCK_YAW = .5235988f
-    private const val BLOCK_ROLL = .06f
+    private const val BLOCK_PITCH = -1.42f
+    private const val BLOCK_YAW = .65f
+    private const val BLOCK_ROLL = .18f
+    private const val INNER_SURFACE = .104f
 
     // Center of the interior handle in the exported mesh.
     private val grip = Vector3f(.1202f, .2151f, .0864f)
     private val firstPersonArm = Quaternionf()
-        .rotationTo(Vector3f(0f, 1f, 0f), Vector3f(.84f, .28f, -.46f).normalize())
+        .rotationTo(Vector3f(0f, 1f, 0f), Vector3f(.968f, .22f, -.12f).normalize())
         .rotateY(.35f)
+    private val firstPersonArmDepth = firstPersonArm.transform(Vector3f(1f, 0f, 0f)).let { side ->
+        val wrist = firstPersonArm.transform(Vector3f(0f, 1f, 0f))
+        val thickness = firstPersonArm.transform(Vector3f(0f, 0f, 1f))
+        .141f * (abs(side.z) + abs(thickness.z)) - .0625f * wrist.z
+    }
 
     private val foldedMount = Quaternionf().rotationZYX(IDLE_ROLL, IDLE_YAW, IDLE_PITCH).conjugate()
         .mul(Axis.ZP.rotationDegrees(173f)).mul(Axis.YP.rotationDegrees(76f))
     private val raisedMount = Quaternionf().rotationZYX(BLOCK_ROLL, BLOCK_YAW, BLOCK_PITCH).conjugate()
         .mul(Axis.ZP.rotationDegrees(180f))
-    private val forearmAnchor = Quaternionf().rotationZYX(IDLE_ROLL, IDLE_YAW, IDLE_PITCH).conjugate()
+    private val foldedAnchor = Quaternionf().rotationZYX(IDLE_ROLL, IDLE_YAW, IDLE_PITCH).conjugate()
         .transform(Vector3f(0f, .02f, 0f))
         .add(.035f, .53f, -.075f)
         .add(foldedMount.transform(Vector3f(grip).mul(WORN_SCALE)))
+    private val raisedAnchor = Vector3f(.0625f, .53f, 0f)
     private var ownLeftArm = false
     private var plainFov = 70.0
     private var lastHandFov = 70.0
@@ -177,18 +185,22 @@ object BallisticShieldVisual {
         val x = Mth.lerp(lift, -.58f, 0f)
         val y = Mth.lerp(lift, -.51f, 0f) - .055f * settle
         val z = Mth.lerp(lift, -.80f, -.165f)
-        val rotation = Axis.YP.rotationDegrees(Mth.lerp(lift, 73f, 0f))
+        val rotation = Axis.YP.rotationDegrees(Mth.lerp(lift, 57f, 0f))
             .mul(Axis.ZP.rotationDegrees(Mth.lerp(lift, -10f, 0f) + 5f * settle))
         val scaleX = Mth.lerp(lift, 1.16f, frameHeight * aspect.toFloat() * .75f / (2.28f / 16f))
         val scaleY = Mth.lerp(lift, 1.16f, frameHeight * .49f / (.87f / 16f))
         val scaleZ = Mth.lerp(lift, 1.16f, .32f)
+        val armScale = Mth.lerp(lift, .94f, .62f)
+        // Anchor the side grip on the inner face and leave the sleeve room behind it.
         val palm = rotation.transform(Vector3f(grip).sub(0f, WINDOW_Y.toFloat() * lift, 0f)
-            .mul(scaleX, scaleY, scaleZ)).add(x, y, z)
+            .mul(scaleX, scaleY, scaleZ).add(0f, 0f,
+                (INNER_SURFACE - grip.z) * scaleZ + firstPersonArmDepth * armScale)).add(x, y, z)
 
         pose.pushPose()
         pose.translate(palm.x, palm.y, palm.z)
-        pose.mulPose(firstPersonArm)
-        pose.translate(-5.0 / 16.0, -11.0 / 16.0, 0.0)
+        pose.mulPose(Quaternionf(rotation).mul(firstPersonArm))
+        pose.scale(armScale, armScale, armScale)
+        pose.translate(-6.0 / 16.0, -11.0 / 16.0, 0.0)
         ownLeftArm = true
         try {
             renderer.renderLeftHand(pose, buffers, light, player)
@@ -245,13 +257,34 @@ object BallisticShieldVisual {
         RenderLayer<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>>(parent) {
         override fun render(pose: PoseStack, buffers: MultiBufferSource, light: Int, player: AbstractClientPlayer,
                             swing: Float, amount: Float, partial: Float, age: Float, yaw: Float, pitch: Float) {
-            if (player.isInvisible || !visible(player)) return
+            if (player.isInvisible) return
+            if (BallisticShield.onBack(player) != null) {
+                pose.pushPose()
+                parentModel.body.translateAndRotate(pose)
+                pose.translate(0.0, .28, if (BallisticShield.usesOuterMount(player)) .48 else .31)
+                pose.mulPose(Axis.XP.rotationDegrees(180f))
+                // Center the asymmetric folded panels on the shoulder blades.
+                pose.translate(0.0, -.063, 0.0)
+                MachineMesh.draw(MODEL, "extend", 0f, pose, buffers, light)
+                pose.popPose()
+                return
+            }
+            if (!visible(player)) return
             val lift = lift(player, partial)
             val arm = parentModel.leftArm
             pose.pushPose()
             arm.translateAndRotate(pose)
-            pose.translate(forearmAnchor.x, forearmAnchor.y, forearmAnchor.z)
-            pose.mulPose(Quaternionf(foldedMount).slerp(raisedMount, lift))
+            val mount = Quaternionf(foldedMount).slerp(raisedMount, lift)
+            val normal = mount.transform(Vector3f(0f, 0f, 1f))
+            val anchor = Vector3f(foldedAnchor).lerp(raisedAnchor, lift)
+            // Project the arm and sleeve onto the shield normal so the plate stays outside
+            // the forearm even between the two endpoint poses.
+            val armCenter = Vector3f(.0625f, .25f, 0f)
+            val armDepth = .16f * (abs(normal.x) + abs(normal.z)) + .41f * abs(normal.y)
+            val limit = armCenter.dot(normal) - armDepth - (INNER_SURFACE - grip.z) * WORN_SCALE
+            anchor.fma(-maxOf(0f, anchor.dot(normal) - limit), normal)
+            pose.translate(anchor.x, anchor.y, anchor.z)
+            pose.mulPose(mount)
             pose.scale(WORN_SCALE, WORN_SCALE, WORN_SCALE)
             pose.translate(-grip.x, -grip.y, -grip.z)
             MachineMesh.draw(MODEL, "extend", unfold(lift), pose, buffers, light)

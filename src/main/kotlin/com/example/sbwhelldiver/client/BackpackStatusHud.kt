@@ -1,6 +1,7 @@
 package com.example.sbwhelldiver.client
 
 import com.example.sbwhelldiver.MOD_ID
+import com.example.sbwhelldiver.item.BallisticShield
 import com.example.sbwhelldiver.item.DirectionalShield
 import com.example.sbwhelldiver.item.GuardDogBackpack
 import com.example.sbwhelldiver.item.HoverPack
@@ -49,6 +50,10 @@ object BackpackStatusHud {
             val itemId = BuiltInRegistries.ITEM.getKey(stack.item).path
             val icon = if (stack.item is GuardDogBackpack) itemId.removeSuffix("_backpack") else itemId
             if (meter != null && drawMeter(gui, icon, 0, meter)) shieldRow = 1
+        }
+        BallisticShield.equipped(player)?.let { stack ->
+            val remaining = BallisticShield.remaining(stack) / BallisticShield.CAPACITY
+            if (drawMeter(gui, "ballistic_shield", shieldRow, Meter(remaining))) shieldRow++
         }
         DirectionalShield.equipped(player)?.let { stack ->
             val remaining = DirectionalShield.charge(stack).health(gameTime) / DirectionalShield.CAPACITY

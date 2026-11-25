@@ -82,6 +82,9 @@ object ModItems {
     val WARP_PACK = ITEMS.register("warp_pack") { _ ->
         com.example.sbwhelldiver.item.StratagemBackpacks.createWarpPack(Item.Properties().stacksTo(1))
     }
+    val BALLISTIC_SHIELD_STRATAGEM = ITEMS.register("ballistic_shield_stratagem") { _ ->
+        StratagemItem(Item.Properties().stacksTo(16), dropId("ballistic_shield"))
+    }
     val BALLISTIC_SHIELD = ITEMS.register("ballistic_shield") { _ ->
         com.example.sbwhelldiver.item.BallisticShieldItem(Item.Properties().stacksTo(1))
     }

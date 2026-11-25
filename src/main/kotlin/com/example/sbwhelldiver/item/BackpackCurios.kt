@@ -35,6 +35,15 @@ internal object BackpackCurios {
     private fun slots(player: Player) =
         CuriosApi.getCuriosInventory(player).orElse(null)?.getStacksHandler(BACK)?.orElse(null)?.stacks
 
+    fun remove(player: Player, stack: ItemStack) {
+        val slots = slots(player) ?: return
+        for (index in 0 until slots.slots) {
+            if (slots.getStackInSlot(index) !== stack) continue
+            slots.setStackInSlot(index, ItemStack.EMPTY)
+            return
+        }
+    }
+
     fun equipped(player: Player): ItemStack? {
         val slots = slots(player) ?: return null
         for (index in 0 until slots.slots) {

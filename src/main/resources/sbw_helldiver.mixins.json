@@ -38,6 +38,7 @@
     "ExplosionSmokeRenderMixin",
     "tacz.TaczInputMixin",
     "tacz.TaczCameraMixin",
+    "tacz.TaczShieldOpticMixin",
     "tacz.TaczCrosshairMixin"
   ],
   "injectors": {

@@ -92,7 +92,7 @@ object ShieldInterception {
     @SubscribeEvent fun tick(event:net.neoforged.neoforge.event.tick.LevelTickEvent.Pre){
         val level=event.level as? ServerLevel ?: return
         val shields = loaded[level].orEmpty().filter { it.shieldOnline && !it.isRemoved }
-        val wearers = level.players().filter { ShieldPackCharge.online(it) || DirectionalShield.active(it) || BallisticShield.raised(it) }
+        val wearers = level.players().filter { ShieldPackCharge.online(it) || DirectionalShield.active(it) || BallisticShield.raised(it) || BallisticShield.onBack(it) != null }
         if (shields.isEmpty() && wearers.isEmpty()) return
         // TACZ inserts the sphere into its own sorted, block-clipped ray hits.
         // Sweeping it here would absorb before nearer entities and miss newly spawned bullets.
@@ -129,9 +129,7 @@ object ShieldInterception {
             if (DirectionalShield.active(wearer)) {
                 DirectionalShield.surface(wearer).entry(from, to)?.let { consider(wearer, it) }
             }
-            if (firearm && BallisticShield.raised(wearer)) {
-                BallisticShield.face(wearer).intersection(from, to)?.let { consider(wearer, it) }
-            }
+            BallisticShield.projectileFace(wearer, firearm, projectile)?.intersection(from, to)?.let { consider(wearer, it) }
         }
         return target?.let { Impact(it, from.lerp(to, fraction)) }
     }
@@ -142,12 +140,11 @@ object ShieldInterception {
         is ServerPlayer -> when {
             DirectionalShield.active(target) && DirectionalShield.surface(target).contains(point) ->
                 DirectionalShield.absorb(target, projectileDamage(projectile, point), point)
-            (projectile is IBulletProperties || projectile is TaczBulletAccess) &&
-                BallisticShield.raised(target) && BallisticShield.face(target).contains(point) -> {
-                if (!BallisticShield.absorb(target, projectileDamage(projectile, point))) false
-                else {
-                    target.playSound(net.minecraft.sounds.SoundEvents.SHIELD_BLOCK, .9f, 1f)
-                    true
+            BallisticShield.projectileFace(target, projectile is IBulletProperties || projectile is TaczBulletAccess, projectile)
+                ?.contains(point) == true -> {
+                val rear = BallisticShield.onBack(target) != null
+                BallisticShield.absorb(target, projectileDamage(projectile, point), rear).also { absorbed ->
+                    if (absorbed) target.playSound(net.minecraft.sounds.SoundEvents.SHIELD_BLOCK, .9f, 1f)
                 }
             }
             atSurface(point, ShieldPackCharge.center(target), ShieldPackCharge.RADIUS) ->
