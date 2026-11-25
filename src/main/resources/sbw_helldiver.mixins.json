@@ -8,6 +8,7 @@
     "tacz.TaczBulletMixin",
     "tacz.TaczExplosionMixin",
     "ProjectileImpactAccess",
+    "WardenSonicBoomMixin",
     "ExplosionRadiusAccess",
     "AttackGoalAccess",
     "HoverPackFloatingMixin",

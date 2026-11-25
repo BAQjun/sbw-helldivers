@@ -1,5 +1,10 @@
 {
   "mappings": {
+    "com/example/sbwhelldiver/mixin/WardenSonicBoomMixin": {
+      "lambda$tick$2": "Lnet/minecraft/world/entity/ai/behavior/warden/SonicBoom;m_217701_(Lnet/minecraft/world/entity/monster/warden/Warden;Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/LivingEntity;)V",
+      "Lnet/minecraft/world/entity/LivingEntity;hurt(Lnet/minecraft/world/damagesource/DamageSource;F)Z": "Lnet/minecraft/world/entity/LivingEntity;m_6469_(Lnet/minecraft/world/damagesource/DamageSource;F)Z",
+      "Lnet/minecraft/world/entity/LivingEntity;push(DDD)V": "Lnet/minecraft/world/entity/LivingEntity;m_5997_(DDD)V"
+    },
     "com/example/sbwhelldiver/mixin/ThermalKnockbackMixin": {
       "hurt": "Lnet/minecraft/world/entity/LivingEntity;m_6469_(Lnet/minecraft/world/damagesource/DamageSource;F)Z",
       "Lnet/minecraft/world/entity/LivingEntity;knockback(DDD)V": "Lnet/minecraft/world/entity/LivingEntity;m_147240_(DDD)V"
@@ -70,6 +75,11 @@
   },
   "data": {
     "searge": {
+      "com/example/sbwhelldiver/mixin/WardenSonicBoomMixin": {
+        "lambda$tick$2": "Lnet/minecraft/world/entity/ai/behavior/warden/SonicBoom;m_217701_(Lnet/minecraft/world/entity/monster/warden/Warden;Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/LivingEntity;)V",
+        "Lnet/minecraft/world/entity/LivingEntity;hurt(Lnet/minecraft/world/damagesource/DamageSource;F)Z": "Lnet/minecraft/world/entity/LivingEntity;m_6469_(Lnet/minecraft/world/damagesource/DamageSource;F)Z",
+        "Lnet/minecraft/world/entity/LivingEntity;push(DDD)V": "Lnet/minecraft/world/entity/LivingEntity;m_5997_(DDD)V"
+      },
       "com/example/sbwhelldiver/mixin/ThermalKnockbackMixin": {
         "hurt": "Lnet/minecraft/world/entity/LivingEntity;m_6469_(Lnet/minecraft/world/damagesource/DamageSource;F)Z",
         "Lnet/minecraft/world/entity/LivingEntity;knockback(DDD)V": "Lnet/minecraft/world/entity/LivingEntity;m_147240_(DDD)V"

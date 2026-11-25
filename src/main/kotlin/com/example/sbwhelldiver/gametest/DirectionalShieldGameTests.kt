@@ -25,6 +25,10 @@ import net.minecraft.world.phys.Vec3
 import net.minecraftforge.common.util.FakePlayerFactory
 import net.minecraftforge.gametest.GameTestHolder
 import net.minecraftforge.gametest.PrefixGameTestTemplate
+import net.minecraft.world.damagesource.DamageSource
+import net.minecraft.world.entity.ai.behavior.warden.SonicBoom
+import net.minecraft.world.entity.ai.memory.MemoryModuleType
+import net.minecraftforge.common.util.FakePlayer
 import java.util.UUID
 
 @GameTestHolder("sbw_helldiver_shield")
@@ -140,6 +144,52 @@ object DirectionalShieldGameTests {
         val broken = DirectionalShield.charge(shield.copy())
         h.assertTrue(broken.health(now + 120) == 0f && broken.health(now + 121) == 2.5f &&
             broken.health(now + 184) == 160f, "A broken shield must wait 6 seconds before restoring health")
+        h.succeed()
+    }
+
+    @JvmStatic
+    @GameTest(template = "shield_test")
+    fun interceptsSonicBoomOnlyAcrossTheRaisedFront(h: GameTestHelper) {
+        var incomingDamage = 0f
+        val player = object : FakePlayer(h.level, GameProfile(UUID.randomUUID(), "SonicShieldQA")) {
+            override fun isInvulnerableTo(source: DamageSource): Boolean = false
+            override fun hurt(source: DamageSource, amount: Float): Boolean {
+                incomingDamage += amount
+                return super.hurt(source, amount)
+            }
+        }
+        val anchor = h.absolutePos(BlockPos(16, 240, 16))
+        h.level.getChunk(anchor)
+        player.setPos(Vec3.atBottomCenterOf(anchor))
+        val shield = ItemStack(ModItems.DIRECTIONAL_SHIELD.get())
+        player.setItemInHand(InteractionHand.OFF_HAND, shield)
+        val warden = EntityType.WARDEN.create(h.level)!!
+        warden.setPos(player.position().add(0.0, 0.0, 6.0))
+        warden.brain.setMemory(MemoryModuleType.ATTACK_TARGET, player)
+
+        fun attack() {
+            val boom = SonicBoom()
+            val now = h.level.gameTime
+            warden.brain.eraseMemory(MemoryModuleType.SONIC_BOOM_COOLDOWN)
+            warden.brain.eraseMemory(MemoryModuleType.SONIC_BOOM_SOUND_COOLDOWN)
+            h.assertTrue(boom.tryStart(h.level, warden, now), "The Warden must be able to attack")
+            warden.brain.eraseMemory(MemoryModuleType.SONIC_BOOM_SOUND_DELAY)
+            boom.tickOrStop(h.level, warden, now)
+        }
+
+        player.startUsingItem(InteractionHand.OFF_HAND)
+        attack()
+        h.assertTrue(incomingDamage == 0f && player.deltaMovement == Vec3.ZERO,
+            "Blocking the sonic boom must stop both damage and knockback")
+        h.assertTrue(DirectionalShield.charge(shield).health(h.level.gameTime) == 150f,
+            "Blocking the sonic boom must spend ten shield points")
+
+        player.yRot = 180f
+        attack()
+        h.assertTrue(incomingDamage == 10f && player.deltaMovement.z < 0.0,
+            "The wave from behind must still deal damage and knockback")
+        h.assertTrue(DirectionalShield.charge(shield).health(h.level.gameTime) == 150f,
+            "A wave passing behind the shield must not spend shield points")
         h.succeed()
     }
 
