@@ -130,6 +130,12 @@ object BallisticShieldVisual {
         return mc.options.cameraType.isFirstPerson && mc.player?.let(::localAim) == true
     }
 
+    @JvmStatic
+    fun isAimingWithShieldInThirdPerson(): Boolean {
+        val mc = Minecraft.getInstance()
+        return !mc.options.cameraType.isFirstPerson && mc.player?.let(::localAim) == true
+    }
+
     private fun lift(player: AbstractClientPlayer, partial: Float) =
         motion(player).shield.sample(now(player, partial), raised(player), 5.0, 5.0)
 
@@ -187,15 +193,19 @@ object BallisticShieldVisual {
         val z = Mth.lerp(lift, -.80f, -.165f)
         val rotation = Axis.YP.rotationDegrees(Mth.lerp(lift, 34f, 0f))
             .mul(Axis.ZP.rotationDegrees(Mth.lerp(lift, -10f, 0f) + 5f * settle))
-        val scaleX = Mth.lerp(lift, 1.16f, frameHeight * aspect.toFloat() * .75f / (2.28f / 16f))
-        val scaleY = Mth.lerp(lift, 1.16f, frameHeight * .49f / (.87f / 16f))
-        val scaleZ = Mth.lerp(lift, 1.16f, .32f)
+        val foldedScale = .20f * (1f - lift)
+        val scaleX = Mth.lerp(lift, 1.16f, frameHeight * aspect.toFloat() * .75f / (2.28f / 16f)) + foldedScale
+        val scaleY = Mth.lerp(lift, 1.16f, frameHeight * .49f / (.87f / 16f)) + foldedScale
+        val scaleZ = Mth.lerp(lift, 1.16f, .32f) + foldedScale
+        val localGrip = Vector3f(grip).sub(0f, WINDOW_Y.toFloat() * lift, 0f)
+        // Scale the folded shield around the grip so the hand stays where it was.
+        val position = Vector3f(x, y, z).sub(rotation.transform(Vector3f(localGrip).mul(foldedScale)))
         val armScale = Mth.lerp(lift, .94f, .62f)
         // The folded pose brings the palm into the handle while the raised pose
         // gives the forearm more clearance from the shield.
         val palmDepth = Mth.lerp(lift, .068f, (INNER_SURFACE - grip.z) * scaleZ + firstPersonArmDepth * armScale)
-        val palm = rotation.transform(Vector3f(grip).sub(0f, WINDOW_Y.toFloat() * lift, 0f)
-            .mul(scaleX, scaleY, scaleZ).add(0f, 0f, palmDepth)).add(x, y, z)
+        val palm = rotation.transform(localGrip.mul(scaleX, scaleY, scaleZ)
+            .add(0f, 0f, palmDepth)).add(position)
 
         pose.pushPose()
         pose.translate(palm.x, palm.y, palm.z)
@@ -211,7 +221,7 @@ object BallisticShieldVisual {
         }
 
         pose.pushPose()
-        pose.translate(x, y, z)
+        pose.translate(position.x, position.y, position.z)
         pose.mulPose(rotation)
         pose.scale(scaleX, scaleY, scaleZ)
         pose.translate(0.0, -WINDOW_Y * lift, 0.0)
@@ -253,6 +263,7 @@ object BallisticShieldVisual {
         left.xRot = Mth.lerp(lift, IDLE_PITCH, BLOCK_PITCH)
         left.yRot = Mth.lerp(lift, IDLE_YAW, BLOCK_YAW)
         left.zRot = Mth.lerp(lift, IDLE_ROLL, BLOCK_ROLL)
+        model.leftSleeve.copyFrom(left)
     }
 
     class WornLayer(parent: RenderLayerParent<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>>) :
