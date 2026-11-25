@@ -121,6 +121,10 @@ minecraft {
                 jvmArgs("-Xms512m","-Xmx3G","-XX:ActiveProcessorCount=4")
                           }
             workingDirectory(project.file("run"))
+            if (project.hasProperty("ballisticShieldTests")) {
+                workingDirectory(project.file(".codex/qa/ballistic-shield"))
+                property("sbw_helldiver.ballisticShieldTests", "true")
+            }
             if (project.hasProperty("cooldownSmokeTest")) {
                 workingDirectory(project.file("run-client-test"))
                 property("sbw_helldiver.cooldownSmokeTest", "true")
@@ -495,4 +499,11 @@ tasks.named<ProcessResources>("processResources"){
  val override=providers.gradleProperty("nearModelOverride").orElse("").get()
  inputs.property("nearModelOverride",override)
  doLast{if(override.isNotEmpty())copy{from(file(override).resolve("assets"));into(destinationDir.resolve("assets"))}}
+}
+
+if (project.hasProperty("ballisticShieldTests")) {
+    val save = file(".codex/qa/ballistic-shield/saves/ballistic-shield-qa")
+    val reset = tasks.register<Delete>("resetBallisticShieldTestWorld") { delete(save) }
+    val cleanup = tasks.register<Delete>("cleanBallisticShieldTestWorld") { delete(save) }
+    tasks.matching { it.name == "runClient" }.configureEach { dependsOn(reset); finalizedBy(cleanup) }
 }

@@ -10,5 +10,6 @@ import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent
 object TaczClientTestBootstrap {
     @SubscribeEvent fun setup(event:FMLClientSetupEvent) {
         MinecraftForge.EVENT_BUS.register(TaczClientProjectilesProbe::class.java)
+        MinecraftForge.EVENT_BUS.register(BallisticShieldClientTest::class.java)
     }
 }
