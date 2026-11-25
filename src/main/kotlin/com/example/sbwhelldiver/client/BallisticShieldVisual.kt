@@ -74,7 +74,9 @@ object BallisticShieldVisual {
         .transform(Vector3f(0f, .02f, 0f))
         .add(.035f, .53f, -.075f)
         .add(foldedMount.transform(Vector3f(grip).mul(WORN_SCALE)))
-    private val raisedAnchor = Vector3f(.0625f, .53f, 0f)
+    private val raisedClearanceAnchor = Vector3f(.0625f, .53f, 0f)
+    // The distal palm near the outer edge is shared by classic and slim arms.
+    private val raisedPalmGrip = Vector3f(1.875f / 16f, 9.75f / 16f, 0f)
     private var ownLeftArm = false
     private var plainFov = 70.0
     private var lastHandFov = 70.0
@@ -136,8 +138,8 @@ object BallisticShieldVisual {
         return !mc.options.cameraType.isFirstPerson && mc.player?.let(::localAim) == true
     }
 
-    private fun lift(player: AbstractClientPlayer, partial: Float) =
-        motion(player).shield.sample(now(player, partial), raised(player), 5.0, 5.0)
+    private fun lift(player: AbstractClientPlayer, partial: Float, up: Boolean = raised(player)) =
+        motion(player).shield.sample(now(player, partial), up, 5.0, 5.0)
 
     private fun unfold(lift: Float): Float {
         // Bring the folded shield across first, then snap both panels into place.
@@ -166,24 +168,28 @@ object BallisticShieldVisual {
     @SubscribeEvent
     fun superbArm(event: RenderPlayerArmEvent) {
         if (event.arm == HumanoidArm.LEFT && event.transformType.firstPerson() &&
-            BallisticShield.canAim(event.localPlayer)) event.isCanceled = true
+            (BallisticShield.canAim(event.localPlayer) || DirectionalShieldVisual.replacesGunArm(event.localPlayer))) {
+            event.isCanceled = true
+        }
     }
 
     @JvmStatic
     fun supplantLeftArm(player: AbstractClientPlayer): Boolean =
-        !ownLeftArm && BallisticShield.canAim(player) && Minecraft.getInstance().options.cameraType.isFirstPerson
+        !ownLeftArm && Minecraft.getInstance().options.cameraType.isFirstPerson &&
+            (BallisticShield.canAim(player) || (player is LocalPlayer && DirectionalShieldVisual.replacesGunArm(player)))
 
     @JvmStatic
     fun renderHands(player: LocalPlayer, partial: Float, pose: PoseStack,
                     buffers: MultiBufferSource, light: Int): Boolean {
-        if (!visible(player) || player.isInvisible) {
+        val directional = DirectionalShieldVisual.replacesGunArm(player)
+        if (player.isInvisible || (!directional && !visible(player))) {
             animations.remove(player)
             return false
         }
         val mc = Minecraft.getInstance()
         val renderer = mc.entityRenderDispatcher.getRenderer(player) as? PlayerRenderer ?: return false
-        val lift = lift(player, partial)
-        val deploy = unfold(lift)
+        val up = if (directional) DirectionalShieldVisual.raised(player) else raised(player)
+        val lift = lift(player, partial, up)
         val settle = 4f * lift * (1f - lift)
 
         val aspect = (mc.window.width.toDouble() / mc.window.height.coerceAtLeast(1)).coerceIn(1.33, 2.34)
@@ -215,17 +221,22 @@ object BallisticShieldVisual {
         ownLeftArm = true
         try {
             renderer.renderLeftHand(pose, buffers, light, player)
+            if (directional) {
+                renderer.model.leftArm.translateAndRotate(pose)
+                DirectionalShieldVisual.drawOnForearm(pose, buffers, light)
+            }
         } finally {
             ownLeftArm = false
             pose.popPose()
         }
+        if (directional) return true
 
         pose.pushPose()
         pose.translate(position.x, position.y, position.z)
         pose.mulPose(rotation)
         pose.scale(scaleX, scaleY, scaleZ)
         pose.translate(0.0, -WINDOW_Y * lift, 0.0)
-        MachineMesh.draw(MODEL, "extend", deploy, pose, buffers, light)
+        MachineMesh.draw(MODEL, "extend", unfold(lift), pose, buffers, light)
         pose.popPose()
         return true
     }
@@ -289,13 +300,16 @@ object BallisticShieldVisual {
             arm.translateAndRotate(pose)
             val mount = Quaternionf(foldedMount).slerp(raisedMount, lift)
             val normal = mount.transform(Vector3f(0f, 0f, 1f))
-            val anchor = Vector3f(foldedAnchor).lerp(raisedAnchor, lift)
+            val anchor = Vector3f(foldedAnchor).lerp(raisedClearanceAnchor, lift)
             // Project the arm and sleeve onto the shield normal so the plate stays outside
             // the forearm even between the two endpoint poses.
             val armCenter = Vector3f(.0625f, .25f, 0f)
             val armDepth = .16f * (abs(normal.x) + abs(normal.z)) + .41f * abs(normal.y)
             val limit = armCenter.dot(normal) - armDepth - (INNER_SURFACE - grip.z) * WORN_SCALE
             anchor.fma(-lift * maxOf(0f, anchor.dot(normal) - limit), normal)
+            // Keep clearance while the shield is moving across the forearm, then seat the grip in the palm.
+            val seat = ((lift - .72f) / .28f).coerceIn(0f, 1f)
+            anchor.lerp(raisedPalmGrip, seat * seat * (3f - 2f * seat))
             pose.translate(anchor.x, anchor.y, anchor.z)
             pose.mulPose(mount)
             pose.scale(WORN_SCALE, WORN_SCALE, WORN_SCALE)

@@ -30,6 +30,7 @@
     "BallisticShieldHandsMixin",
     "BallisticShieldArmPoseMixin",
     "tacz.TaczBallisticShieldMixin",
+    "tacz.TaczReloadAnimationMixin",
     "DirectionalShieldBlockPoseMixin",
     "DirectionalShieldItemLayerMixin",
     "EagleProjectileRenderMixin",
