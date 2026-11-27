@@ -1,0 +1,28 @@
+{
+  "type": "sbw_helldiver:sample_processing",
+  "machine": "bioprocessor",
+  "ingredient": {
+    "item": "minecraft:pufferfish"
+  },
+  "count": 4,
+  "ticks": 100,
+  "outcomes": [
+    {
+      "tier": 0,
+      "chance": 69,
+      "count": 6,
+      "max_count": 7
+    },
+    {
+      "tier": 1,
+      "chance": 30,
+      "count": 2,
+      "max_count": 3
+    },
+    {
+      "tier": 2,
+      "chance": 1,
+      "count": 1
+    }
+  ]
+}

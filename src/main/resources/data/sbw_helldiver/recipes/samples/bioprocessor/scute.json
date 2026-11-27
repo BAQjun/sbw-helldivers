@@ -1,0 +1,28 @@
+{
+  "type": "sbw_helldiver:sample_processing",
+  "machine": "bioprocessor",
+  "ingredient": {
+    "item": "minecraft:scute"
+  },
+  "count": 2,
+  "ticks": 100,
+  "outcomes": [
+    {
+      "tier": 0,
+      "chance": 59,
+      "count": 10,
+      "max_count": 12
+    },
+    {
+      "tier": 1,
+      "chance": 40,
+      "count": 3,
+      "max_count": 4
+    },
+    {
+      "tier": 2,
+      "chance": 1,
+      "count": 1
+    }
+  ]
+}

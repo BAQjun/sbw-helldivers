@@ -1,0 +1,22 @@
+{
+  "type": "sbw_helldiver:sample_processing",
+  "machine": "bioprocessor",
+  "ingredient": {
+    "item": "minecraft:pumpkin_seeds"
+  },
+  "count": 32,
+  "ticks": 100,
+  "outcomes": [
+    {
+      "tier": 0,
+      "chance": 99,
+      "count": 1,
+      "max_count": 2
+    },
+    {
+      "tier": 2,
+      "chance": 1,
+      "count": 1
+    }
+  ]
+}
