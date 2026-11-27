@@ -1,0 +1,28 @@
+{
+  "type": "sbw_helldiver:sample_processing",
+  "machine": "bioprocessor",
+  "ingredient": {
+    "item": "minecraft:leather"
+  },
+  "count": 5,
+  "ticks": 100,
+  "outcomes": [
+    {
+      "tier": 0,
+      "chance": 74,
+      "count": 7,
+      "max_count": 8
+    },
+    {
+      "tier": 1,
+      "chance": 25,
+      "count": 1,
+      "max_count": 2
+    },
+    {
+      "tier": 2,
+      "chance": 1,
+      "count": 1
+    }
+  ]
+}

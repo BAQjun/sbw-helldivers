@@ -1,0 +1,27 @@
+{
+  "type": "sbw_helldiver:sample_processing",
+  "machine": "bioprocessor",
+  "ingredient": {
+    "item": "minecraft:egg"
+  },
+  "count": 8,
+  "ticks": 100,
+  "outcomes": [
+    {
+      "tier": 0,
+      "chance": 79,
+      "count": 4,
+      "max_count": 5
+    },
+    {
+      "tier": 1,
+      "chance": 20,
+      "count": 1
+    },
+    {
+      "tier": 2,
+      "chance": 1,
+      "count": 1
+    }
+  ]
+}
