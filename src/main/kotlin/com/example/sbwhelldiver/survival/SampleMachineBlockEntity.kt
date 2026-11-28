@@ -24,6 +24,9 @@ class SampleMachineBlockEntity(pos:BlockPos,state:BlockState):BlockEntity(Machin
     var duration=100;private set
     var workTicks=0L;private set
     var working=false;private set
+    var workSoundActive = false
+        private set
+    private val workAudio = MachineWorkAudio()
     private var pending=ItemStack.EMPTY
     val machine get()=blockState.getValue(SampleMachineBlock.KIND)
     val facing get()=blockState.getValue(SampleMachineBlock.FACING)
@@ -115,7 +118,9 @@ class SampleMachineBlockEntity(pos:BlockPos,state:BlockState):BlockEntity(Machin
             working=true;energy-=POWER_PER_TICK;progress++;workTicks++;setChanged()
             if(progress>=duration){insertOutput(pending);pending=ItemStack.EMPTY;progress=0}
         }
-        if(before!=working || (working&&l.gameTime%10L==0L))sync()
+        val soundWasActive = workSoundActive
+        workSoundActive = workAudio.tick(working)
+        if (before != working || soundWasActive != workSoundActive || (working && l.gameTime % 10L == 0L)) sync()
     }
     private fun autoItems() {
         val l=level?:return
@@ -173,11 +178,15 @@ class SampleMachineBlockEntity(pos:BlockPos,state:BlockState):BlockEntity(Machin
         pending=ItemStack.of(n.getCompound("Pending"));duration=n.getInt("Duration").coerceAtLeast(1);progress=n.getInt("Progress").coerceIn(0,duration-1);workTicks=n.getLong("WorkTicks");setChanged()
     }
     override fun saveAdditional(n:CompoundTag){super.saveAdditional(n);n.putLong("Root",root.asLong());n.putInt("LayoutVersion",layoutVersion);n.putLong("ReadyAt",readyAt);if(root==blockPos)n.merge(contents());n.putBoolean("Working",working)}
-    override fun load(n:CompoundTag){super.load(n);readBinding(n);root=if(n.contains("Root"))BlockPos.of(n.getLong("Root"))else blockPos;layoutVersion=n.getInt("LayoutVersion");readyAt=n.getLong("ReadyAt");inventory.deserializeNBT(n.getCompound("Inventory"));energy=n.getInt("Energy").coerceIn(0,capacity);pending=ItemStack.of(n.getCompound("Pending"));duration=n.getInt("Duration").coerceAtLeast(1);progress=n.getInt("Progress").coerceIn(0,duration-1);workTicks=n.getLong("WorkTicks");working=n.getBoolean("Working")}
+    override fun load(n:CompoundTag){super.load(n);readBinding(n);root=if(n.contains("Root"))BlockPos.of(n.getLong("Root"))else blockPos;layoutVersion=n.getInt("LayoutVersion");readyAt=n.getLong("ReadyAt");inventory.deserializeNBT(n.getCompound("Inventory"));energy=n.getInt("Energy").coerceIn(0,capacity);pending=ItemStack.of(n.getCompound("Pending"));duration=n.getInt("Duration").coerceAtLeast(1);progress=n.getInt("Progress").coerceIn(0,duration-1);workTicks=n.getLong("WorkTicks");working=n.getBoolean("Working")
+        workSoundActive = n.getBoolean("WorkSoundActive")
+    }
     private fun readBinding(n:CompoundTag){owner=if(n.hasUUID("MachineOwner"))n.getUUID("MachineOwner")else null;boundContainer=if(n.hasUUID("BoundSampleContainer"))n.getUUID("BoundSampleContainer")else null}
     fun sync(){val l=level?:return;l.sendBlockUpdated(blockPos,blockState,blockState,3)}
     override fun getRenderBoundingBox()=bounds()
-    override fun getUpdateTag()=saveWithoutMetadata()
+    override fun getUpdateTag() = saveWithoutMetadata().apply {
+        putBoolean("WorkSoundActive", workSoundActive)
+    }
     override fun getUpdatePacket()=ClientboundBlockEntityDataPacket.create(this)
     fun bounds():AABB=MachineLayout.containerBounds(machine).let{MachineLayout.rotate(it,facing)}.move(blockPos.x+.5,blockPos.y.toDouble(),blockPos.z+.5)
     private var energyCapability=net.minecraftforge.common.util.LazyOptional.of{energyWrapper}
