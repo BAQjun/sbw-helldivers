@@ -24,7 +24,7 @@ class StratagemMarker(type: EntityType<*>, level: Level) : Entity(type, level) {
     val arrivalDeadline get() = countdownEndsAt + landingGraceTicks
     val ticksLeft get() = if (level().isClientSide && callStartedAt >= 0) (duration - elapsedTicks).coerceAtLeast(0) else entityData.get(LEFT)
     val elapsedTicks get() = if (level().isClientSide && callStartedAt >= 0) (level().gameTime - callStartedAt).coerceAtLeast(0).toInt() else entityData.get(AGE)
-    val hasArrived get()=if(isSustainedOrbital)orbitalFinishedAt>=0 else if(isOrbital)orbitalFiredAt>=0 else elapsedTicks>=duration+landingGraceTicks
+    val hasArrived get()=if(isFrv) false else if(isSustainedOrbital)orbitalFinishedAt>=0 else if(isOrbital)orbitalFiredAt>=0 else elapsedTicks>=duration+landingGraceTicks
     val duration get() = entityData.get(DURATION)
     val color get() = entityData.get(COLOR)
     val face get() = Direction.from3DDataValue(entityData.get(FACE))
@@ -34,14 +34,14 @@ class StratagemMarker(type: EntityType<*>, level: Level) : Entity(type, level) {
     private var dropTypeId: ResourceLocation? = null
     private var ownerUuid: UUID? = null
     var managedRequest: UUID? = null
-    private fun updateCooldown(cancel: Boolean = false) {
+    private fun updateCooldown(cancel: Boolean = false, deadline: Long = arrivalDeadline) {
         val server = level().server ?: return
         val owner = ownerUuid ?: return
         val token = managedRequest ?: return
         val id = dropTypeId?.path ?: return
         val ledger = com.example.sbwhelldiver.stratagem.StratagemCooldowns
         if (cancel) ledger.cancel(server, owner, id, token)
-        else ledger.arrival(server, owner, id, token, ledger.now(server) + arrivalDeadline - level().gameTime)
+        else ledger.arrival(server, owner, id, token, ledger.now(server) + deadline - level().gameTime)
     }
     private var startedAt = -1L
     private var surfaceY = 0.0
@@ -50,7 +50,7 @@ class StratagemMarker(type: EntityType<*>, level: Level) : Entity(type, level) {
     val isOrbital get()=(dropTypeId?.path ?: entityData.get(STRATAGEM)).startsWith("orbital_")
     val isOrbitalLaser get()=(dropTypeId?.path ?: entityData.get(STRATAGEM))=="orbital_laser"
     // A respawn or chunk transition can leave the client tracking the marker past landing.
-    val landingMarkerExpired get() = !isEagle && !isOrbital && callStartedAt >= 0 &&
+    val landingMarkerExpired get() = !isFrv && !isEagle && !isOrbital && callStartedAt >= 0 &&
         elapsedTicks >= duration + landingGraceTicks
     val hasBeaconBeam get() = !landingMarkerExpired && !isOrbitalRailcannon && (!isOrbitalLaser || elapsedTicks<duration)
     val isOrbitalRailcannon get()=(dropTypeId?.path ?: entityData.get(STRATAGEM))=="orbital_railcannon_strike"
@@ -159,6 +159,7 @@ class StratagemMarker(type: EntityType<*>, level: Level) : Entity(type, level) {
     val orbitalImpactAt get()=orbitalFiredAt+orbitalFlightTicks
     fun orbitalProgress(partial:Float=0f)=if(orbitalFiredAt<0)-1.0 else (level().gameTime-orbitalFiredAt+partial.toDouble())/orbitalFlightTicks
     private val isEagle get()=(dropTypeId?.path ?: entityData.get(STRATAGEM)).startsWith("eagle_")
+    private val isFrv get() = (dropTypeId?.path ?: entityData.get(STRATAGEM)) == PelicanDeliveryEntity.STRATAGEM_ID
     private val eagleCallTicks get()=EagleAttack.fromId(dropTypeId?.path).callTicks
     private var descentTicks = AbstractHellpodEntity.FALL_TICKS
 
@@ -167,14 +168,16 @@ class StratagemMarker(type: EntityType<*>, level: Level) : Entity(type, level) {
         ownerUuid = owner
         startedAt = level().gameTime
         entityData.set(START, startedAt)
-        entityData.set(GRACE, if(isEagle || isOrbital) 0 else LANDING_GRACE_TICKS)
+        val isHellbomb = dropType.path == "hellbomb"
+        val isSoloSilo = dropType.path == "mini_missile_silo"
+        entityData.set(GRACE, if(isEagle || isOrbital || isHellbomb || isSoloSilo || isFrv) 0 else LANDING_GRACE_TICKS)
         surfaceY = groundY
-        descentTicks = if(isOrbital) orbitalTerminalTicks() else if(isEagle) eagleCallTicks else AbstractHellpodEntity.FALL_TICKS
+        descentTicks = if(isOrbital) orbitalTerminalTicks() else if(isEagle) eagleCallTicks else if(isSoloSilo) ItemDeliveryHellpodEntity.SILO_CALL_TICKS else AbstractHellpodEntity.FALL_TICKS
         if(isOrbitalLaser)entityData.set(LASER_SETTINGS,com.example.sbwhelldiver.config.OrbitalLaserConfig.snapshot().save())
         if(isOrbitalField)entityData.set(FIELD_SETTINGS,com.example.sbwhelldiver.config.OrbitalFieldConfig.snapshot(dropType.path).save())
         if(isOrbitalBarrage)prepareBarrage()
         if(isOrbitalRailcannon)entityData.set(RAIL_SETTINGS,com.example.sbwhelldiver.config.OrbitalRailcannonConfig.snapshot().save())
-        entityData.set(DURATION, if(isOrbitalLaser)com.example.sbwhelldiver.config.OrbitalLaserSettings.load(entityData.get(LASER_SETTINGS)).callTicks else if(isOrbitalRailcannon)railcannonSettings.callTicks+railcannonSettings.lockTicks else if(isOrbitalBarrage)barrageSettings.callTicks else if(isOrbitalAirburst) com.example.sbwhelldiver.config.OrbitalAirburstConfig.callTicks() else if(isOrbitalGatling) com.example.sbwhelldiver.config.OrbitalGatlingConfig.callTicks() else if(isOrbital) com.example.sbwhelldiver.config.OrbitalConfig.callTicks() else if(isEagle) eagleCallTicks else delayTicks.coerceAtLeast(maxOf(20, descentTicks - landingGraceTicks)))
+        entityData.set(DURATION, if(isSoloSilo) ItemDeliveryHellpodEntity.SILO_CALL_TICKS else if(isHellbomb) HellbombEntity.CALL_IN_TICKS else if(isOrbitalLaser)com.example.sbwhelldiver.config.OrbitalLaserSettings.load(entityData.get(LASER_SETTINGS)).callTicks else if(isOrbitalRailcannon)railcannonSettings.callTicks+railcannonSettings.lockTicks else if(isOrbitalBarrage)barrageSettings.callTicks else if(isOrbitalAirburst) com.example.sbwhelldiver.config.OrbitalAirburstConfig.callTicks() else if(isOrbitalGatling) com.example.sbwhelldiver.config.OrbitalGatlingConfig.callTicks() else if(isOrbital) com.example.sbwhelldiver.config.OrbitalConfig.callTicks() else if(isEagle) eagleCallTicks else delayTicks.coerceAtLeast(maxOf(20, descentTicks - landingGraceTicks)))
         entityData.set(LEFT, duration)
         entityData.set(AGE, 0)
         entityData.set(FACE, normal.get3DDataValue())
@@ -209,6 +212,7 @@ class StratagemMarker(type: EntityType<*>, level: Level) : Entity(type, level) {
         entityData.set(LEFT, (duration - age).coerceAtLeast(0))
         playActivationSound()
         if(isOrbital){tickOrbital();return}
+        if (isFrv) { tickFrv(level() as ServerLevel, age); return }
         if (!podSpawned && age >= duration + landingGraceTicks - descentTicks) {
             if (!(if(isEagle) spawnEagle() else spawnHellpod())) { updateCooldown(true); discard(); return }
             podSpawned = true
@@ -220,7 +224,7 @@ class StratagemMarker(type: EntityType<*>, level: Level) : Entity(type, level) {
                 // Arrival and strike completion are separate phases. Flying ordnance keeps the call visible.
                 val missingFlightTimeout=duration+EagleFlight.end(EagleAttack.fromId(dropTypeId?.path))-eagleCallTicks+20
                 if(aircraft?.strikeComplete==true || aircraft==null&&age>=missingFlightTimeout)discard()
-            }else discard()
+            } else discard()
         }
     }
 
@@ -382,10 +386,16 @@ class StratagemMarker(type: EntityType<*>, level: Level) : Entity(type, level) {
     private fun spawnHellpod(): Boolean {
         val server = level() as? ServerLevel ?: return false
         val id = dropTypeId ?: return false
-        val pod = if(id.path=="machine_deployment_beacon") {
+        val pod = if (id.path == "mini_missile_silo") {
+            com.example.sbwhelldiver.init.ModEntities.ITEM_DELIVERY_HELLPOD.get().create(server)?.apply { loadSoloSilo() } ?: return false
+        } else if (id.path == "hellbomb") {
+            com.example.sbwhelldiver.init.ModEntities.ITEM_DELIVERY_HELLPOD.get().create(server)?.apply { loadHellbomb() } ?: return false
+        } else if(id.path=="machine_deployment_beacon") {
             com.example.sbwhelldiver.init.ModEntities.EQUIPMENT_BEACON.get().create(server) ?: return false
-        } else if (id.path in setOf("guard_dog", "laser_guard_dog", "stun_guard_dog", "flame_guard_dog", "gas_guard_dog", "supply_backpack", "jump_pack", "hover_pack", "warp_pack", "shield_pack", "directional_shield", "ballistic_shield")) {
+        } else if (id.path in setOf("guard_dog", "laser_guard_dog", "stun_guard_dog", "flame_guard_dog", "gas_guard_dog", "c4_backpack", "hellbomb_backpack", "supply_backpack", "jump_pack", "hover_pack", "warp_pack", "shield_pack", "directional_shield", "ballistic_shield")) {
             val payload = net.minecraft.world.item.ItemStack(when (id.path) {
+                "c4_backpack" -> com.example.sbwhelldiver.init.ModItems.C4_BACKPACK.get()
+                "hellbomb_backpack" -> com.example.sbwhelldiver.init.ModItems.HELLBOMB_BACKPACK.get()
                 "supply_backpack" -> com.example.sbwhelldiver.init.ModItems.SUPPLY_BACKPACK.get()
                 "jump_pack" -> com.example.sbwhelldiver.init.ModItems.JUMP_PACK.get()
                 "hover_pack" -> com.example.sbwhelldiver.init.ModItems.HOVER_PACK.get()
@@ -410,7 +420,7 @@ class StratagemMarker(type: EntityType<*>, level: Level) : Entity(type, level) {
         (pod as? GrenadierBattlementEntity)?.setDeploymentHeading(yRot)
         delivery.setDeliveryOwner(ownerUuid)
         // Always allow the full flight duration, including a call first ticked late.
-        val arrival = maxOf(arrivalDeadline, server.gameTime + AbstractHellpodEntity.FALL_TICKS)
+        val arrival = maxOf(arrivalDeadline, server.gameTime + descentTicks)
         // A late restored call gets a full flight and keeps the one-second gap after zero.
         entityData.set(DURATION, (arrival - startedAt - landingGraceTicks).toInt())
         entityData.set(LEFT, (duration - elapsedTicks).coerceAtLeast(0))
@@ -418,6 +428,37 @@ class StratagemMarker(type: EntityType<*>, level: Level) : Entity(type, level) {
         if (!server.addFreshEntity(pod)) return false
         podUUID = pod.uuid
         return true
+    }
+
+    private fun tickFrv(world: ServerLevel, age: Int) {
+        if (!podSpawned) {
+            if (age < duration - PelicanDeliveryEntity.FLIGHT_TO_DROP_TICKS) return
+            val flight = PelicanDeliveryEntity.prepare(world, Vec3(x, surfaceY, z), yRot, ownerUuid)
+            if (flight == null || !world.addFreshEntity(flight)) {
+                cancelFrv()
+                return
+            }
+            flight.keepRouteLoaded(world)
+            podUUID = flight.uuid
+            podSpawned = true
+        }
+        val flight = podUUID?.let(world::getEntity) as? PelicanDeliveryEntity
+        when {
+            flight?.delivered == true -> {
+                updateCooldown(deadline = world.gameTime)
+                discard()
+            }
+            flight?.aborted == true || flight == null && age > duration + PelicanDeliveryEntity.LANDING_WAIT_TICKS + 40 -> cancelFrv()
+            age == duration - 1 -> updateCooldown(deadline = arrivalDeadline + 3)
+            age == duration + 2 -> updateCooldown(deadline = arrivalDeadline + PelicanDeliveryEntity.LANDING_WAIT_TICKS + 42)
+        }
+    }
+
+    private fun cancelFrv() {
+        updateCooldown(true)
+        val player = ownerUuid?.let { level().server?.playerList?.getPlayer(it) }
+        player?.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.sbw_helldiver.frv_no_landing_site"), true)
+        discard()
     }
 
     override fun defineSynchedData() {
@@ -484,7 +525,7 @@ class StratagemMarker(type: EntityType<*>, level: Level) : Entity(type, level) {
         podSpawned = tag.getBoolean("PodSpawned")
         if(isOrbital && podSpawned && !tag.contains("OrbitalFiredAt")) entityData.set(ORBITAL_FIRED_AT,startedAt+length-orbitalFlightTicks)
         activationPlayed = tag.getBoolean("ActivationPlayed")
-        descentTicks = if(isOrbital)orbitalTerminalTicks() else if(isEagle)eagleCallTicks else AbstractHellpodEntity.FALL_TICKS
+        descentTicks = if(isOrbital)orbitalTerminalTicks() else if(isEagle)eagleCallTicks else if(dropTypeId?.path == "mini_missile_silo") ItemDeliveryHellpodEntity.SILO_CALL_TICKS else AbstractHellpodEntity.FALL_TICKS
         isNoGravity = true
         noPhysics = true
     }

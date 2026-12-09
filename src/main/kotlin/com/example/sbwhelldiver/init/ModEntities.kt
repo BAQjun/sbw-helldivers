@@ -20,6 +20,31 @@ object ModEntities {
         DeferredRegister.create(net.minecraftforge.registries.ForgeRegistries.ENTITY_TYPES, MOD_ID)
     val MACHINE_CONTAINER=ENTITIES.register("machine_container"){EntityType.Builder.of({t,l->com.example.sbwhelldiver.survival.MachineContainerEntity(t,l)},MobCategory.MISC).sized(4f,3f).clientTrackingRange(32).updateInterval(1).fireImmune().build("machine_container")}
     val EQUIPMENT_BEACON=ENTITIES.register("machine_deployment_beacon"){EntityType.Builder.of({t,l->com.example.sbwhelldiver.survival.EquipmentDeploymentBeaconEntity(t,l)},MobCategory.MISC).sized(2.65f,4.4f).clientTrackingRange(32).updateInterval(1).fireImmune().build("machine_deployment_beacon")}
+    val FRV = ENTITIES.register("frv") {
+        EntityType.Builder.of({ t, l -> com.example.sbwhelldiver.entity.FrvEntity(t, l) }, MobCategory.MISC)
+            .sized(2.4f, 2.1f).clientTrackingRange(12).updateInterval(1).build("frv")
+    }
+    val PELICAN_DELIVERY = ENTITIES.register("pelican_delivery") {
+        EntityType.Builder.of({ t, l -> com.example.sbwhelldiver.entity.PelicanDeliveryEntity(t, l) }, MobCategory.MISC)
+            .sized(10f, 4f).clientTrackingRange(24).updateInterval(1).build("pelican_delivery")
+    }
+    val PELICAN_CANNON_ROUND = ENTITIES.register("pelican_cannon_round") {
+        EntityType.Builder.of({ type, level -> com.example.sbwhelldiver.entity.PelicanCannonRoundEntity(type, level) }, MobCategory.MISC)
+            .sized(.12f, .12f).clientTrackingRange(32).updateInterval(1).build("pelican_cannon_round")
+    }
+    val SILO_MISSILE = ENTITIES.register("solo_silo_missile") {
+        EntityType.Builder.of({ t, l -> com.example.sbwhelldiver.entity.SiloMissileEntity(t, l) }, MobCategory.MISC)
+            .sized(.36f, .36f).clientTrackingRange(48).updateInterval(1).build("solo_silo_missile")
+    }
+    val HELLBOMB = ENTITIES.register("hellbomb") { EntityType.Builder.of({ t, l -> com.example.sbwhelldiver.entity.HellbombEntity(t, l) }, MobCategory.MISC)
+        .sized(com.example.sbwhelldiver.entity.HellbombEntity.WIDTH, com.example.sbwhelldiver.entity.HellbombEntity.HEIGHT).clientTrackingRange(32).updateInterval(1).build("hellbomb") }
+    val C4_CHARGE = ENTITIES.register("c4_charge") { EntityType.Builder.of(
+        { type, level -> com.example.sbwhelldiver.entity.C4ChargeEntity(type, level) }, MobCategory.MISC)
+        .sized(com.example.sbwhelldiver.entity.C4ChargeEntity.HITBOX_SIZE, com.example.sbwhelldiver.entity.C4ChargeEntity.HITBOX_SIZE)
+        .clientTrackingRange(12).updateInterval(2).build("c4_charge") }
+
+    val ARMED_HELLBOMB_BACKPACK = ENTITIES.register("armed_hellbomb_backpack") { EntityType.Builder.of({ t, l -> com.example.sbwhelldiver.entity.ArmedHellbombBackpackEntity(t, l) }, MobCategory.MISC)
+        .sized(.65f, .72f).clientTrackingRange(16).updateInterval(1).build("armed_hellbomb_backpack") }
 
     val RESUPPLY_HELLPOD=ENTITIES.register("resupply"){ vehicle{t,l->com.example.sbwhelldiver.entity.ResupplyHellpodEntity(t,l)}.sized(1.4f,2.1f).build("resupply") }
     val SUPPLY_CASE=ENTITIES.register("supply_case"){ EntityType.Builder.of({t,l->com.example.sbwhelldiver.entity.SupplyCaseEntity(t,l)},MobCategory.MISC).sized(.65f,.34f).clientTrackingRange(32).updateInterval(1).fireImmune().build("supply_case") }

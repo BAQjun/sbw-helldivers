@@ -1,6 +1,7 @@
 {
   "ID": "sbw_helldiver:player_hellpod",
   "MaxHealth": 100,
+  "MaxEnergy": 0,
   "Mass": 5,
   "HasLowHealthWarning": false,
   "HudType": "@Empty",

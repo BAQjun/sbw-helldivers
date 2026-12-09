@@ -60,10 +60,21 @@ object StratagemCooldownClient : ResourceManagerReloadListener {
     fun visual(id: String, partial: Float = 0f): Visual {
         if(Minecraft.getInstance().level?.let{!Stratagems.dimensionAllowed(it.dimension().location().toString())}==true)
             return Visual(blocked=true,reason="dimension_unavailable")
-        if((id == "resupply" || id == "eagle_rearm" || Stratagems.definitions.any { it.id == id }) && !DestroyerClient.available())return Visual(blocked=true,reason="destroyer_unavailable")
+        if((com.example.sbwhelldiver.config.StratagemCooldownConfig.hasPurchasedUses(id) || id == "eagle_rearm" || Stratagems.definitions.any { it.id == id }) && !DestroyerClient.available())return Visual(blocked=true,reason="destroyer_unavailable")
         if(id=="call_super_destroyer"&&DestroyerClient.transitionEnd>DestroyerClient.now(partial))return Visual(CallPhase.ARRIVING,DestroyerClient.transitionEnd-60,DestroyerClient.transitionEnd,blocked=true,reason="destroyer_warping")
-        if(id=="call_super_destroyer")return Visual(blocked=!DestroyerClient.canCall() && !DestroyerClient.hasShip)
-        if(id.startsWith("destroyer_duration_"))return Visual(blocked=DestroyerClient.calls(id.substringAfterLast('_').toInt())==0)
+        if (id == "call_super_destroyer") {
+            if (!DestroyerClient.canCall() && !DestroyerClient.hasShip) {
+                return Visual(blocked = true, reason = "destroyer_needs_resupply")
+            }
+            return Visual()
+        }
+        if (id.startsWith("destroyer_duration_")) {
+            val minutes = id.substringAfterLast('_').toInt()
+            if (DestroyerClient.calls(minutes) == 0) {
+                return Visual(blocked = true, reason = "destroyer_needs_resupply")
+            }
+            return Visual()
+        }
         if(id.startsWith("destroyer_"))return Visual()
         val time = now(partial)
         val e = entries[id]
@@ -76,11 +87,11 @@ object StratagemCooldownClient : ResourceManagerReloadListener {
                 e!!.getInt("Remaining"),blocked=enabled && e.getInt("Phase")!=CallPhase.READY.ordinal)
         if(id==Stratagems.equipmentDeployment.id && e?.getInt("Phase")==CallPhase.ARRIVING.ordinal && e.getLong("End")>time)
             return Visual(CallPhase.ARRIVING,e.getLong("Start"),e.getLong("End"),blocked=true)
-        if (!enabled && id!="resupply") return Visual()
+        if (!enabled && !com.example.sbwhelldiver.config.StratagemCooldownConfig.hasPurchasedUses(id)) return Visual()
         val eagle = id.startsWith("eagle_")
         if (eagle && data.getLong("RearmEnd") > time) return Visual(CallPhase.COOLDOWN, data.getLong("RearmStart"), data.getLong("RearmEnd"), e?.getInt("Remaining") ?: -1, true, true)
         if (id == "eagle_rearm") return Visual()
-        val remaining = e?.getInt("Remaining") ?: if(id=="resupply")0 else -1
+        val remaining = e?.getInt("Remaining") ?: if(com.example.sbwhelldiver.config.StratagemCooldownConfig.hasPurchasedUses(id))0 else -1
         val phase = e?.let { CallPhase.entries.getOrElse(it.getInt("Phase")) { CallPhase.READY } } ?: CallPhase.READY
         val end = e?.getLong("End") ?: 0
         if (phase == CallPhase.THROWN) return Visual(phase, remaining = remaining, blocked = true)
@@ -98,7 +109,7 @@ object StratagemCooldownClient : ResourceManagerReloadListener {
         return v.phase == CallPhase.THROWN || v.phase == CallPhase.ARRIVING || v.phase == CallPhase.ACTIVE || v.phase == CallPhase.ARRIVED ||
             v.phase == CallPhase.COOLDOWN && v.end - now(partial) in 0.0..60.0 && (v.remaining != 0 || v.rearming)
     }
-    fun remainingUses(id: String) = entries[id]?.getInt("Remaining") ?: if(id=="resupply") 0 else -1
+    fun remainingUses(id: String) = entries[id]?.getInt("Remaining") ?: if(com.example.sbwhelldiver.config.StratagemCooldownConfig.hasPurchasedUses(id)) 0 else -1
     fun available(id: String) = !visual(id).blocked && (id != "eagle_rearm" || !data.contains("Enabled") || data.getBoolean("Enabled"))
     fun text(v: Visual, partial: Float): Component? {
         val key = when {
@@ -116,9 +127,14 @@ object StratagemCooldownClient : ResourceManagerReloadListener {
         val seconds = ceil((v.end - now(partial)).coerceAtLeast(0.0) / 20.0).toInt()
         return Component.translatable("hud.sbw_helldiver.$key", "%02d:%02d".format(seconds / 60, seconds % 60))
     }
-    fun drawIcon(gui: GuiGraphics, def: StratagemDefinition, x: Int, y: Int, partial: Float) {
-        val v = visual(def.id, partial)
+    fun availableIcon(def: StratagemDefinition): ResourceLocation? {
         val icon = equipmentMachine(def)?.icon ?: def.icon
+        return icon.takeIf { Minecraft.getInstance().resourceManager.getResource(it).isPresent }
+    }
+
+    fun drawIcon(gui: GuiGraphics, def: StratagemDefinition, x: Int, y: Int, partial: Float) {
+        val icon = availableIcon(def) ?: return
+        val v = visual(def.id, partial)
         val gray = grey[icon] ?: icon
         val arrival = v.phase == CallPhase.ARRIVING
         val cooling = v.phase == CallPhase.COOLDOWN
@@ -132,7 +148,7 @@ object StratagemCooldownClient : ResourceManagerReloadListener {
     override fun onResourceManagerReload(manager: ResourceManager) {
         val textures = Minecraft.getInstance().textureManager
         grey.values.forEach(textures::release); grey.clear()
-        for (def in Stratagems.definitions + listOf(Stratagems.resupply,Stratagems.equipmentDeployment,Stratagems.eagleRearm,Stratagems.destroyerCall,Stratagems.destroyerDirection,Stratagems.destroyerManage)+Stratagems.destroyerDurations) {
+        for (def in Stratagems.definitions + listOf(Stratagems.resupply,Stratagems.hellbomb,Stratagems.equipmentDeployment,Stratagems.eagleRearm,Stratagems.destroyerCall,Stratagems.destroyerDirection,Stratagems.destroyerManage)+Stratagems.destroyerDurations) {
             val resource = manager.getResource(def.icon).orElse(null) ?: continue
             val pixels = resource.open().use(NativeImage::read)
             // Native icons encode category and ammunition as two independent masks.

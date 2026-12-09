@@ -1,6 +1,8 @@
 package com.example.sbwhelldiver.mixin;
 
 import com.example.sbwhelldiver.client.DirectionalShieldVisual;
+import com.example.sbwhelldiver.client.DirectionalShieldArmBlend;
+import net.minecraft.client.player.LocalPlayer;
 import com.example.sbwhelldiver.client.BallisticShieldVisual;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.player.AbstractClientPlayer;
@@ -16,7 +18,8 @@ public abstract class DirectionalShieldPlayerArmMixin {
     @Inject(method = "renderLeftHand", at = @At("HEAD"), cancellable = true)
     private void helldivers$replaceGunArm(PoseStack pose, MultiBufferSource buffers, int light,
                                           AbstractClientPlayer player, CallbackInfo ci) {
-        if (BallisticShieldVisual.supplantLeftArm(player)) ci.cancel();
+        if (BallisticShieldVisual.supplantLeftArm(player) ||
+            (player instanceof LocalPlayer local && DirectionalShieldArmBlend.replaceTaczArm(local, pose))) ci.cancel();
     }
 
     @Inject(method = "renderLeftHand", at = @At("TAIL"))

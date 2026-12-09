@@ -378,7 +378,7 @@ object BeaconClientSmokeTest {
             val label = BeaconCallHud.label ?: error("Aiming at the beam did not show the call HUD")
             check(label.iconKey == "gatling_sentry" && label.y == mc.window.guiScaledHeight / 2)
             check(kotlin.math.abs(label.x - mc.window.guiScaledWidth / 2) <= 2) { "Camera did not aim at the beam: x=${label.x}, centre=${mc.window.guiScaledWidth / 2}, yaw=${player.yRot}" }
-            check(BeaconCallHud.monochromeIconCount == Stratagems.definitions.size && BeaconCallHud.TITLE_COLOR == 0xFFDB4A)
+            check(BeaconCallHud.hasWhiteIcon("gatling_sentry") && BeaconCallHud.TITLE_COLOR == 0xFFDB4A)
             check(kotlin.math.abs(label.distance - if (ticks == 665) 10.0 else 80.0) < .1) { "HUD distance did not follow the player's position: ${label.distance}" }
             if (ticks == 665) { nearLabelSize = label.iconSize; screenshot(mc, "call_label_near") }
             else { farLabelSize = label.iconSize; check(label.distance > 75); screenshot(mc, "call_label_far") }

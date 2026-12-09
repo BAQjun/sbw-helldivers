@@ -8,11 +8,20 @@ import net.minecraft.client.renderer.*
 import net.minecraft.client.renderer.texture.OverlayTexture
 import net.minecraft.resources.ResourceLocation
 import net.minecraft.server.packs.resources.*
+import net.minecraft.world.phys.Vec3
 import org.joml.*
 import java.util.zip.GZIPInputStream
 
 /** Authored meshes stay intact; animation changes only their node transforms. */
 object MachineMesh:ResourceManagerReloadListener {
+    data class NodeMotion(
+        val lift: Float = 0f,
+        val rotation: Quaternionf = Quaternionf(),
+        val translation: Vector3f? = null,
+        val axialStretch: Matrix4f? = null,
+    )
+    private val frvMovingNode = Regex("steering_wheel|[lr]_(?:(?:front|rear)_(?:translation|steering|rotation)|[fb]_(?:lower_wishbone|upper_wishbone|powercoupling|upper_shocks|lower_shocks|spring))")
+
     private data class Node(val parent:Int,val mesh:Int,val t:Vector3f,val r:Quaternionf,val s:Vector3f,val name:String)
     private data class Primitive(val material:Int,val vertices:FloatArray)
     private class Batch(val node:Int,val material:Int,val glow:Boolean,val vertices:FloatArray) {
@@ -21,15 +30,24 @@ object MachineMesh:ResourceManagerReloadListener {
     private data class Channel(val node:Int,val path:String,val times:FloatArray,val values:List<FloatArray>,val step:Boolean)
     private data class Exhaust(val node: Int, val origin: Vector3f, val axis: Vector3f)
 
-    private class Model(val nodes:List<Node>,meshes:List<List<Primitive>>,val clips:Map<String,List<Channel>>,val textures:List<ResourceLocation>,val nozzles:List<net.minecraft.world.phys.Vec3>, val exhausts: List<Exhaust>) {
+    private class Model(val nodes:List<Node>,meshes:List<List<Primitive>>,val clips:Map<String,List<Channel>>,val textures:List<ResourceLocation>,val nozzles:List<net.minecraft.world.phys.Vec3>, val exhausts: List<Exhaust>, val feedSkin: FrvFeedSkin?) {
+        private val independentlyRenderedNodes = setOf(
+            "horizontal_axis", "vertical_axis", "gun_yaw", "gun_pitch",
+            "rack_lift", "front_shield", "rear_shield", "td_arm", "td_cradle", "scope_glass", "scope_shell", "scope_front_rim",
+        )
+        val nodeIndices by lazy { nodes.withIndex().associate { it.value.name to it.index } }
+        val nodesByName by lazy { nodes.associateBy { it.name } }
         val sourceFaceCount:Int
         val batches:List<Batch>
         init {
             val bind=arrayOfNulls<Matrix4f>(nodes.size)
             fun world(i:Int):Matrix4f {bind[i]?.let{return it};val n=nodes[i];val m=Matrix4f().translationRotateScale(n.t,n.r,n.s);if(n.parent>=0)m.set(Matrix4f(world(n.parent)).mul(m));bind[i]=m;return m}
             val moving=clips.values.flatten().map{it.node}.toMutableSet()
-            nodes.indices.filterTo(moving) { nodes[it].name == "gun_magazine" || nodes[it].name.matches(spareNode) ||
-                nodes[it].name.startsWith("fuel_gauge_") || nodes[it].name in setOf("rack_lift","front_shield","rear_shield") || nodes[it].name.matches(Regex("case_0[1-4]")) }
+            if (nodes.any { it.name.endsWith("_engine_vector") }) {
+                exhausts.mapTo(moving) { it.node }
+            }
+            nodes.indices.filterTo(moving) { nodes[it].name == "gun_magazine" || nodes[it].name.matches(spareNode) || nodes[it].name.matches(c4AmmoNode) ||
+                nodes[it].name.endsWith("_armed_light") || nodes[it].name.startsWith("fuel_gauge_") || nodes[it].name in independentlyRenderedNodes || frvMovingNode.matches(nodes[it].name) || nodes[it].name.matches(Regex("case_0[1-4]")) }
             val grouped=linkedMapOf<Triple<Int,Int,Boolean>,MutableList<Float>>()
             for((i,node)in nodes.withIndex())if(node.mesh>=0) {
                 var anchor=i;while(anchor>=0 && anchor !in moving)anchor=nodes[anchor].parent
@@ -38,7 +56,12 @@ object MachineMesh:ResourceManagerReloadListener {
                 val emissive=nodeNameGlow(i)
                 for(primitive in meshes[node.mesh]) {
                     val data=primitive.vertices
-                    for(glow in if(emissive)listOf(false,true)else listOf(false)) {
+                    val layers = when {
+                        node.name == "frv_lamps_armed_light" -> listOf(true)
+                        emissive -> listOf(false, true)
+                        else -> listOf(false)
+                    }
+                    for(glow in layers) {
                         val target=grouped.getOrPut(Triple(anchor,primitive.material,glow)){ArrayList()}
                         for(k in data.indices step 8) {
                             position.set(data[k],data[k+1],data[k+2]).mulPosition(relative)
@@ -75,6 +98,7 @@ object MachineMesh:ResourceManagerReloadListener {
         }
         private val stationaryClips = clips.filterValues { channels -> channels.all { it.times.size == 1 } }.keys
         val surfaceTypes = textures.map { RenderType.entityCutoutNoCull(it) }
+        val blockEntitySurfaceTypes by lazy { textures.map(MachineRenderTypes::blockEntity) }
         val glowTypes = textures.map { RenderType.eyes(ResourceLocation(it.namespace,
             it.path.removeSuffix(".png")+"_glow.png")) }
         val itemFit:Pair<Vector3f,Float> by lazy {
@@ -90,9 +114,9 @@ object MachineMesh:ResourceManagerReloadListener {
             Vector3f(min).add(max).mul(.5f) to (.9f/maxOf(span.x,span.y,span.z,.01f))
         }
         fun pose(animation:String,time:Float, engineOffsets: Map<Int, Float> = emptyMap(),
-            overlay: String? = null, overlayTime: Float = 0f, motion: Vector3f? = null, spin: Float? = null, overlayNodes: (String) -> Boolean = { false }):List<Matrix4f> {
+            overlay: String? = null, overlayTime: Float = 0f, motion: Vector3f? = null, spin: Float? = null, nodeMotion: Map<String, NodeMotion> = emptyMap(), overlayNodes: (String) -> Boolean = { false }):List<Matrix4f> {
             val key = PoseKey(animation, if (animation in stationaryClips || clips[animation].isNullOrEmpty()) 0f else time)
-            val cacheable = overlay == null && engineOffsets.isEmpty() && motion == null && spin == null
+            val cacheable = overlay == null && engineOffsets.isEmpty() && motion == null && spin == null && nodeMotion.isEmpty()
             if (cacheable) poseCache[key]?.let { return it }
             val translations=nodes.map{Vector3f(it.t)};val rotations=nodes.map{Quaternionf(it.r)};val scales=nodes.map{Vector3f(it.s)}
             fun apply(c: Channel, tt: Float) {
@@ -125,9 +149,23 @@ object MachineMesh:ResourceManagerReloadListener {
             spin?.let { tt -> clips["spin"].orEmpty().filter {
                 nodes[it.node].name.endsWith("_rotor")
             }.forEach { apply(it, tt) } }
+            if (nodeMotion.isNotEmpty()) for ((i, node) in nodes.withIndex()) {
+                val offset = nodeMotion[node.name] ?: continue
+                translations[i].add(0f, offset.lift, 0f)
+                offset.translation?.let { translations[i].add(it) }
+                rotations[i].mul(offset.rotation)
+            }
             for ((node, radians) in engineOffsets) rotations[node].rotateX(radians)
             val result=arrayOfNulls<Matrix4f>(nodes.size)
-            fun world(i:Int):Matrix4f {result[i]?.let{return it};val n=nodes[i];val m=Matrix4f().translationRotateScale(translations[i],rotations[i],scales[i]);if(n.parent>=0)m.set(Matrix4f(world(n.parent)).mul(m));result[i]=m;return m}
+            fun world(i: Int): Matrix4f {
+                result[i]?.let { return it }
+                val node = nodes[i]
+                val matrix = Matrix4f().translationRotateScale(translations[i], rotations[i], scales[i])
+                nodeMotion[node.name]?.axialStretch?.let { matrix.mul(it) }
+                if (node.parent >= 0) matrix.mulLocal(world(node.parent))
+                result[i] = matrix
+                return matrix
+            }
             val sampled = nodes.indices.map { world(it) }
             if (cacheable) {
                 poseCache[key] = sampled
@@ -140,7 +178,7 @@ object MachineMesh:ResourceManagerReloadListener {
         val dogs = listOf("guard_dog", "laser_guard_dog", "stun_guard_dog", "flame_guard_dog", "gas_guard_dog")
             .flatMap { listOf(it, it + "_backpack") }
         val withLod = listOf("bioprocessor", "refinery", "bioprocessor_container", "refinery_container") + dogs
-        models=(withLod.flatMap { listOf(it, it + "_lod") } + listOf("tactical_terminal", "sample_container", "item_delivery_rack", "resupply_rack", "supply_case", "supply_backpack", "jump_pack", "hover_pack", "warp_pack", "shield_pack", "directional_shield", "ballistic_shield")).associateWith { name ->
+        models=(withLod.flatMap { listOf(it, it + "_lod") } + listOf("tactical_terminal", "sample_container", "item_delivery_rack", "resupply_rack", "supply_case", "supply_backpack", "hellbomb", "hellbomb_backpack", "jump_pack", "hover_pack", "warp_pack", "shield_pack", "directional_shield", "ballistic_shield", "c4_backpack", "c4_charge", "c4_remote", "solo_silo", "silo_designator", "solo_silo_missile", "frv", "frv_bare_rims", "pelican_delivery")).associateWith { name ->
             val json=manager.open(ResourceLocation(MOD_ID,"models/mesh/$name.mesh.json.gz")).use{GZIPInputStream(it).reader().use(JsonParser::parseReader)}.asJsonObject
             fun floats(a:JsonArray)=a.map{it.asFloat}.toFloatArray()
             fun vector(a:JsonArray)=floats(a).let{Vector3f(it[0],it[1],it[2])}
@@ -171,7 +209,8 @@ object MachineMesh:ResourceManagerReloadListener {
                 Exhaust(exhaust["node"].asInt, vector(exhaust.getAsJsonArray("origin")),
                     exhaust.getAsJsonArray("axis")?.let(::vector) ?: Vector3f(0f, 0f, 1f))
             }.orEmpty()
-            Model(nodes,meshes,clips,List(count+1){ResourceLocation(MOD_ID,"textures/mesh/${name.removeSuffix("_lod")}_$it.png")},json.getAsJsonArray("nozzles").map{raw->val a=raw.asJsonArray;net.minecraft.world.phys.Vec3(a[0].asDouble,a[1].asDouble,a[2].asDouble)},exhausts)
+            val textureBase = json.get("textureBase")?.asString ?: name.removeSuffix("_lod")
+            Model(nodes,meshes,clips,List(count+1){ResourceLocation(MOD_ID,"textures/mesh/${textureBase}_$it.png")},json.getAsJsonArray("nozzles").map{raw->val a=raw.asJsonArray;net.minecraft.world.phys.Vec3(a[0].asDouble,a[1].asDouble,a[2].asDouble)},exhausts,json.getAsJsonObject("feedSkin")?.let(::FrvFeedSkin))
         }
     }
     fun drawHoverPack(clip: String, time: Float, pose: PoseStack, buffers: MultiBufferSource, light: Int,
@@ -193,14 +232,110 @@ object MachineMesh:ResourceManagerReloadListener {
         return model.nozzles.singleOrNull()
     }
 
+    fun drawPelican(time: Float, tilt: Float, turret: net.minecraft.world.phys.Vec2, pose: PoseStack,
+                    buffers: MultiBufferSource, light: Int) {
+        val model = models["pelican_delivery"] ?: return
+        val rad = net.minecraft.util.Mth.DEG_TO_RAD
+        val angles = model.exhausts.associate { it.node to tilt * rad }
+        val turretMotion = mapOf(
+            "gun_yaw" to NodeMotion(rotation = Quaternionf().rotationY(-turret.x * rad)),
+            "gun_pitch" to NodeMotion(rotation = Quaternionf().rotationX(-turret.y * rad)),
+        )
+        val matrices = model.pose("release", time, angles, nodeMotion = turretMotion)
+        draw(model, "release", time, pose, buffers, light, matrices = matrices)
+    }
+
+    fun pelicanExhausts(tilt: Float): List<Pair<Vec3, Vec3>> {
+        val model = models["pelican_delivery"] ?: return emptyList()
+        val angle = tilt * net.minecraft.util.Mth.DEG_TO_RAD
+        return model.exhausts.map { nozzle ->
+            val mount = model.nodes[nozzle.node].t
+            val outlet = Vec3(nozzle.origin.x.toDouble(), nozzle.origin.y.toDouble(), nozzle.origin.z.toDouble())
+                .xRot(-angle).add(mount.x.toDouble(), mount.y.toDouble(), mount.z.toDouble())
+            val axis = Vec3(nozzle.axis.x.toDouble(), nozzle.axis.y.toDouble(), nozzle.axis.z.toDouble()).xRot(-angle)
+            outlet to axis
+        }
+    }
     fun nozzles(machine:com.example.sbwhelldiver.survival.MachineDeployment)=models[machine.id+"_container"]?.nozzles.orEmpty()
-    fun draw(name:String,animation:String,time:Float,p:PoseStack,b:MultiBufferSource,light:Int,distanceSquared:Double=0.0, nodeYOffsets:Map<String,Float> = emptyMap(), hiddenNodeNames:Set<String> = emptySet()) {
+    fun draw(name:String,animation:String,time:Float,p:PoseStack,b:MultiBufferSource,light:Int,distanceSquared:Double=0.0, nodeYOffsets:Map<String,Float> = emptyMap(), hiddenNodeNames:Set<String> = emptySet(), armedGlow: Boolean = false, blockEntity: Boolean = false) {
         val selected=if(ModelLod.reduced(distanceSquared))name+"_lod" else name
         val model=models[selected]?:models[name]?:return
-        draw(model,animation,time,p,b,light,nodeYOffsets, hiddenNodes = model.nodes.indices.filter { model.nodes[it].name in hiddenNodeNames }.toSet())
+        draw(model,animation,time,p,b,light,nodeYOffsets, hiddenNodes = model.nodes.indices.filter { model.nodes[it].name in hiddenNodeNames }.toSet(),
+            armedGlow = armedGlow, blockEntity = blockEntity)
+    }
+
+    fun drawFrv(pose: PoseStack, buffers: MultiBufferSource, light: Int, suspension: Map<String, NodeMotion>,
+                reloadTime: Float, feedTime: Float, rounds: Int, magazinePresent: Boolean, flatWheels: Set<String>, lightsOn: Boolean,
+                hands: ((String) -> Matrix4f?) -> Unit) {
+        val model = models["frv"] ?: return
+        val motion = suspension.toMutableMap()
+        val nodes = model.nodesByName
+        for (side in listOf("l", "r")) for (axle in listOf("f", "b")) {
+            val corner = side + "_" + axle
+            val arm = nodes[corner + "_lower_wishbone"] ?: continue
+            val upper = nodes[corner + "_upper_shocks"] ?: continue
+            val lower = nodes[corner + "_lower_shocks"] ?: continue
+            if (corner + "_spring" !in nodes) continue
+            val armRotation = suspension[arm.name]?.rotation ?: continue
+            val lowerEye = Vector3f(lower.t).sub(arm.t).rotate(armRotation).add(arm.t)
+            val restAxis = Vector3f(lower.t).sub(upper.t)
+            val movedAxis = Vector3f(lowerEye).sub(upper.t)
+            val ratio = movedAxis.length() / restAxis.length()
+            restAxis.normalize()
+            movedAxis.normalize()
+            val tilt = Quaternionf().rotationTo(restAxis, movedAxis)
+            val frame = Quaternionf().rotationTo(Vector3f(0f, 1f, 0f), restAxis)
+            // Stretch only along the strut so the coil stays closed and both eyes stay attached.
+            val stretch = Matrix4f().rotate(frame).scale(1f, ratio, 1f).rotate(Quaternionf(frame).invert())
+            val strut = NodeMotion(rotation = tilt, axialStretch = stretch)
+            motion[upper.name] = strut
+            motion[lower.name] = strut.copy(translation = Vector3f(lowerEye).sub(lower.t))
+            motion[corner + "_spring"] = strut
+        }
+        val clip = if (reloadTime >= 0f) "reload" else ""
+        val hiddenParts = model.nodes.indices.filterTo(mutableSetOf()) { index ->
+            val name = model.nodes[index].name
+            // Nodes 1–6 are cartridges. The remaining nodes deform the sleeve.
+            val link = name.removePrefix("frv_belt_link_").toIntOrNull()
+            name in flatWheels || (name == "attach_mag" || link != null) && !magazinePresent ||
+                (link != null && link in 1..6 && link > rounds)
+        }
+        val matrices = model.pose(clip, reloadTime, overlay = "feed".takeIf { reloadTime < 0f && feedTime >= 0f },
+            overlayTime = feedTime, nodeMotion = motion) { true }
+        draw(model, clip, reloadTime, pose, buffers, light, hiddenNodes = hiddenParts, matrices = matrices,
+            armedGlow = lightsOn)
+        if (flatWheels.isNotEmpty()) {
+            val rims = models.getValue("frv_bare_rims")
+            val hiddenRims = rims.nodes.indices.filterTo(mutableSetOf()) { rims.nodes[it].name !in flatWheels }
+            val rimMatrices = rims.nodes.map { matrices[model.nodeIndices.getValue(it.name)] }
+            draw(rims, "", 0f, pose, buffers, light, matrices = rimMatrices, hiddenNodes = hiddenRims)
+        }
+        if (magazinePresent) model.feedSkin?.draw(pose.last(), buffers, light, model.surfaceTypes,
+            matrices, model.nodeIndices.getValue("attach_mag"), hiddenParts, reloadTime >= 0f || feedTime >= 0f)
+        hands { name -> model.nodeIndices[name]?.let(matrices::get) }
+    }
+
+    fun drawNode(name: String, node: String, pose: PoseStack, buffers: MultiBufferSource, light: Int) {
+        val model = models[name] ?: return
+        val index = model.nodes.indexOfFirst { it.name == node }
+        if (index < 0) return
+        draw(model, "", 0f, pose, buffers, light, onlyNode = index)
+    }
+
+    fun applyNodePose(name: String, node: String, animation: String, time: Float, pose: PoseStack) {
+        val model = models[name] ?: return
+        val index = model.nodes.indexOfFirst { it.name == node }
+        if (index < 0) return
+        val transform = Matrix4f(model.pose(animation, time)[index]).mul(Matrix4f(model.pose("", 0f)[index]).invert())
+        val offset = transform.getTranslation(Vector3f())
+        val scale = transform.getScale(Vector3f())
+        pose.translate(offset.x.toDouble(), offset.y.toDouble(), offset.z.toDouble())
+        pose.mulPose(transform.getUnnormalizedRotation(Quaternionf()))
+        pose.scale(scale.x, scale.y, scale.z)
     }
 
     private val spareNode = Regex("mags_[lr]_0[1-4]_scale")
+    private val c4AmmoNode = Regex("ammo_box_0[1-6]")
 
     data class GuardDogPackPose(val socket: Matrix4f, val magazine: Matrix4f?, val loader: Matrix4f?)
     internal var guardDogEngineObserver: ((String, Matrix4f) -> Unit)? = null
@@ -361,7 +496,8 @@ object MachineMesh:ResourceManagerReloadListener {
     }
     private fun draw(model:Model,animation:String,time:Float,p:PoseStack,b:MultiBufferSource,light:Int,nodeYOffsets:Map<String,Float> = emptyMap(),
         matrices: List<Matrix4f> = if (model.batches.any { it.node >= 0 }) model.pose(animation, time) else emptyList(),
-        hiddenNodes: Set<Int> = emptySet(), onlyNode: Int? = null) {
+        hiddenNodes: Set<Int> = emptySet(), onlyNode: Int? = null, armedGlow: Boolean = false, blockEntity: Boolean = false) {
+        val surfaceTypes = if (blockEntity) model.blockEntitySurfaceTypes else model.surfaceTypes
         val position=Vector3f();val normal=Vector3f();val pose=p.last()
         val positions=arrayOfNulls<Matrix4f>(model.nodes.size)
         val normalsByNode=arrayOfNulls<Matrix3f>(model.nodes.size)
@@ -370,6 +506,7 @@ object MachineMesh:ResourceManagerReloadListener {
         var bulk:PackedEntityVertices?=null
         for(batch in model.batches) {
             if (batch.node in hiddenNodes || onlyNode != null && batch.node != onlyNode) continue
+            if (batch.glow && !armedGlow && model.nodes.getOrNull(batch.node)?.name?.endsWith("_armed_light") == true) continue
             val matrix:Matrix4f
             val normals:Matrix3f
             if(batch.node>=0) {
@@ -381,7 +518,7 @@ object MachineMesh:ResourceManagerReloadListener {
                 }
                 matrix=positions[batch.node]!!;normals=normalsByNode[batch.node]!!
             } else {matrix=pose.pose();normals=pose.normal()}
-                val type=if(batch.glow)model.glowTypes[batch.material]else model.surfaceTypes[batch.material]
+                val type=if(batch.glow)model.glowTypes[batch.material]else surfaceTypes[batch.material]
                 if(type!==currentType) {
                     bulk?.flush()
                     currentType=type

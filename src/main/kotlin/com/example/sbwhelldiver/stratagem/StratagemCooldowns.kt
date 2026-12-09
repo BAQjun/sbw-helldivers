@@ -73,6 +73,7 @@ object StratagemCooldowns {
     fun cancel(server: MinecraftServer, player: UUID, id: String, token: UUID) = change(server, player) { s, _ -> s.cancel(id, token) }
     fun rearm(player: ServerPlayer) = change(player.server, player.uuid) { s, time -> s.equip(equipped(player)); Stratagems.dimensionAllowed(player.level().dimension().location().toString()) && SuperDestroyers.available(player) && s.rearm(time) }
     fun purchaseResupply(player: ServerPlayer) = change(player.server, player.uuid) { s, _ -> s.purchaseResupply() }
+    fun purchaseUse(player: ServerPlayer, id: String) = change(player.server, player.uuid) { state, _ -> state.purchaseUse(id) }
     fun setEnabled(player: ServerPlayer, enabled: Boolean) = change(player.server, player.uuid) { s, time -> s.setEnabled(enabled, time) }
     fun sync(player: ServerPlayer) {
         if (player is FakePlayer) return

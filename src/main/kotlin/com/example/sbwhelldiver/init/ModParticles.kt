@@ -13,6 +13,7 @@ object ModParticles {
     val GATLING_CASING = PARTICLES.register("gatling_casing") { SimpleParticleType(false) }
     val CANNON_CASING = PARTICLES.register("cannon_casing") { SimpleParticleType(false) }
     val HELLPOD_JET = PARTICLES.register("hellpod_jet") { SimpleParticleType(false) }
+    val BLAST = PARTICLES.register("blast") { SimpleParticleType(false) }
     val FLAME_STREAM = PARTICLES.register("flame_stream") { SimpleParticleType(false) }
     val IGNITION_SMOKE = PARTICLES.register("ignition_smoke") { SimpleParticleType(false) }
     val FLAME_SOOT = PARTICLES.register("flame_soot") { SimpleParticleType(false) }

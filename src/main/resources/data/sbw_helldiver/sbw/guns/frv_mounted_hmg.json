@@ -1,0 +1,18 @@
+{
+  "GunType": "Special",
+  "AmmoType": "empty",
+  "Magazine": 100,
+  "Damage": 20,
+  "Gravity": 0.01,
+  "Velocity": 12,
+  "Spread": 0.12,
+  "RPM": 600,
+  "DefaultZoom": 1.2,
+  "DefaultFireMode": "Auto",
+  "AvailableFireModes": ["Auto"],
+  "AutoReload": false,
+  "Recoil": 0,
+  "RecoilX": 0,
+  "RecoilY": 0,
+  "AvailablePerks": []
+}

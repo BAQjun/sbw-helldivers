@@ -2,6 +2,7 @@ package com.example.sbwhelldiver.client
 
 import com.example.sbwhelldiver.MOD_ID
 import com.example.sbwhelldiver.item.BallisticShield
+import com.example.sbwhelldiver.item.C4Backpack
 import com.example.sbwhelldiver.item.DirectionalShield
 import com.example.sbwhelldiver.item.GuardDogBackpack
 import com.example.sbwhelldiver.item.HoverPack
@@ -73,6 +74,7 @@ object BackpackStatusHud {
                 }
                 Meter(remaining)
             }
+            is C4Backpack -> Meter(C4Backpack.charges(stack).toFloat() / C4Backpack.CAPACITY)
             is SupplyBackpack -> Meter(SupplyBackpack.cases(stack).toFloat() / SupplyBackpack.CAPACITY)
             is ShieldPack -> Meter(ShieldPackCharge.read(stack).health(gameTime) / ShieldPackCharge.CAPACITY)
             is WarpPack -> {

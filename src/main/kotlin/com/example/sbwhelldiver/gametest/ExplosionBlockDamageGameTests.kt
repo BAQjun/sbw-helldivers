@@ -1,7 +1,10 @@
 package com.example.sbwhelldiver.gametest
 
+import com.example.sbwhelldiver.config.BlockDamageMode
 import com.example.sbwhelldiver.config.HelldiversConfig
+import com.example.sbwhelldiver.entity.GroundFireEntity
 import com.example.sbwhelldiver.entity.SentryExplosion
+import com.example.sbwhelldiver.init.ModBlocks
 import com.example.sbwhelldiver.init.ModEntities
 import com.example.sbwhelldiver.network.*
 import com.atsuishio.superbwarfare.entity.projectile.FastThrowableProjectile
@@ -14,6 +17,7 @@ import net.minecraft.network.FriendlyByteBuf
 import net.minecraft.world.entity.EntityType
 import net.minecraft.world.entity.ai.attributes.Attributes
 import net.minecraft.world.level.block.Blocks
+import net.minecraft.world.level.block.SnowLayerBlock
 import net.minecraft.world.phys.Vec3
 import net.minecraftforge.common.util.FakePlayerFactory
 import net.minecraftforge.gametest.*
@@ -79,12 +83,50 @@ object ExplosionBlockDamageGameTests {
     @JvmStatic @GameTest(templateNamespace="sbw_helldiver_config",template="sentry_test",timeoutTicks=10,batch="block_damage_permissions")
     fun onlyOperatorsCanChangeBlockDamageAndPacketsPreserveQueries(h:GameTestHelper){
         val player=FakePlayerFactory.get(h.level,GameProfile(UUID.randomUUID(),"BlockDamagePermission"))
-        val original=HelldiversConfig.stratagemExplosionBlockDamage.get()
-        h.assertTrue(!ExplosionBlockDamageSettings.update(player,!original)&&HelldiversConfig.stratagemExplosionBlockDamage.get()==original,"Ordinary player changed world protection")
-        for(value in listOf(null,false,true)){
+        val original = HelldiversConfig.blockDamageMode()
+        h.assertTrue(!ExplosionBlockDamageSettings.update(player, original.next()) && HelldiversConfig.blockDamageMode() == original,
+            "Ordinary player changed world protection")
+        for (value in listOf(null) + BlockDamageMode.entries) {
             val buffer=FriendlyByteBuf(Unpooled.buffer())
-            try{ExplosionBlockDamageRequestPacket(value).encode(buffer);h.assertTrue(ExplosionBlockDamageRequestPacket.decode(buffer).enabled==value,"Request packet lost query or boolean")}finally{buffer.release()}
+            try{ExplosionBlockDamageRequestPacket(value).encode(buffer);h.assertTrue(ExplosionBlockDamageRequestPacket.decode(buffer).mode==value,"Request packet lost query or mode")}finally{buffer.release()}
         }
         player.discard();h.succeed()
     }
+
+    @JvmStatic @GameTest(templateNamespace="sbw_helldiver_config",template="sentry_test",timeoutTicks=20)
+    fun groundFireClearsOnlyAllowedCover(h: GameTestHelper) {
+        val oldMode = HelldiversConfig.blockDamageMode()
+        val level = h.level
+        val origin = h.absolutePos(BlockPos(4, 180, 4))
+        val snow = Blocks.SNOW.defaultBlockState().setValue(SnowLayerBlock.LAYERS, 4)
+        val covers = listOf(snow, Blocks.DANDELION.defaultBlockState(), Blocks.GRASS.defaultBlockState(),
+            Blocks.STONE.defaultBlockState(), Blocks.WATER.defaultBlockState(), Blocks.AIR.defaultBlockState())
+        try {
+            for (mode in BlockDamageMode.entries) {
+                HelldiversConfig.setBlockDamageMode(mode)
+                for ((index, cover) in covers.withIndex()) {
+                    val pos = origin.east(index)
+                    level.setBlock(pos.below(), Blocks.GRASS_BLOCK.defaultBlockState(), 3)
+                    level.setBlock(pos, cover, 3)
+                    val at = Vec3.atBottomCenterOf(pos).add(0.0, if (cover == snow) .375 else 0.0, 0.0)
+                    val fire = GroundFireEntity.create(level, at)
+                    try {
+                        val expectFire = cover.isAir || (index < 3 && mode != BlockDamageMode.OFF)
+                        val expected = if (expectFire) ModBlocks.SENTRY_FIRE.get() else cover.block
+                        h.assertTrue(level.getBlockState(pos).`is`(expected), "$mode gave the wrong ground-fire result for $cover")
+                        if (expectFire) h.assertTrue(fire.coversCell(pos), "Missing fire tracker for $mode and $cover")
+                        h.assertTrue(level.getBlockState(pos.below()).`is`(Blocks.GRASS_BLOCK), "Ground fire removed the supporting block")
+                    } finally {
+                        fire.discard()
+                        level.removeBlock(pos, false)
+                        level.removeBlock(pos.below(), false)
+                    }
+                }
+            }
+        } finally {
+            HelldiversConfig.setBlockDamageMode(oldMode)
+        }
+        h.succeed()
+    }
+
 }

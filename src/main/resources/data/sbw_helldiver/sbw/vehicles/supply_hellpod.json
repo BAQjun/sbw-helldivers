@@ -1,5 +1,6 @@
 {
   "ID": "sbw_helldiver:supply_hellpod",
   "MaxHealth": 100,
+  "MaxEnergy": 0,
   "Mass": 5
 }

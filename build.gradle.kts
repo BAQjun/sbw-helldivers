@@ -393,6 +393,11 @@ dependencies {
     // Compile-only: SBW supplies this jar at runtime; never install another GeckoLib version.
     compileOnly(files("libs/geckolib-forge-1.20.1-4.4.6-sbw-api.jar"))
 
+    // GeckoLib exposes mclib values in its baked animation keyframe API.
+    compileOnly(zipTree("libs/geckolib-forge-1.20.1-4.4.6-sbw-api.jar").matching {
+        include("META-INF/jarjar/mclib-20.jar")
+    })
+
     // 不声明额外的 GeckoLib 运行时依赖。
     //
     // 卓越前线把 GeckoLib 4.4.6 连同 SimpleBedrockModel、Flywheel、Ponder、Curios、

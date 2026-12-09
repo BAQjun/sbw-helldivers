@@ -2,6 +2,10 @@ package com.example.sbwhelldiver.mixin;
 
 import com.atsuishio.superbwarfare.entity.projectile.FastThrowableProjectile;
 import com.atsuishio.superbwarfare.tools.CustomExplosion;
+import com.example.sbwhelldiver.entity.ArmedHellbombBackpackEntity;
+import com.example.sbwhelldiver.entity.HellbombEntity;
+import com.example.sbwhelldiver.entity.C4ChargeEntity;
+import com.example.sbwhelldiver.entity.SentryExplosion;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.entity.Entity;
 import net.minecraftforge.common.ForgeConfigSpec;
@@ -23,8 +27,12 @@ public abstract class StratagemBlockDamageMixin {
     }
 
     private static boolean isStratagem(Entity source) {
-        return source instanceof FastThrowableProjectile
+        return source instanceof C4ChargeEntity || isHellbomb(source) || source instanceof FastThrowableProjectile
             && BuiltInRegistries.ENTITY_TYPE.getKey(source.getType()).getNamespace().equals("sbw_helldiver");
+    }
+
+    private static boolean isHellbomb(Entity source) {
+        return source instanceof HellbombEntity || source instanceof ArmedHellbombBackpackEntity;
     }
 
     // SBW 0.8.9.2 split terrain processing out of explode(), renaming this
@@ -34,11 +42,10 @@ public abstract class StratagemBlockDamageMixin {
     private static float helldivers$terrainPower(CustomExplosion explosion) {
         float damage = explosion.getDamage();
         Entity source = explosion.getDirectSourceEntity();
-        if (damage != 0 || !(source instanceof FastThrowableProjectile projectile)
-                || !isStratagem(source)) {
-            return damage;
-        }
-        // The interaction already combines the per-stratagem choice, our independent world setting.
-        return explosion.interactsWithBlocks() ? projectile.getExplosionDamage() : 0;
+        if (damage != 0 || !isStratagem(source)) return damage;
+        if (!explosion.interactsWithBlocks()) return 0;
+        if (source instanceof C4ChargeEntity) return SentryExplosion.C4_DAMAGE;
+        return isHellbomb(source) ? SentryExplosion.HELLBOMB_DAMAGE
+            : ((FastThrowableProjectile) source).getExplosionDamage();
     }
 }

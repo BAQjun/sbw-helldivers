@@ -2,6 +2,12 @@ package com.example.sbwhelldiver.config
 
 import net.minecraftforge.common.ForgeConfigSpec
 
+enum class BlockDamageMode {
+    OFF, PARTIAL, FULL;
+
+    fun next() = entries[(ordinal + 1) % entries.size]
+}
+
 /** SERVER values are synchronized; per-world serverconfig files override defaults. */
 object HelldiversConfig {
     private val builder = ForgeConfigSpec.Builder()
@@ -37,6 +43,10 @@ object HelldiversConfig {
         "Independently allow terrain-damaging stratagem explosions to destroy blocks, regardless of the SBW global setting. Disabling this preserves entity damage, knockback, sounds and particles.")
         .translation("config.sbw_helldiver.explosion_block_damage")
         .define("stratagemExplosionBlockDamage", false)
+    val stratagemGroundFireClearsCover = builder.comment(
+        "部分破坏：允许地火清除雪层、花草等地表覆盖物。完全破坏也会启用此行为。",
+        "Partial damage: ground fire clears surface cover such as snow layers, flowers and grass. Full damage also enables this.")
+        .define("stratagemGroundFireClearsCover", true)
     val sentryLifetimeTicks = builder.comment("工作时限（tick），默认 150 秒；0 表示只按弹药耗尽回收。")
         .defineInRange("sentryLifetimeTicks", 3000, 0, 240000)
     val capLifetimeTicks = builder.comment("弹出的独立盖板落地后保留多久（tick），默认 600 = 30 秒。")
@@ -54,6 +64,19 @@ object HelldiversConfig {
         OrbitalConfig.register(builder)
     }
     val SPEC: ForgeConfigSpec = builder.build()
+
+    fun blockDamageMode() = when {
+        stratagemExplosionBlockDamage.get() -> BlockDamageMode.FULL
+        stratagemGroundFireClearsCover.get() -> BlockDamageMode.PARTIAL
+        else -> BlockDamageMode.OFF
+    }
+
+    fun setBlockDamageMode(mode: BlockDamageMode) {
+        stratagemGroundFireClearsCover.set(mode == BlockDamageMode.PARTIAL)
+        stratagemExplosionBlockDamage.set(mode == BlockDamageMode.FULL)
+    }
+
+    fun groundFireClearsCover() = stratagemGroundFireClearsCover.get() || stratagemExplosionBlockDamage.get()
 
     fun effectiveSentryLifetimeTicks(): Int = sentryLifetimeTicks.get().let { if (it == 12000) 3000 else it }
 

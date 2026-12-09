@@ -82,6 +82,8 @@ open class SentryCannonShellEntity(type: EntityType<out SmallCannonShellEntity>,
         discard()
     }
 
+    open val blastClass get() = SentryExplosion.BlastClass.STANDARD
+
     override fun causeExplode(vec3: Vec3) = SentryExplosion.explode(this, vec3, innerBlastRadius, hasExplosionDestroy(), particleType = explosionParticleType)
     override fun afterHitEntity(result: EntityHitResult) {
         SentryExplosion.explode(this, result.location, innerBlastRadius, false, particleType = explosionParticleType)

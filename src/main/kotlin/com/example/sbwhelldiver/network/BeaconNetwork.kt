@@ -112,14 +112,26 @@ data class BeaconFailurePacket(val stratagemId: String, val loadoutIds: List<Str
 }
 
 object BeaconNetwork {
-    val CHANNEL = NetworkRegistry.newSimpleChannel(ResourceLocation(MOD_ID, "beacon"), { "19" }, { it == "19" }, { it == "19" })
+    val CHANNEL = NetworkRegistry.newSimpleChannel(ResourceLocation(MOD_ID, "beacon"), { "22" }, { it == "22" }, { it == "22" })
     fun register() {
+        CHANNEL.registerMessage(44, FrvWindowAimPacket::class.java, FrvWindowAimPacket::encode,
+            FrvWindowAimPacket::decode, FrvWindowAimPacket::handle, Optional.of(NetworkDirection.PLAY_TO_SERVER))
+        CHANNEL.registerMessage(43, SiloFirePacket::class.java, SiloFirePacket::encode,
+            SiloFirePacket::decode, SiloFirePacket::handle, Optional.of(NetworkDirection.PLAY_TO_SERVER))
+        CHANNEL.registerMessage(40, C4ActionPacket::class.java, C4ActionPacket::encode,
+            C4ActionPacket::decode, C4ActionPacket::handle, Optional.of(NetworkDirection.PLAY_TO_SERVER))
+        CHANNEL.registerMessage(41, C4StatePacket::class.java, C4StatePacket::encode,
+            C4StatePacket::decode, C4StatePacket::handle, Optional.of(NetworkDirection.PLAY_TO_CLIENT))
+        CHANNEL.registerMessage(42, C4RackStatePacket::class.java, C4RackStatePacket::encode,
+            C4RackStatePacket::decode, C4RackStatePacket::handle, Optional.of(NetworkDirection.PLAY_TO_CLIENT))
         CHANNEL.registerMessage(34, JumpPackThrustPacket::class.java, JumpPackThrustPacket::encode,
             JumpPackThrustPacket::decode, JumpPackThrustPacket::handle, Optional.of(NetworkDirection.PLAY_TO_CLIENT))
         CHANNEL.registerMessage(35, HoverPackInputPacket::class.java, HoverPackInputPacket::encode,
             HoverPackInputPacket::decode, HoverPackInputPacket::handle, Optional.of(NetworkDirection.PLAY_TO_SERVER))
         CHANNEL.registerMessage(36, HoverPackStatePacket::class.java, HoverPackStatePacket::encode,
             HoverPackStatePacket::decode, HoverPackStatePacket::handle, Optional.of(NetworkDirection.PLAY_TO_CLIENT))
+        CHANNEL.registerMessage(39, HellbombBlastPacket::class.java, HellbombBlastPacket::encode,
+            HellbombBlastPacket::decode, HellbombBlastPacket::handle, Optional.of(NetworkDirection.PLAY_TO_CLIENT))
         CHANNEL.registerMessage(38, WarpPackBurstPacket::class.java, WarpPackBurstPacket::encode,
             WarpPackBurstPacket::decode, WarpPackBurstPacket::handle, Optional.of(NetworkDirection.PLAY_TO_CLIENT))
         CHANNEL.registerMessage(30, OpenSampleContainerPacket::class.java, { _, _ -> }, { OpenSampleContainerPacket },

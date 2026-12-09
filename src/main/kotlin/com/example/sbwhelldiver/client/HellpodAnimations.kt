@@ -4,6 +4,7 @@ import com.atsuishio.superbwarfare.client.animation.AnimationPlayType
 import com.atsuishio.superbwarfare.client.animation.entity.VehicleAnimationContext
 import com.example.sbwhelldiver.entity.AbstractHellpodEntity
 import com.example.sbwhelldiver.entity.AbstractHellpodEntity.Phase
+import com.example.sbwhelldiver.entity.ItemDeliveryHellpodEntity
 import com.example.sbwhelldiver.entity.SentryHellpodEntity
 import java.util.WeakHashMap
 import kotlin.math.*
@@ -110,7 +111,11 @@ object HellpodAnimations {
                 }
                 Phase.RETRACTING -> {
                     AnimationTiming.play(ctx, entity.retractAnimation, AnimationPlayType.PLAY_ONCE_HOLD, entity.phaseAge)
-                    SoundTimeline.schedule(entity, entity.retractAnimation, entity.phaseAge, catchUp = !initial)
+                    val cues = SoundTimeline.cues(entity, entity.retractAnimation)
+                    val audible = if (entity is ItemDeliveryHellpodEntity && entity.carriesSoloSilo) {
+                        cues.filterNot { it.locator == "sfx_pod_lift" }
+                    } else cues
+                    SoundTimeline.schedule(entity, audible, entity.phaseAge, entity.retractAnimation, catchUp = !initial)
                 }
                 Phase.DONE -> ctx.playAnimation(RETRACTED, AnimationPlayType.LOOP, 0)
                 Phase.DESTROYED -> ctx.playAnimation(DEPLOYED, AnimationPlayType.LOOP, 0)

@@ -8,6 +8,11 @@ object StratagemCooldownConfig {
     val baseSeconds = linkedMapOf(
         "machine_deployment_beacon" to 0.0,
         "resupply" to 0.0,
+        "hellbomb" to 0.0,
+        "fast_recon_vehicle" to 480.0,
+        "mini_missile_silo" to 180.0,
+        "hellbomb_backpack" to 300.0,
+        "c4_backpack" to 480.0,
         "supply_backpack" to 480.0,
         "jump_pack" to 480.0,
         "hover_pack" to 480.0,
@@ -64,8 +69,16 @@ object StratagemCooldownConfig {
             .defineInRange("manualSeconds", 102.6, 0.0, 86400.0)
         builder.pop(2)
     }
-    fun upgradedSeconds(id: String, base: Double) = base * if (id.startsWith("eagle_")) .5 * .95 else .9 * .95
+    fun upgradedSeconds(id: String, base: Double) = base * if (id == "mini_missile_silo") 1.0 else if (id.startsWith("eagle_")) .5 * .95 else .9 * .95
     fun ticks(id: String) = (cooldowns.getValue(id).get() * 20).roundToInt()
-    fun maxUses(id: String) = if(id=="resupply")5 else uses[id]?.get() ?: -1
+    fun purchasedCapacity(id: String): Int = when (id) {
+        "resupply" -> 5
+        "hellbomb" -> 1
+        else -> 0
+    }
+
+    fun hasPurchasedUses(id: String) = purchasedCapacity(id) > 0
+
+    fun maxUses(id: String) = if (hasPurchasedUses(id)) purchasedCapacity(id) else uses[id]?.get() ?: -1
     fun rearmTicks(hasOrdnance: Boolean) = ((if (hasOrdnance) manualRearm else autoRearm).get() * 20).roundToInt()
 }

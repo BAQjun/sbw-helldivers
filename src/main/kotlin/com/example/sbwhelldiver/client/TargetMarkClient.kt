@@ -27,6 +27,7 @@ object TargetMarkClient {
  var enabled=true;private set
  fun setEnabled(value:Boolean){enabled=value;if(!value){entries=emptyList();labels=emptyList()}}
  const val COMPACT_SCALE=.72f
+ private const val MARK_SCALE=.7f
  val KEY=KeyMapping("key.sbw_helldiver.mark",KeyConflictContext.IN_GAME,InputConstants.Type.KEYSYM,GLFW.GLFW_KEY_X,"key.categories.sbw_helldiver")
  private val ICON=ResourceLocation(MOD_ID,"textures/gui/target_mark.png")
  private val LOCATION=ResourceLocation(MOD_ID,"textures/gui/target_mark_location.png")
@@ -69,7 +70,7 @@ object TargetMarkClient {
    val remaining=(m.remaining-(level.gameTime-receivedAt)).toInt();if(remaining<=0)return@mapNotNull null
    val entity=if(m.entityId>=0)level.getEntity(m.entityId)?.takeIf {it.uuid==m.target} else null
    if(entity is net.minecraft.world.entity.LivingEntity&&!entity.isAlive)return@mapNotNull null
-   val point=entity?.let {it.getPosition(e.partialTick).add(0.0,it.bbHeight*.5,0.0)} ?: m.point
+   val point=entity?.let {it.getPosition(e.partialTick).add(it.boundingBox.center.subtract(it.position()))} ?: m.point
    val delta=point.subtract(camera);val clip=matrix.transform(Vector4f(delta.x.toFloat(),delta.y.toFloat(),delta.z.toFloat(),1f))
    if(clip.w<=.001f)return@mapNotNull null
    val x=(clip.x/clip.w*.5+.5)*w;val y=(-clip.y/clip.w*.5+.5)*h
@@ -86,7 +87,7 @@ object TargetMarkClient {
   for(l in labels){
    val x=l.x;val y=l.y;val red=l.mark.hostile
    // Scale about the arrow tip, so both presentations point at the same world point.
-   val scale=if(l.hovered)1f else COMPACT_SCALE
+   val scale=MARK_SCALE * (if(l.hovered)1f else COMPACT_SCALE)
    g.pose().pushPose();g.pose().translate(x.toDouble(),y+30.0,0.0)
    g.pose().scale(scale,scale,1f);g.pose().translate(-x.toDouble(),-y-30.0,0.0)
    val color=if(red)0xffff7777.toInt() else 0xfff3f0dc.toInt()

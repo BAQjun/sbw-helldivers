@@ -1,7 +1,6 @@
 package com.example.sbwhelldiver.client
 
 import com.atsuishio.superbwarfare.api.event.RenderPlayerArmEvent
-import com.atsuishio.superbwarfare.data.gun.GunData
 import com.atsuishio.superbwarfare.event.ClientEventHandler
 import com.atsuishio.superbwarfare.item.gun.GunItem
 import com.example.sbwhelldiver.MOD_ID
@@ -19,10 +18,8 @@ import net.minecraft.client.player.AbstractClientPlayer
 import net.minecraft.client.player.LocalPlayer
 import net.minecraft.client.renderer.entity.RenderLayerParent
 import net.minecraft.client.renderer.entity.layers.RenderLayer
-import net.minecraft.client.renderer.entity.player.PlayerRenderer
 import net.minecraft.client.renderer.ShaderInstance
 import net.minecraft.util.Mth
-import net.minecraft.world.InteractionHand
 import net.minecraft.world.entity.HumanoidArm
 import net.minecraft.world.entity.player.Player
 import net.minecraft.world.item.ItemDisplayContext
@@ -32,13 +29,11 @@ import net.minecraftforge.eventbus.api.EventPriority
 import net.minecraftforge.eventbus.api.SubscribeEvent
 import net.minecraftforge.fml.common.Mod
 import net.minecraftforge.fml.ModList
-import net.minecraftforge.client.event.RenderHandEvent
 import net.minecraftforge.client.event.RenderPlayerEvent
 import net.minecraftforge.api.distmarker.Dist
-import org.joml.Quaternionf
+import org.joml.Matrix4f
 import java.util.WeakHashMap
 import kotlin.math.exp
-import kotlin.math.sin
 
 @Mod.EventBusSubscriber(modid = MOD_ID, value = [Dist.CLIENT])
 object DirectionalShieldVisual {
@@ -50,27 +45,7 @@ object DirectionalShieldVisual {
         }
     }
 
-    private class HandMotion(private var sampledAt: Double) {
-        private var position = 0.0
-        private var velocity = 0.0
-
-        fun sample(now: Double, raised: Boolean): Double {
-            val elapsed = (now - sampledAt).coerceAtLeast(0.0)
-            sampledAt = now
-            val target = if (raised) 1.0 else 0.0
-            val rate = if (raised) 1.0 else .78
-            val offset = position - target
-            // Critical damping keeps the arm's velocity continuous when use is interrupted.
-            val drift = velocity + rate * offset
-            val decay = exp(-rate * elapsed)
-            position = target + (offset + drift * elapsed) * decay
-            velocity = (velocity - rate * drift * elapsed) * decay
-            return position.coerceIn(0.0, 1.0)
-        }
-    }
-
     private val fades = WeakHashMap<Player, Fade>()
-    private val handPoses = WeakHashMap<Player, HandMotion>()
 
     val itemRenderer by lazy {
         val client = Minecraft.getInstance()
@@ -88,55 +63,6 @@ object DirectionalShieldVisual {
     internal fun drawDevice(pose: PoseStack, buffers: MultiBufferSource, light: Int) =
         MachineMesh.draw("directional_shield", "", 0f, pose, buffers, light)
 
-    @SubscribeEvent(priority = EventPriority.LOWEST, receiveCanceled = true)
-    fun hand(event: RenderHandEvent) {
-        val client = Minecraft.getInstance()
-        val player = client.player ?: return
-        val shieldHand = DirectionalShield.hand(player)
-        val renderingShieldStack = event.itemStack.item is DirectionalShieldItem
-        if (shieldHand == null || player.isInvisible || wearingShieldWithGun(player)) {
-            handPoses.remove(player)
-            // The hand renderer can retain the previous stack during the equip animation.
-            if (renderingShieldStack) event.isCanceled = true
-            return
-        }
-        if (!renderingShieldStack) {
-            if (event.itemStack.isEmpty && event.hand == InteractionHand.MAIN_HAND &&
-                player.mainArm == HumanoidArm.LEFT && shieldHand == InteractionHand.OFF_HAND) {
-                // The offhand shield renders the physical left arm itself.
-                event.isCanceled = true
-            }
-            return
-        }
-        val wasCanceled = event.isCanceled
-        event.isCanceled = true
-        if (wasCanceled || event.hand != shieldHand) return
-        val renderer = client.entityRenderDispatcher.getRenderer(player) as? PlayerRenderer ?: return
-        val now = player.level().gameTime + event.partialTick.toDouble()
-        val motion = handPoses.getOrPut(player) { HandMotion(now) }
-        val progress = motion.sample(now, DirectionalShield.usingByHand(player))
-        val hand = ShieldPoseSettings.get().directionalHand
-
-        val pose = event.poseStack
-        pose.pushPose()
-        // Curve the shoulder's path slightly toward the camera's forward direction during the turn.
-        val arc = 4.0 * progress * (1.0 - progress)
-        val breath = sin(now * .13) * Mth.lerp(progress, .008, .003)
-        pose.translate(
-            Mth.lerp(progress, hand.idlePosition.x.toDouble(), hand.raisedPosition.x.toDouble()),
-            Mth.lerp(progress, hand.idlePosition.y.toDouble(), hand.raisedPosition.y.toDouble()) +
-                .035 * arc + breath - .60 * event.equipProgress,
-            Mth.lerp(progress, hand.idlePosition.z.toDouble(), hand.raisedPosition.z.toDouble()) - .025 * arc
-        )
-        pose.mulPose(Quaternionf(hand.idleRotation).slerp(hand.raisedRotation, progress.toFloat()))
-        // Rotate the arm around its shoulder, then use the same animated part for the device.
-        pose.translate(hand.armOffset.x, hand.armOffset.y, hand.armOffset.z)
-        renderer.renderLeftHand(pose, event.multiBufferSource, event.packedLight, player)
-        renderer.model.leftArm.translateAndRotate(pose)
-        drawOnForearm(pose, event.multiBufferSource, event.packedLight)
-        pose.popPose()
-    }
-
     @SubscribeEvent(priority = EventPriority.LOWEST)
     fun thirdPersonPose(event: RenderPlayerEvent.Pre) {
         val player = event.entity
@@ -150,51 +76,69 @@ object DirectionalShieldVisual {
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     fun superbWarfareArm(event: RenderPlayerArmEvent) {
-        if (event.arm != HumanoidArm.LEFT || !event.transformType.firstPerson() ||
-            !wearingShieldWithGun(event.localPlayer)) return
+        if (event.arm != HumanoidArm.LEFT || !event.transformType.firstPerson()) return
+        val carry = BallisticShieldVisual.nativeDirectionalCarry(event.localPlayer)
+        if (carry == 0f) return
         val pose = event.stack
         val bone = event.bone
-        pose.pushPose()
-        // The event provides the animated bone pose before SBW applies the vanilla arm pivot.
-        val y = if (event.useOldHandRender) 2f else 9f
-        pose.translate((bone.pivotX - 1) / 16.0, (bone.pivotY + y) / 16.0, bone.pivotZ / 16.0)
-        if (!event.useOldHandRender) {
-            pose.mulPose(Axis.YP.rotationDegrees(180f))
-            pose.mulPose(Axis.ZP.rotationDegrees(180f))
+        // Match SBW's arm pivot and facing after the gun's animated hand bone.
+        val verticalOffset = if (event.useOldHandRender) 2f else 9f
+        val arm = Matrix4f(pose.last().pose())
+            .translate((bone.pivotX - 1f) / 16f, (bone.pivotY + verticalOffset) / 16f, bone.pivotZ / 16f)
+        if (!event.useOldHandRender) arm.rotateZ(Mth.PI).rotateY(Mth.PI)
+        if (event.isCancelable && DirectionalShieldArmBlend.replaceSuperbArm(event.localPlayer, arm)) {
+            event.isCanceled = true
+            return
         }
-        drawOnForearm(pose, event.currentBuffer, event.packedLightIn)
+        pose.pushPose()
+        pose.translate((bone.pivotX - 1f) / 16f, (bone.pivotY + verticalOffset) / 16f, bone.pivotZ / 16f)
+        if (!event.useOldHandRender) {
+            pose.mulPose(Axis.ZP.rotationDegrees(180f))
+            pose.mulPose(Axis.YP.rotationDegrees(180f))
+        }
+        drawOnForearm(event.localPlayer, pose, event.currentBuffer, event.packedLightIn, carried = carry)
         pose.popPose()
     }
 
     @JvmStatic
     fun gunLeftArm(player: Player, arm: ModelPart, pose: PoseStack, buffers: MultiBufferSource, light: Int) {
-        if (player.mainHandItem.item is GunItem || !wearingShieldWithGun(player)) return
-        if (player is LocalPlayer && replacesGunArm(player)) return
+        if (player !is LocalPlayer || player.mainHandItem.item is GunItem) return
+        val carry = BallisticShieldVisual.nativeDirectionalCarry(player)
+        if (carry == 0f || replacesGunArm(player) && !DirectionalShieldArmBlend.drawsNativeTaczArm(player)) return
         pose.pushPose()
         arm.translateAndRotate(pose)
-        drawOnForearm(pose, buffers, light)
+        drawOnForearm(player, pose, buffers, light, carried = carry)
         pose.popPose()
     }
 
-    private fun wearingShieldWithGun(player: Player): Boolean =
-        !player.isPassenger && DirectionalShield.equipped(player) != null && DirectionalShield.holdingGun(player)
+    internal fun replacesGunArm(player: LocalPlayer): Boolean =
+        !player.isInvisible && Minecraft.getInstance().options.cameraType.isFirstPerson &&
+            DirectionalShield.canAim(player) &&
+            (player.mainHandItem.item is GunItem || ModList.get().isLoaded("tacz"))
 
-    internal fun replacesGunArm(player: LocalPlayer): Boolean {
-        if (player.isInvisible || !Minecraft.getInstance().options.cameraType.isFirstPerson ||
-            !DirectionalShield.canAim(player)) return false
+    internal fun reloadArmPhase(player: LocalPlayer, partial: Float): DirectionalShieldArmBlend.ReloadPhase {
         val gun = player.mainHandItem
-        return if (gun.item is GunItem) !GunData.from(gun).reloading()
-        else ModList.get().isLoaded("tacz") && !TaczDirectionalShield.animatingReload(player)
+        if (gun.item is GunItem) return SuperbShieldReload.phase(gun, partial)
+        if (ModList.get().isLoaded("tacz")) return TaczDirectionalShield.reloadArmPhase(player)
+        return DirectionalShieldArmBlend.ReloadPhase.IDLE
     }
 
-    internal fun drawOnForearm(pose: PoseStack, buffers: MultiBufferSource, light: Int, firstPerson: Boolean = true) {
+    internal fun drawOnForearm(player: AbstractClientPlayer, pose: PoseStack, buffers: MultiBufferSource,
+                               light: Int,
+                               firstPerson: Boolean = true, carried: Float = 1f) {
+        if (carried < 1f) {
+            pose.translate(0f, -.30f * (1f - carried), 0f)
+            val size = (carried * 3f).coerceAtMost(1f)
+            pose.scale(size, size, size)
+        }
         pose.translate(.21875, .390625, 0.0)
-        val emitter = if (firstPerson) ShieldPoseSettings.get().directionalEmitter else null
-        emitter?.offset?.let { pose.translate(it.x, it.y, it.z) }
+        val slim = player.modelName == "slim"
+        val emitter = ShieldPoseSettings.get().directionalEmitter(slim, firstPerson)
+        pose.translate(emitter.offset.x, emitter.offset.y, emitter.offset.z)
         // The emitter faces local -Z; point it out from the left arm along +X.
         pose.mulPose(Axis.YP.rotationDegrees(-90f))
         pose.mulPose(Axis.ZP.rotationDegrees(180f))
-        emitter?.let { pose.mulPose(it.rotation) }
+        pose.mulPose(emitter.rotation)
         drawDevice(pose, buffers, light)
     }
 
@@ -202,10 +146,11 @@ object DirectionalShieldVisual {
         RenderLayer<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>>(parent) {
         override fun render(pose: PoseStack, buffers: MultiBufferSource, light: Int, player: AbstractClientPlayer,
                             swing: Float, amount: Float, partial: Float, age: Float, yaw: Float, pitch: Float) {
-            if (player.isInvisible || DirectionalShield.equipped(player) == null) return
+            val carry = ShieldCarryMotion.sample(player, partial) ?: return
+            if (!carry.held.directional || carry.carried == 0f) return
             pose.pushPose()
             parentModel.leftArm.translateAndRotate(pose)
-            drawOnForearm(pose, buffers, light, firstPerson = false)
+            drawOnForearm(player, pose, buffers, light, firstPerson = false, carried = carry.carried)
             pose.popPose()
         }
     }
@@ -215,8 +160,11 @@ object DirectionalShieldVisual {
         if (local == null || local !== player) return DirectionalShield.raised(player)
         if (DirectionalShield.usingByHand(local)) return true
         if (!DirectionalShield.canAim(local)) return false
-        return if (local.mainHandItem.item is GunItem) ClientEventHandler.zoom
-        else ModList.get().isLoaded("tacz") && TaczDirectionalShield.aiming(local)
+        if (local.mainHandItem.item is GunItem) {
+            return ClientEventHandler.zoom && !DirectionalShield.gunReloading(local)
+        }
+        return ModList.get().isLoaded("tacz") && TaczDirectionalShield.aiming(local) &&
+            TaczDirectionalShield.reloadArmPhase(local) == DirectionalShieldArmBlend.ReloadPhase.IDLE
     }
 
     fun visible(player: Player): Boolean {

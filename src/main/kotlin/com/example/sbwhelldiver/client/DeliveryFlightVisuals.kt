@@ -1,6 +1,7 @@
 package com.example.sbwhelldiver.client
 
 import com.example.sbwhelldiver.survival.MachineDeployment
+import com.example.sbwhelldiver.entity.HellbombEntity
 import net.minecraft.world.entity.Entity
 import net.minecraft.world.phys.Vec3
 import java.util.WeakHashMap
@@ -28,6 +29,10 @@ object DeliveryFlightVisuals {
         if(event.phase!=TickEvent.Phase.END)return
         val level=net.minecraft.client.Minecraft.getInstance().level?:return
         for(e in level.entitiesForRendering())when(e) {
+            is HellbombEntity -> if (e.flightArrival >= 0L) {
+                e.sampleClientFlight()
+                tick(e, !e.landed, false, e.flightArrival)
+            }
             is MachineContainerEntity->{e.sampleClientFlight();tick(e,e.phase==MachineContainerEntity.FALLING,e.braking,e.arrival,e.machine)}
             is EquipmentDeploymentBeaconEntity->{e.sampleClientFlight();tick(e,e.phase==EquipmentDeploymentBeaconEntity.PACKED,e.flightBraking,e.flightArrival)}
         }
@@ -37,10 +42,15 @@ object DeliveryFlightVisuals {
         val airborne=falling&&now<arrival
         if(airborne&&!s.entry){
             s.entry=true
-            val launch=when(entity){is EquipmentDeploymentBeaconEntity->entity.flightLaunch;is MachineContainerEntity->entity.launch;else->now}
+            val launch=when(entity){is EquipmentDeploymentBeaconEntity->entity.flightLaunch;is HellbombEntity->entity.flightLaunch;is MachineContainerEntity->entity.launch;else->now}
             HellpodArrivalAudio.incoming(entity,(now-launch).coerceIn(0,Int.MAX_VALUE.toLong()).toInt())
         }
-        if(!airborne&&!s.landed&&(s.entry||entity is EquipmentDeploymentBeaconEntity&&entity.phase==EquipmentDeploymentBeaconEntity.IMPACT&&now-arrival<=2)){
+        val impact = when (entity) {
+            is HellbombEntity -> entity.landed && (s.entry || entity.landedAt >= 0 && now - entity.landedAt <= 2)
+            is EquipmentDeploymentBeaconEntity -> !airborne && (s.entry || entity.phase == EquipmentDeploymentBeaconEntity.IMPACT && now - arrival <= 2)
+            else -> !airborne && s.entry
+        }
+        if (impact && !s.landed) {
             s.landed=true
             HellpodArrivalAudio.impact(entity)
             HellpodLandingShake.impact(entity)

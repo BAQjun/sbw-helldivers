@@ -171,13 +171,13 @@ class EquipmentDeploymentBeaconEntity(type:EntityType<out EquipmentDeploymentBea
         if(direction !in 0..3 || lastInput==level().gameTime)return false
         lastInput=level().gameTime;sessionUntil=lastInput+600;entityData.set(ERROR,0)
         if(selectedMachine!=null && direction==Stratagems.LEFT) {
-            entityData.set(MACHINE,-1);entityData.set(PREFIX,"");sound(player,"terminal_input");sendState(player,true);return true
+            entityData.set(MACHINE,-1);entityData.set(PREFIX,"");EquipmentTerminalAudio.input(player);sendState(player,true);return true
         }
         val input=prefix+direction
         val machine=selectedMachine
         if(machine==null) {
             if(input.all{it==Stratagems.LEFT}) {
-                entityData.set(PREFIX,input.joinToString(""));sound(player,"terminal_input")
+                entityData.set(PREFIX,input.joinToString(""));EquipmentTerminalAudio.input(player)
                 if(input.size==6) {
                     entityData.set(PREFIX,"");containerSent=true
                     val now=level().gameTime;entityData.set(DEPLOYMENT_END,now+60)
@@ -187,7 +187,7 @@ class EquipmentDeploymentBeaconEntity(type:EntityType<out EquipmentDeploymentBea
             }
             val candidates=MachineDeployment.entries.filter{it.code.take(input.size)==input}
             if(candidates.isEmpty())return rejectInput(player)
-            entityData.set(PREFIX,input.joinToString(""));sound(player,"terminal_input")
+            entityData.set(PREFIX,input.joinToString(""));EquipmentTerminalAudio.input(player)
             candidates.firstOrNull{it.code.size==input.size}?.let{
                 entityData.set(PREFIX,"")
                 if(chooseFacing(it)==null)entityData.set(ERROR,1)
@@ -195,7 +195,7 @@ class EquipmentDeploymentBeaconEntity(type:EntityType<out EquipmentDeploymentBea
             }
         }else {
             if(direction!=Stratagems.RIGHT)return rejectInput(player)
-            entityData.set(PREFIX,input.joinToString(""));sound(player,"terminal_input")
+            entityData.set(PREFIX,input.joinToString(""));EquipmentTerminalAudio.input(player)
             if(input.size==6) {
                 entityData.set(PREFIX,"")
                 val facing=chooseFacing(machine)
@@ -216,13 +216,13 @@ class EquipmentDeploymentBeaconEntity(type:EntityType<out EquipmentDeploymentBea
                 }
             }
         }
-        if(error>0)sound(player,"terminal_error")
+        if(error>0)EquipmentTerminalAudio.error(player)
         sendState(player,true);return true
     }
     private fun rejectInput(player:ServerPlayer):Boolean {
         entityData.set(PREFIX,"")
         entityData.set(INPUT_ERROR_AT,level().gameTime)
-        sound(player,"terminal_error");sendState(player,true)
+        EquipmentTerminalAudio.error(player);sendState(player,true)
         return false
     }
     private fun deploymentPoint()=Vec3(x,groundY,z)
@@ -239,7 +239,6 @@ class EquipmentDeploymentBeaconEntity(type:EntityType<out EquipmentDeploymentBea
         if(p is net.minecraftforge.common.util.FakePlayer)return
         BeaconNetwork.CHANNEL.send(net.minecraftforge.network.PacketDistributor.PLAYER.with{p},EquipmentTerminalStatePacket(id,uuid,nonce?:UUID(0,0),open,entityData.get(MACHINE),entityData.get(PREFIX),error))
     }
-    private fun sound(p:ServerPlayer,id:String) { ModSounds.EVENTS[id]?.get()?.let{p.playNotifySound(it,SoundSource.PLAYERS,1f,1f)} }
     private fun closeTerminal() {
         operator?.let{(level() as? ServerLevel)?.server?.playerList?.getPlayer(it)}?.let{sendState(it,false)}
         operator=null;nonce=null

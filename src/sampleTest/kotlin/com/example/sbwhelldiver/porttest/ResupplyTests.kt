@@ -3,6 +3,7 @@ import com.atsuishio.superbwarfare.data.gun.*
 import com.example.sbwhelldiver.entity.*
 import com.example.sbwhelldiver.init.*
 import com.example.sbwhelldiver.item.BeaconItem
+import com.example.sbwhelldiver.item.C4Backpack
 import com.example.sbwhelldiver.item.GuardDogBackpack
 import com.example.sbwhelldiver.item.StratagemBackpacks
 import com.example.sbwhelldiver.item.SupplyBackpack
@@ -35,10 +36,27 @@ object ResupplyTests {
   h.assertTrue(expected.size<guns.size,"Fixture guns do not share ammunition")
   for(a in expected.keys){val missing=a.limit-a.get(p);if(missing>0)check(a.add(p,missing))}
   val packs=listOf(ModItems.GUARD_DOG_BACKPACK.get(),ModItems.FLAME_GUARD_DOG_BACKPACK.get(),ModItems.GAS_GUARD_DOG_BACKPACK.get())
-  packs.forEachIndexed{i,item->val s=ItemStack(item);GuardDogBackpack.updateAmmo(s,0);repeat(GuardDogBackpack.reserveCapacity(s)){GuardDogBackpack.loadSpare(s)};p.inventory.setItem(6+i,s)}
-  ResupplyAmmo.refill(p)
+  val dogs = packs.map(::ItemStack)
+  dogs.forEachIndexed { i, stack ->
+   GuardDogBackpack.updateAmmo(stack, 0)
+   repeat(GuardDogBackpack.reserveCapacity(stack)) { GuardDogBackpack.loadSpare(stack) }
+   if (i == 0) p.setItemSlot(EquipmentSlot.CHEST, stack) else p.inventory.setItem(6 + i, stack)
+  }
+  val c4 = ItemStack(ModItems.C4_BACKPACK.get())
+  c4.orCreateTag.putInt("C4Charges", 1)
+  p.inventory.setItem(6, c4)
+  ResupplyAmmo.collectCase(p)
   for((a,amount) in expected){val actual=p.inventory.items.filter{it.`is`(a.getItemStack().item)}.sumOf{it.count};h.assertTrue(actual==amount,"Ammo overflow duplicated or lost: $a $actual/$amount")}
-  for(i in 6..8){val s=p.inventory.getItem(i);h.assertTrue(GuardDogBackpack.ammo(s)==GuardDogBackpack.capacity(s)&&GuardDogBackpack.spareMags(s)==GuardDogBackpack.reserveCapacity(s),"Dog not fully refilled")};h.succeed()
+  val equipped = dogs.first()
+  h.assertTrue(GuardDogBackpack.ammo(equipped) == GuardDogBackpack.capacity(equipped) &&
+      GuardDogBackpack.spareMags(equipped) == GuardDogBackpack.reserveCapacity(equipped), "Equipped Guard Dog was not refilled")
+  h.assertTrue(dogs.drop(1).all { GuardDogBackpack.spareMags(it) == 0 }, "An unequipped Guard Dog was refilled")
+  h.assertTrue(C4Backpack.charges(c4) == 1, "Unequipped C4 pack was refilled")
+  p.inventory.setItem(6, ItemStack.EMPTY)
+  p.setItemSlot(EquipmentSlot.CHEST, c4)
+  ResupplyAmmo.collectCase(p)
+  h.assertTrue(C4Backpack.charges(c4) == C4Backpack.CAPACITY, "Equipped C4 pack was not refilled")
+  h.succeed()
  }
  @JvmStatic @GameTest(template="port_test",timeoutTicks=30)
  fun supplyBackpackUsesExactlyOneCasePerPress(h: GameTestHelper) {

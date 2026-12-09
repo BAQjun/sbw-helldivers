@@ -4,6 +4,7 @@
   "package": "com.example.sbwhelldiver.mixin",
   "compatibilityLevel": "JAVA_17",
   "mixins": [
+    "ArmedHellbombSlotMixin",
     "tacz.TaczEntityUtilMixin",
     "tacz.TaczBulletMixin",
     "tacz.TaczExplosionMixin",
@@ -15,6 +16,9 @@
     "HoverPackFloatingMixin",
     "BeaconInventoryMixin",
     "BeaconPlayerMixin",
+    "C4GunDataMixin",
+    "VehicleResetRecipeMixin",
+    "C4ExplosionFeedbackMixin",
     "CreativeHostilityPlayerMixin",
     "CreativeHostilityServerPlayerMixin",
     "MobTargetSelectorAccess",
@@ -25,14 +29,24 @@
     "SmokeTargetConditionsMixin",
     "ExplosionShakeMixin",
     "StratagemBlockDamageMixin",
-    "StratagemExplosionBuilderMixin"
+    "HellbombExplosionAudioMixin",
+    "StratagemExplosionBuilderMixin",
+    "FrvBlockCollisionMixin",
+    "FrvReloadMessageMixin",
+    "FrvDriverGunPacketMixin",
+    "FrvLoginSeatMixin"
   ],
   "client": [
     "BeaconHotbarMixin",
+    "MountedVehicleDepthStateMixin",
     "DirectionalShieldPlayerArmMixin",
     "BallisticShieldHandsMixin",
     "BallisticShieldArmPoseMixin",
     "tacz.TaczBallisticShieldMixin",
+    "tacz.TaczShieldAimMixin",
+    "tacz.TaczShieldAimContextMixin",
+    "tacz.TaczShieldInspectMixin",
+    "tacz.TaczShieldBashMixin",
     "tacz.TaczReloadAnimationMixin",
     "DirectionalShieldBlockPoseMixin",
     "DirectionalShieldItemLayerMixin",
@@ -43,7 +57,11 @@
     "tacz.TaczShieldOpticMixin",
     "tacz.TaczCrosshairMixin",
     "ModListSearchMixin",
-    "GuardDogTrackingMixin"
+    "GuardDogTrackingMixin",
+    "FrvRiderPoseMixin",
+    "FrvDriverGunInputMixin",
+    "FrvRiderRendererMixin",
+    "FrvPassengerVisibilityMixin"
   ],
   "injectors": {
     "defaultRequire": 1

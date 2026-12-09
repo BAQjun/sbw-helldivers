@@ -19,11 +19,10 @@ object EquipmentBeaconGeometry {
         fun v(key:String)=n.getAsJsonArray(key).let{Vec3(it[0].asDouble,it[1].asDouble,it[2].asDouble)}
         v("position") to v("direction")
     }
-    fun deploymentYaw(throwPoint:Vec3,landing:Vec3,fallbackYaw:Float):Float {
+    fun deploymentYaw(throwPoint:Vec3,landing:Vec3,fallbackYaw:Float,authoredScreenYaw:Float=screenYaw):Float {
         val toPlayer=throwPoint.subtract(landing)
         val wanted=if(toPlayer.horizontalDistanceSqr()<1e-10)fallbackYaw+180f else Math.toDegrees(kotlin.math.atan2(-toPlayer.x,toPlayer.z)).toFloat()
         val cardinal=kotlin.math.floor((wanted+45f)/90f)*90f
-        // The authored screen faces diagonally in model space; compensate before snapping.
-        return net.minecraft.util.Mth.wrapDegrees(cardinal-screenYaw)
+        return net.minecraft.util.Mth.wrapDegrees(cardinal-authoredScreenYaw)
     }
 }

@@ -1,6 +1,7 @@
 package com.example.sbwhelldiver.mixin;
 
 import com.example.sbwhelldiver.item.BeaconQuickSlot;
+import com.example.sbwhelldiver.item.C4Loadout;
 import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Gui;
@@ -17,6 +18,7 @@ abstract class BeaconHotbarMixin {
             ordinal = 1))
     private boolean sbwHelldiver$showNormalSelection(GuiGraphics gui, ResourceLocation sprite, int x, int y, int u, int v, int w, int h) {
         Player player = Minecraft.getInstance().player;
-        return player == null || BeaconQuickSlot.INSTANCE.selected(player) == null;
+        return player == null || (BeaconQuickSlot.INSTANCE.selected(player) == null
+            && C4Loadout.INSTANCE.selected(player) == null);
     }
 }

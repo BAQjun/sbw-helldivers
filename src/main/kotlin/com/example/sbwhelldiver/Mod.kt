@@ -70,6 +70,7 @@ class Mod {
                 .filter { it.key.path == "supply_hellpod_stratagem" }.forEach { it.ignore() }
         }
 
+        com.example.sbwhelldiver.item.C4Loadout.register()
         com.example.sbwhelldiver.item.BeaconQuickSlot.register()
         if (com.example.sbwhelldiver.item.StratagemBackpacks.usesCurios) {
             com.example.sbwhelldiver.item.BackpackCurios.register()

@@ -83,6 +83,7 @@ class Eagle110mmRocketEntity(type:EntityType<out SmallCannonShellEntity>,level:L
 /** Direct impact settles immediately; the embedded bomb detonates once after its saved fuse. */
 class Eagle500kgBombEntity(type:EntityType<out SmallCannonShellEntity>,level:Level):SentryCannonShellEntity(type,level){
  override val innerBlastRadius get()=10.0
+ override val blastClass get()=SentryExplosion.BlastClass.GIANT_INNER
  override val explosionParticleType get()=ParticleTool.ParticleType.HUGE
  private var detonateAt=-1L
  private var fuseTicks=EagleConfig.heavyBombFuseTicks()

@@ -163,7 +163,13 @@ object DirectionalShield {
 
     private fun aiming(player: Player): Boolean {
         if (!canAim(player)) return false
-        return gunAiming(player)
+        return !gunReloading(player) && gunAiming(player)
+    }
+
+    internal fun gunReloading(player: Player): Boolean {
+        val stack = player.mainHandItem
+        return if (stack.item is GunItem) GunData.from(stack).reloading()
+        else ModList.get().isLoaded("tacz") && TaczShieldAim.reloading(player)
     }
 
     internal fun gunAiming(player: Player): Boolean {

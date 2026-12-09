@@ -145,8 +145,9 @@ class StratagemBeacon(type: EntityType<StratagemBeacon>, level: Level) :
         if (!level().isClientSide && !com.example.sbwhelldiver.stratagem.Stratagems.dimensionAllowed(level().dimension().location().toString())) {
             failDeployment(); return
         }
-        if (!level().isClientSide && flatTop && (BeaconData.selected(item)?.category == com.example.sbwhelldiver.stratagem.StratagemCategory.RED || hasOpenDeploymentColumns(result))) {
-            val selected = BeaconData.selected(item)
+        val selected = BeaconData.selected(item)
+        if (!level().isClientSide && flatTop && (selected?.category == com.example.sbwhelldiver.stratagem.StratagemCategory.RED ||
+                selected?.id == PelicanDeliveryEntity.STRATAGEM_ID || hasOpenDeploymentColumns(result))) {
             if (selected != null) {
                 if(com.example.sbwhelldiver.stratagem.Stratagems.isOrbital(selected.id)){
                     val s=level().server
@@ -155,7 +156,11 @@ class StratagemBeacon(type: EntityType<StratagemBeacon>, level: Level) :
                 }
                 val marker = StratagemMarker(ModEntities.STRATAGEM_MARKER.get(), level())
                 val deployYaw=when {
-                    selected==com.example.sbwhelldiver.stratagem.Stratagems.equipmentDeployment->com.example.sbwhelldiver.survival.EquipmentBeaconGeometry.deploymentYaw(launchOrigin?:position(),result.location,launchYaw)
+                    selected.dropId.path == "hellbomb" -> com.example.sbwhelldiver.survival.EquipmentBeaconGeometry.deploymentYaw(
+                        launchOrigin ?: position(), result.location, launchYaw, authoredScreenYaw = 180f)
+                    selected == com.example.sbwhelldiver.stratagem.Stratagems.equipmentDeployment ->
+                        com.example.sbwhelldiver.survival.EquipmentBeaconGeometry.deploymentYaw(launchOrigin ?: position(), result.location, launchYaw)
+                    selected.id == PelicanDeliveryEntity.STRATAGEM_ID -> launchYaw
                     selected.dropId.path=="grenadier_battlement" || selected.category==com.example.sbwhelldiver.stratagem.StratagemCategory.RED->wallDeploymentYaw(result.location)
                     else->yRot
                 }

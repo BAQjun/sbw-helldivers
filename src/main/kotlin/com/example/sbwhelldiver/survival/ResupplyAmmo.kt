@@ -4,7 +4,10 @@ import com.atsuishio.superbwarfare.data.gun.Ammo
 import com.atsuishio.superbwarfare.data.gun.AmmoConsumer
 import com.atsuishio.superbwarfare.data.gun.GunProp
 import com.atsuishio.superbwarfare.data.gun.toGunData
+import com.example.sbwhelldiver.item.C4Backpack
+import com.example.sbwhelldiver.item.C4Loadout
 import com.example.sbwhelldiver.item.GuardDogBackpack
+import com.example.sbwhelldiver.item.StratagemBackpacks
 import com.example.sbwhelldiver.item.SupplyBackpack
 import net.minecraft.server.level.ServerPlayer
 import net.minecraft.world.item.ItemStack
@@ -20,11 +23,18 @@ object ResupplyAmmo {
     }
 
     fun collectCase(player: ServerPlayer) {
-        SupplyBackpack.restockEquipped(player)
+        val backpack = StratagemBackpacks.equipped(player)
+        if (backpack != null) {
+            when (backpack.item) {
+                is SupplyBackpack -> SupplyBackpack.restock(backpack)
+                is GuardDogBackpack -> GuardDogBackpack.refill(backpack)
+                is C4Backpack -> C4Loadout.restock(player, backpack)
+            }
+        }
         refill(player)
     }
 
-    fun refill(player: ServerPlayer, refillGuardDogs: Boolean = true) {
+    fun refill(player: ServerPlayer) {
         val stacks = (0 until player.inventory.containerSize).map { player.inventory.getItem(it) }
         val reserves = linkedMapOf<Ammo, Int>()
         val items = mutableListOf<Pair<ItemStack, Int>>()
@@ -57,10 +67,6 @@ object ResupplyAmmo {
         }
         for ((ammo, amount) in items) give(player, ammo, amount)
         if (net.minecraftforge.fml.ModList.get().isLoaded("tacz")) com.example.sbwhelldiver.compat.TaczResupply.refill(player, stacks)
-        if (refillGuardDogs) {
-            for (stack in stacks) if (stack.item is GuardDogBackpack) GuardDogBackpack.refill(stack)
-            GuardDogBackpack.equipped(player)?.let(GuardDogBackpack::refill)
-        }
         player.inventory.setChanged()
         player.containerMenu.broadcastChanges()
     }

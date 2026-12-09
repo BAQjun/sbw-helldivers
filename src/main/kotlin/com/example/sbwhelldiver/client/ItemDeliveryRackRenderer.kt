@@ -9,6 +9,8 @@ import com.example.sbwhelldiver.entity.ItemDeliveryHellpodEntity
 import com.example.sbwhelldiver.item.GuardDogBackpack
 import com.example.sbwhelldiver.item.HoverPack
 import com.example.sbwhelldiver.item.WarpPack
+import com.example.sbwhelldiver.item.BallisticShieldItem
+import com.example.sbwhelldiver.item.C4Backpack
 import com.example.sbwhelldiver.item.DirectionalShieldItem
 import com.example.sbwhelldiver.item.ShieldPack
 import com.example.sbwhelldiver.item.JumpPack
@@ -130,6 +132,13 @@ object ItemDeliveryRackRenderer {
 
 
 
+    fun renderHellbomb(yaw: Float, liftY: Float, pose: PoseStack, buffers: MultiBufferSource, light: Int) {
+        pose.translate(0.0, ItemDeliveryHellpodEntity.HELLBOMB_MOUNT_Y + liftY, 0.0)
+        pose.mulPose(Axis.YP.rotationDegrees(-yaw))
+        HellbombRenderer.scaleModel(pose)
+        HellbombRenderer.drawModel("", 0f, pose, buffers, light)
+    }
+
     fun render(pod: ItemDeliveryHellpodEntity, partial: Float, pose: PoseStack, buffers: MultiBufferSource, light: Int) {
 
         val rack = sample(pod, partial) ?: return
@@ -172,6 +181,10 @@ object ItemDeliveryRackRenderer {
 
             if (side == Side.REAR) pose.mulPose(Axis.YP.rotationDegrees(180f))
 
+            if (stack.item is BallisticShieldItem) {
+                BallisticShieldVisual.drawRackItem(pose, buffers, light)
+                return
+            }
             if (stack.item is DirectionalShieldItem) {
                 pose.scale(.85f, .85f, .85f)
                 DirectionalShieldVisual.drawDevice(pose, buffers, light)
@@ -195,6 +208,16 @@ object ItemDeliveryRackRenderer {
             if (stack.item is JumpPack) {
                 pose.scale(.85f, .85f, .85f)
                 JumpPackVisual.draw(pose, buffers, light)
+                return
+            }
+            if (stack.item is com.example.sbwhelldiver.item.HellbombBackpack) {
+                pose.scale(.85f, .85f, .85f)
+                HellbombBackpackVisual.draw(pose, buffers, light)
+                return
+            }
+            if (stack.item is C4Backpack) {
+                pose.scale(.85f, .85f, .85f)
+                C4Visual.drawPack(stack, pose, buffers, light)
                 return
             }
             if (stack.item is SupplyBackpack) {

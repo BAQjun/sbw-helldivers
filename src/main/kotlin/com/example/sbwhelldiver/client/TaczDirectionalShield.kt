@@ -18,14 +18,19 @@ internal object TaczDirectionalShield {
     fun reloading(player: LocalPlayer): Boolean =
         IGunOperator.fromLivingEntity(player).synReloadState.stateType.isReloading
 
-    fun animatingReload(player: LocalPlayer): Boolean {
-        if (reloading(player)) return true
-        // Use TaCZ's own pending reload lock while waiting for the synced state.
+    fun reloadArmPhase(player: LocalPlayer): DirectionalShieldArmBlend.ReloadPhase {
+        val state = IGunOperator.fromLivingEntity(player).synReloadState.stateType
         val data = IClientPlayerGunOperator.fromLocalPlayer(player).dataHolder
-        val pendingReload = pendingReloads[data] ?: return false
-        if (data.lockedCondition === pendingReload) return true
+        if (state.isReloading) {
+            pendingReloads.remove(data)
+            return if (state.isReloadFinishing) DirectionalShieldArmBlend.ReloadPhase.RETURN
+            else DirectionalShieldArmBlend.ReloadPhase.HANDLING
+        }
+        // Use TaCZ's pending reload lock while waiting for the first synced phase.
+        val pending = pendingReloads[data]
+        if (pending != null && data.lockedCondition === pending) return DirectionalShieldArmBlend.ReloadPhase.HANDLING
         pendingReloads.remove(data)
-        return false
+        return DirectionalShieldArmBlend.ReloadPhase.IDLE
     }
 
     fun aiming(player: LocalPlayer): Boolean = IClientPlayerGunOperator.fromLocalPlayer(player).isAim()

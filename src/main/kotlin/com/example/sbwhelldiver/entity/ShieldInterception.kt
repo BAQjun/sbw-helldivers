@@ -173,6 +173,13 @@ object ShieldInterception {
     fun blast(event: ExplosionEvent.Detonate) {
         val level = event.level as? ServerLevel ?: return
         val explosion = event.explosion
+        if (explosion is CustomExplosion && explosion.directSourceEntity is C4ChargeEntity && explosion.damage == 0f) {
+            // SentryExplosion already resolved the C4 blast, including shield interception.
+            event.affectedEntities.clear()
+            return
+        }
+        if (explosion is CustomExplosion && (explosion.directSourceEntity is HellbombEntity ||
+                explosion.directSourceEntity is ArmedHellbombBackpackEntity)) return
         val origin = explosion.position
         val diameter = (explosion as ExplosionRadiusAccess).getHelldiversBlastRadius() * 2.0
         if (diameter <= 0.0) return

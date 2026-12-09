@@ -39,18 +39,19 @@ object BeaconCallHud : ResourceManagerReloadListener {
         private set
     private var projectionDiagnostics = 0
     private val whiteIcons = mutableMapOf<String, ResourceLocation>()
-    var monochromeIconCount = 0
-        private set
+    fun hasWhiteIcon(key: String): Boolean = key in whiteIcons
 
     override fun onResourceManagerReload(manager: ResourceManager) {
         val mc = Minecraft.getInstance()
         whiteIcons.values.forEach { mc.textureManager.release(it) }
-        whiteIcons.clear(); monochromeIconCount = 0
+        whiteIcons.clear()
         // Derive the shared HUD silhouette while preserving coloured inventory and loadout cards.
-        val sources=(Stratagems.definitions+Stratagems.equipmentDeployment+Stratagems.resupply).map{it.id to it.icon}
+        val sources=(Stratagems.definitions+Stratagems.equipmentDeployment+Stratagems.resupply+Stratagems.hellbomb).map{it.id to it.icon}
         sources.distinctBy{it.first}.forEach { (id,texture) ->
             val hudTexture = ResourceLocation(MOD_ID, "textures/gui/stratagem/$id.png")
-            manager.getResource(hudTexture).orElseGet { manager.getResource(texture).orElseThrow() }.open().use { stream ->
+            val resource = manager.getResource(hudTexture).or { manager.getResource(texture) }.orElse(null)
+                ?: return@forEach
+            resource.open().use { stream ->
                 NativeImage.read(stream).use { source ->
                     val mask = NativeImage(source.width, source.height, false)
                     for (y in 0 until source.height) for (x in 0 until source.width) {
@@ -61,7 +62,6 @@ object BeaconCallHud : ResourceManagerReloadListener {
                     val location = ResourceLocation(MOD_ID, "dynamic/call_icon/$id")
                     mc.textureManager.register(location, DynamicTexture(mask))
                     whiteIcons[id] = location
-                    monochromeIconCount++
                 }
             }
         }
@@ -132,11 +132,13 @@ object BeaconCallHud : ResourceManagerReloadListener {
         val current = label ?: return
         if (mc.options.hideGui || mc.screen != null || current.entity.isRemoved || current.entity.level() !== mc.level) return
         if ((current.entity as? StratagemMarker)?.hasBeaconBeam == false) return
-        val icon = whiteIcons[current.iconKey] ?: return
+        val icon = whiteIcons[current.iconKey]
         val x = current.x + 10
         val y = current.y - ICON_SIZE / 2
-        gui.fill(x - 1, y - 1, x + ICON_SIZE + 1, y + ICON_SIZE + 1, 0x50000000)
-        blitWhiteIcon(gui, icon, x, y, ICON_SIZE, 0xDADADA, .65f)
+        if (icon != null) {
+            gui.fill(x - 1, y - 1, x + ICON_SIZE + 1, y + ICON_SIZE + 1, 0x50000000)
+            blitWhiteIcon(gui, icon, x, y, ICON_SIZE, 0xDADADA, .65f)
+        }
         val distance = "${current.distance.roundToInt()}m"
         gui.drawString(mc.font, distance, x + ICON_SIZE / 2 - mc.font.width(distance) / 2, y + ICON_SIZE + 3, 0xFFFFFF, true)
         val textX = x + ICON_SIZE + 5

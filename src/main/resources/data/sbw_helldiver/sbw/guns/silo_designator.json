@@ -1,0 +1,16 @@
+{
+  "GunType": "Special",
+  "Magazine": 1,
+  "Damage": 0,
+  "AmmoType": "empty",
+  "Icon": "sbw_helldiver:textures/gun_icon/silo_designator_icon.png",
+  "AutoReload": false,
+  "DefaultZoom": 2.0,
+  "DefaultFireMode": "Semi",
+  "AvailableFireModes": [
+    "Semi"
+  ],
+  "RecoilX": 0,
+  "RecoilY": 0,
+  "AvailablePerks": []
+}
