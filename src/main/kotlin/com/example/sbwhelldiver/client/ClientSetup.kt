@@ -86,6 +86,7 @@ object ClientSetup {
         event.registerSpriteSet(ModParticles.HELLPOD_JET.get()) { HellpodJetParticle.Provider(it) }
         event.registerSpriteSet(ModParticles.GAS_CLOUD.get()) { FieldMistParticle.Provider(it,false) }
         event.registerSpriteSet(ModParticles.EMS_CLOUD.get()) { FieldMistParticle.Provider(it,true) }
+        event.registerSpriteSet(ModParticles.BLAST.get(), BlastParticle::Provider)
         event.registerSpriteSet(ModParticles.FLAME_STREAM.get()) { FlameStreamParticle.Provider(it,false) }
         event.registerSpriteSet(ModParticles.IGNITION_SMOKE.get()) { FlameStreamParticle.Provider(it,true) }
         event.registerSpriteSet(ModParticles.FLAME_SOOT.get()) { FlameStreamParticle.Provider(it,true,true) }
@@ -94,6 +95,7 @@ object ClientSetup {
     @SubscribeEvent
     fun guardDogKeys(event: net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent) {
         event.register(GuardDogVisual.key)
+        event.register(HmgClient.frvFireRateKey)
     }
 
     @SubscribeEvent
@@ -113,6 +115,12 @@ object ClientSetup {
         event.registerBlockEntityRenderer(com.example.sbwhelldiver.survival.MachineRegistry.TACTICAL_TERMINAL.get(),::TacticalTerminalRenderer)
         event.registerEntityRenderer(ModEntities.MACHINE_CONTAINER.get(),::MachineContainerRenderer)
         event.registerEntityRenderer(ModEntities.EQUIPMENT_BEACON.get(),::EquipmentBeaconRenderer)
+        event.registerEntityRenderer(ModEntities.FRV.get(), ::FrvRenderer)
+        event.registerEntityRenderer(ModEntities.PELICAN_DELIVERY.get(), ::PelicanDeliveryRenderer)
+        event.registerEntityRenderer(ModEntities.SILO_MISSILE.get(), ::SiloMissileRenderer)
+        event.registerEntityRenderer(ModEntities.HELLBOMB.get(), ::HellbombRenderer)
+        event.registerEntityRenderer(ModEntities.C4_CHARGE.get(), ::C4ChargeRenderer)
+        event.registerEntityRenderer(ModEntities.ARMED_HELLBOMB_BACKPACK.get(), ::ArmedHellbombBackpackRenderer)
         event.registerEntityRenderer<AutoAimableEntity>(ModEntities.PLAYER_HELLPOD.get(),::HellpodRenderer)
         event.registerEntityRenderer(ModEntities.EAGLE.get(),::EagleRenderer)
         event.registerEntityRenderer(ModEntities.ORBITAL_FIELD_SHELL.get(),{net.minecraft.client.renderer.entity.NoopRenderer(it)})
@@ -133,6 +141,7 @@ object ClientSetup {
         event.registerEntityRenderer(ModEntities.EAGLE_500KG_BOMB.get()){EagleBombRenderer<com.example.sbwhelldiver.entity.Eagle500kgBombEntity>(it,.55,2.4)}
         // Use the same native shell renderer as SBW's A-10A GAU-8/A.
         event.registerEntityRenderer<com.atsuishio.superbwarfare.entity.projectile.SmallCannonShellEntity>(ModEntities.EAGLE_CANNON_ROUND.get(),::SmallCannonShellEntityRenderer)
+        event.registerEntityRenderer<com.atsuishio.superbwarfare.entity.projectile.SmallCannonShellEntity>(ModEntities.PELICAN_CANNON_ROUND.get(), ::SmallCannonShellEntityRenderer)
         event.registerEntityRenderer<AutoAimableEntity>(ModEntities.SHIELD_GENERATOR.get(),::HellpodRenderer)
         event.registerEntityRenderer<AutoAimableEntity>(ModEntities.GRENADIER_BATTLEMENT.get(),::HellpodRenderer)
         event.registerEntityRenderer<com.atsuishio.superbwarfare.entity.projectile.SmallCannonShellEntity>(ModEntities.GRENADIER_GRENADE.get(),::GrenadierGrenadeRenderer)
@@ -184,7 +193,7 @@ object ClientSetup {
         event.registerEntityRenderer<AutoAimableEntity>(ModEntities.GAS_MINEFIELD.get(),::HellpodRenderer)
         event.registerEntityRenderer(ModEntities.HELLPOD_CAP.get(), ::HellpodCapRenderer)
         event.registerEntityRenderer(ModEntities.SENTRY_BULLET.get(), ::SentryBulletRenderer)
-        event.registerEntityRenderer(ModEntities.SENTRY_ROCKET.get(), ::SentryRocketRenderer)
+        event.registerEntityRenderer(ModEntities.SENTRY_ROCKET.get(), SuperbWarfareRenderApi::sentryRocketRenderer)
         event.registerEntityRenderer<com.atsuishio.superbwarfare.entity.projectile.SmallCannonShellEntity>(
             ModEntities.SENTRY_CANNON_SHELL.get(), ::SentryCannonShellRenderer)
 

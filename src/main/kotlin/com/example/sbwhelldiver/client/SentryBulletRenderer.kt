@@ -15,6 +15,7 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider
 import net.minecraft.client.renderer.texture.OverlayTexture
 import net.minecraft.resources.ResourceLocation
 import org.joml.Vector3f
+import com.example.sbwhelldiver.entity.FrvEntity
 import com.example.sbwhelldiver.entity.GuardDogEntity
 import com.example.sbwhelldiver.entity.SentryBulletEntity
 import net.minecraft.world.phys.Vec3
@@ -29,10 +30,27 @@ class SentryBulletRenderer(context: EntityRendererProvider.Context) : EntityRend
         val velocity = entity.deltaMovement
         if (velocity.lengthSqr() < 1e-8) return
         val bullet = entity as? SentryBulletEntity
-        val emitter = bullet?.let { entity.level().getEntity(it.emitterId) } as? GuardDogEntity
-        if (bullet != null && emitter != null) {
-            drawDroneTracer(bullet, emitter, partial, pose, buffers, light)
-            return
+        if (bullet != null) {
+            when (val emitter = entity.level().getEntity(bullet.emitterId)) {
+                is FrvEntity -> {
+                    // Use the same interpolation samples as the entity render origin.
+                    val previous = Vec3(bullet.xOld, bullet.yOld, bullet.zOld)
+                    val position = previous.lerp(bullet.position(), partial.toDouble())
+                    val step = bullet.position().subtract(previous)
+                    val direction = (if (step.lengthSqr() > 1e-8) step else velocity).normalize()
+                    val travelled = position.subtract(bullet.launchPosition).dot(direction)
+                    val length = minOf(.175 * velocity.length(), travelled)
+                    if (length > 1e-6) {
+                        val start = position.subtract(direction.scale(length))
+                        drawTracer(bullet, position, start, position, pose, buffers, light)
+                    }
+                    return
+                }
+                is GuardDogEntity -> {
+                    drawDroneTracer(bullet, emitter, partial, pose, buffers, light)
+                    return
+                }
+            }
         }
         val origin = pose.last().pose().transformPosition(Vector3f())
         val direction = pose.last().pose().transformDirection(Vector3f(velocity.normalize().toVector3f()))
@@ -81,6 +99,12 @@ class SentryBulletRenderer(context: EntityRendererProvider.Context) : EntityRend
         val end = position.add(offset).add(direction.scale((length - travelled).coerceAtLeast(0.0)))
         val start = end.subtract(direction.scale(length))
         droneTracerObserver?.invoke(bullet, start, end)
+        drawTracer(bullet, position, start, end, pose, buffers, light)
+    }
+
+    private fun drawTracer(bullet: SentryBulletEntity, position: Vec3, start: Vec3, end: Vec3,
+        pose: PoseStack, buffers: MultiBufferSource, light: Int) {
+        val direction = end.subtract(start).normalize()
         val side = direction.cross(if (kotlin.math.abs(direction.y) > .99) Vec3(1.0, 0.0, 0.0) else Vec3(0.0, 1.0, 0.0)).normalize()
         val up = side.cross(direction).normalize()
         val consumer = buffers.getBuffer(RenderType.energySwirl(TEXTURE, 15f, 15f))

@@ -39,13 +39,13 @@ class OrbitalAirburstShellEntity(t:EntityType<out SmallCannonShellEntity>,l:Leve
  }
  override fun projectileMove(level:Level){
   super.projectileMove(level)
-  if(!level.isClientSide&&!split&&!isRemoved&&y<=burstY+1e-6){causeExplode(position());discard()}
+  if(!level.isClientSide&&!split&&!isRemoved&&y<=burstY+1e-6){explodeStratagem(position());discard()}
  }
- override fun causeExplode(at:Vec3){
+ override fun explodeStratagem(at:Vec3){
   val server=level() as? ServerLevel?:return
   if(split)return
   split=true
-  super.causeExplode(at)
+  super.explodeStratagem(at)
   val directions=OrbitalAirburstPattern.directions(axis,settings,uuid.mostSignificantBits xor uuid.leastSignificantBits)
   while(emitted<settings.children){
    val child=ModEntities.ORBITAL_AIRBURST_BOMBLET.get().create(server)?:break
@@ -56,8 +56,8 @@ class OrbitalAirburstShellEntity(t:EntityType<out SmallCannonShellEntity>,l:Leve
    emitted++
   }
  }
- override fun afterHitEntity(r:EntityHitResult){causeExplode(r.location);discard()}
- override fun afterHitBlock(r:BlockHitResult){causeExplode(r.location);discard()}
+ override fun afterHitEntity(r:EntityHitResult){explodeStratagem(r.location);discard()}
+ override fun afterHitBlock(r:BlockHitResult){explodeStratagem(r.location);discard()}
  override fun addAdditionalSaveData(t:CompoundTag){super.addAdditionalSaveData(t);t.put("AirburstSettings",settings.save());markerId?.let{t.putUUID("AirburstMarker",it)};t.putDouble("BurstY",burstY);t.putBoolean("Split",split);t.putInt("Emitted",emitted);t.putDouble("AxisX",axis.x);t.putDouble("AxisY",axis.y);t.putDouble("AxisZ",axis.z)}
  override fun readAdditionalSaveData(t:CompoundTag){super.readAdditionalSaveData(t);configure(AirburstSettings.load(t.getCompound("AirburstSettings")),if(t.hasUUID("AirburstMarker"))t.getUUID("AirburstMarker") else null,t.getDouble("BurstY"),Vec3(t.getDouble("AxisX"),t.getDouble("AxisY"),t.getDouble("AxisZ")));split=t.getBoolean("Split");emitted=t.getInt("Emitted").coerceIn(0,settings.children)}
 }

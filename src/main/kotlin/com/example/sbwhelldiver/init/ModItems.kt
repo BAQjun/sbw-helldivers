@@ -100,6 +100,31 @@ object ModItems {
     val SHIELD_PACK = ITEMS.register("shield_pack") { _ ->
         com.example.sbwhelldiver.item.StratagemBackpacks.createShieldPack(Item.Properties().stacksTo(1))
     }
+    val C4_BACKPACK_STRATAGEM = ITEMS.register("c4_backpack_stratagem") { _ ->
+        StratagemItem(Item.Properties().stacksTo(16), dropId("c4_backpack"))
+    }
+    val C4_BACKPACK = ITEMS.register("c4_backpack") { _ -> com.example.sbwhelldiver.item.StratagemBackpacks.createC4(Item.Properties().stacksTo(1)) }
+    val C4_REMOTE = ITEMS.register("c4_remote") { _ -> com.example.sbwhelldiver.item.C4Remote(Item.Properties().stacksTo(1)) }
+
+    val FRV_STRATAGEM = ITEMS.register("fast_recon_vehicle_stratagem") { _ ->
+        StratagemItem(Item.Properties().stacksTo(16), dropId("fast_recon_vehicle"))
+    }
+    val SOLO_SILO_STRATAGEM = ITEMS.register("mini_missile_silo_stratagem") { _ ->
+        StratagemItem(Item.Properties().stacksTo(16), dropId("mini_missile_silo"))
+    }
+    val FRV_MOUNTED_HMG = ITEMS.register("frv_mounted_hmg") { _ ->
+        com.example.sbwhelldiver.item.FrvMountedGunItem(Item.Properties().stacksTo(1))
+    }
+    val SILO_DESIGNATOR = ITEMS.register("silo_designator") { _ ->
+        com.example.sbwhelldiver.item.SiloDesignatorItem(Item.Properties().stacksTo(1))
+    }
+    val HELLBOMB_BACKPACK_STRATAGEM = ITEMS.register("hellbomb_backpack_stratagem") { _ ->
+        StratagemItem(Item.Properties().stacksTo(16), dropId("hellbomb_backpack"))
+    }
+    val HELLBOMB_BACKPACK = ITEMS.register("hellbomb_backpack") { _ ->
+        com.example.sbwhelldiver.item.StratagemBackpacks.createHellbomb(Item.Properties().stacksTo(1))
+    }
+
     val SUPPLY_BACKPACK_STRATAGEM = ITEMS.register("supply_backpack_stratagem") { _ ->
         StratagemItem(Item.Properties().stacksTo(16), dropId("supply_backpack"))
     }

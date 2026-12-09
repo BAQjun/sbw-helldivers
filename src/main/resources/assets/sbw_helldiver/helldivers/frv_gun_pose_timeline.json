@@ -1,0 +1,309 @@
+[
+  {
+    "group": "frvHold",
+    "label": "持握",
+    "time": 0,
+    "left": "vertical_axis",
+    "right": "vertical_axis",
+    "raiseFraction": 0.0,
+    "magazine": "old"
+  },
+  {
+    "group": "frvReloadNativeReach",
+    "label": "右手伸向供弹盖",
+    "time": 0.12,
+    "left": "vertical_axis",
+    "right": "vertical_axis",
+    "raiseFraction": 0.24733,
+    "magazine": "old"
+  },
+  {
+    "group": "frvReloadNativeLatch",
+    "label": "拨开锁扣",
+    "time": 0.26,
+    "left": "vertical_axis",
+    "right": "feed_tray",
+    "raiseFraction": 0.787397,
+    "magazine": "old",
+    "sound": "frv_hmg_reload_unlatch"
+  },
+  {
+    "group": "frvReloadNativeLidUp",
+    "label": "掀起供弹盖",
+    "time": 0.43,
+    "left": "vertical_axis",
+    "right": "feed_tray",
+    "raiseFraction": 1.0,
+    "magazine": "old",
+    "sound": "frv_hmg_reload_open"
+  },
+  {
+    "group": "frvReloadNativeUnfeed",
+    "label": "抽离旧弹链",
+    "time": 0.6,
+    "left": "vertical_axis",
+    "right": "vertical_axis",
+    "raiseFraction": 1.0,
+    "magazine": "old",
+    "sound": "frv_hmg_reload_belt_clear"
+  },
+  {
+    "group": "frvReloadNativeRaise",
+    "label": "枪口上抬",
+    "time": 0.75,
+    "left": "vertical_axis",
+    "right": "vertical_axis",
+    "raiseFraction": 1.0,
+    "magazine": "old"
+  },
+  {
+    "group": "frvReloadNativeLidRest",
+    "label": "供弹盖落下让位",
+    "time": 0.89,
+    "left": "vertical_axis",
+    "right": "vertical_axis",
+    "raiseFraction": 1.0,
+    "magazine": "old"
+  },
+  {
+    "group": "frvReloadNativeDrumGrip",
+    "label": "抓住圆筒",
+    "time": 1.01,
+    "left": "vertical_axis",
+    "right": "attach_mag",
+    "raiseFraction": 1.0,
+    "magazine": "old"
+  },
+  {
+    "group": "frvReloadNativeDrumPull",
+    "label": "抽出旧圆筒",
+    "time": 1.13,
+    "left": "vertical_axis",
+    "right": "attach_mag",
+    "raiseFraction": 1.0,
+    "magazine": "old",
+    "sound": "frv_hmg_reload_box_out"
+  },
+  {
+    "group": "frvReloadNativeDrumLower",
+    "label": "旧圆筒下移",
+    "time": 1.3,
+    "left": "vertical_axis",
+    "right": "attach_mag",
+    "raiseFraction": 1.0,
+    "magazine": "old"
+  },
+  {
+    "group": "frvReloadNativeDrumExit",
+    "label": "旧圆筒移出视野",
+    "time": 1.47,
+    "left": "vertical_axis",
+    "right": "vertical_axis",
+    "raiseFraction": 1.0,
+    "magazine": "old"
+  },
+  {
+    "group": "frvReloadNativeReachDown",
+    "label": "俯身换弹",
+    "time": 1.6,
+    "left": "vertical_axis",
+    "right": "vertical_axis",
+    "raiseFraction": 1.0,
+    "magazine": "empty"
+  },
+  {
+    "group": "frvReloadNativeGap",
+    "label": "取出备用圆筒",
+    "time": 1.7,
+    "left": "vertical_axis",
+    "right": "vertical_axis",
+    "raiseFraction": 1.0,
+    "magazine": "empty"
+  },
+  {
+    "group": "frvReloadNativeDrumEnter",
+    "label": "新圆筒进入视野",
+    "time": 1.88,
+    "left": "vertical_axis",
+    "right": "attach_mag",
+    "raiseFraction": 1.0,
+    "magazine": "new"
+  },
+  {
+    "group": "frvReloadNativeDrumTurn",
+    "label": "转正对准卡座",
+    "time": 2.06,
+    "left": "vertical_axis",
+    "right": "attach_mag",
+    "raiseFraction": 1.0,
+    "magazine": "new"
+  },
+  {
+    "group": "frvReloadNativeDrumPush",
+    "label": "沿卡座推入",
+    "time": 2.23,
+    "left": "vertical_axis",
+    "right": "attach_mag",
+    "raiseFraction": 1.0,
+    "magazine": "new"
+  },
+  {
+    "group": "frvReloadNativeDrumLock",
+    "label": "扣入新圆筒",
+    "time": 2.39,
+    "left": "vertical_axis",
+    "right": "attach_mag",
+    "raiseFraction": 1.0,
+    "magazine": "new",
+    "sound": "frv_hmg_reload_box_in"
+  },
+  {
+    "group": "frvReloadNativeReachLid",
+    "label": "手回到供弹盖",
+    "time": 2.56,
+    "left": "vertical_axis",
+    "right": "vertical_axis",
+    "raiseFraction": 1.0,
+    "magazine": "new"
+  },
+  {
+    "group": "frvReloadNativeLidLift",
+    "label": "再次掀起供弹盖",
+    "time": 2.69,
+    "left": "vertical_axis",
+    "right": "feed_tray",
+    "raiseFraction": 1.0,
+    "magazine": "new"
+  },
+  {
+    "group": "frvReloadNativeBeltGrip",
+    "label": "提起新弹链",
+    "time": 2.84,
+    "left": "frv_belt_link_8",
+    "right": "vertical_axis",
+    "raiseFraction": 1.0,
+    "magazine": "new"
+  },
+  {
+    "group": "frvReloadNativeBeltArc",
+    "label": "跨过供弹槽边缘",
+    "time": 2.99,
+    "left": "frv_belt_link_8",
+    "right": "vertical_axis",
+    "raiseFraction": 1.0,
+    "magazine": "new"
+  },
+  {
+    "group": "frvReloadNativeBeltSeat",
+    "label": "新弹链落进供弹槽",
+    "time": 3.17,
+    "left": "frv_belt_link_8",
+    "right": "vertical_axis",
+    "raiseFraction": 1.0,
+    "magazine": "new",
+    "sound": "frv_hmg_reload_belt_seat"
+  },
+  {
+    "group": "frvReloadNativeBeltPress",
+    "label": "压实弹链",
+    "time": 3.31,
+    "left": "vertical_axis",
+    "right": "vertical_axis",
+    "raiseFraction": 1.0,
+    "magazine": "new"
+  },
+  {
+    "group": "frvReloadNativeLidClose",
+    "label": "关盖锁定",
+    "time": 3.45,
+    "left": "vertical_axis",
+    "right": "feed_tray",
+    "raiseFraction": 0.999275,
+    "magazine": "new",
+    "sound": "frv_hmg_reload_close"
+  },
+  {
+    "group": "frvReloadNativeLower",
+    "label": "枪身压回",
+    "time": 3.59,
+    "left": "vertical_axis",
+    "right": "vertical_axis",
+    "raiseFraction": 0.860954,
+    "magazine": "new"
+  },
+  {
+    "group": "frvReloadNativeLowerSettle",
+    "label": "枪身回正",
+    "time": 3.75,
+    "left": "vertical_axis",
+    "right": "vertical_axis",
+    "raiseFraction": 0.52343,
+    "magazine": "new",
+    "sound": "frv_hmg_reload_settle"
+  },
+  {
+    "group": "frvReloadNativeBoltReach",
+    "label": "手伸向机柄",
+    "time": 3.98,
+    "left": "vertical_axis",
+    "right": "vertical_axis",
+    "raiseFraction": 0.065613,
+    "magazine": "new"
+  },
+  {
+    "group": "frvReloadNativeBoltPull",
+    "label": "拉动机柄",
+    "time": 4.17,
+    "left": "bolt_lever",
+    "right": "vertical_axis",
+    "raiseFraction": 0.0,
+    "magazine": "new",
+    "sound": "frv_hmg_reload_bolt_draw"
+  },
+  {
+    "group": "frvReloadNativeBoltStop",
+    "label": "拉机柄到位",
+    "time": 4.29,
+    "left": "bolt_lever",
+    "right": "vertical_axis",
+    "raiseFraction": 0.0,
+    "magazine": "new"
+  },
+  {
+    "group": "frvReloadNativeBoltRelease",
+    "label": "松开机柄",
+    "time": 4.44,
+    "left": "bolt_lever",
+    "right": "vertical_axis",
+    "raiseFraction": 0.0,
+    "magazine": "new",
+    "sound": "frv_hmg_reload_bolt_snap"
+  },
+  {
+    "group": "frvReloadNativeBoltSettle",
+    "label": "机柄回位",
+    "time": 4.6,
+    "left": "vertical_axis",
+    "right": "vertical_axis",
+    "raiseFraction": 0.0,
+    "magazine": "new"
+  },
+  {
+    "group": "frvReloadNativeReturn",
+    "label": "双手回到握把",
+    "time": 4.74,
+    "left": "vertical_axis",
+    "right": "vertical_axis",
+    "raiseFraction": 0.0,
+    "magazine": "new"
+  },
+  {
+    "group": "frvHold",
+    "label": "恢复持握",
+    "time": 5,
+    "left": "vertical_axis",
+    "right": "vertical_axis",
+    "raiseFraction": 0.0,
+    "magazine": "new"
+  }
+]

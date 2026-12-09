@@ -18,7 +18,9 @@ class SampleMachineRenderer(context:BlockEntityRendererProvider.Context):BlockEn
         if(c.ticks!=e.workTicks){c.ticks=e.workTicks;c.at=now}
         val time=((c.ticks+if(e.working)(now-c.at).coerceIn(0,10)+partial else 0f)/20f%4).toFloat()
         p.pushPose();p.translate(.5,0.0,.5);p.mulPose(Axis.YP.rotationDegrees(180f-e.facing.toYRot()))
-        MachineMesh.draw(e.machine.id,"working",time,p,b,light,e.bounds().distanceToSqr(net.minecraft.client.Minecraft.getInstance().gameRenderer.mainCamera.position));p.popPose()
+        val distance = e.bounds().distanceToSqr(net.minecraft.client.Minecraft.getInstance().gameRenderer.mainCamera.position)
+        MachineMesh.draw(e.machine.id,"working",time,p,b,light,distance,blockEntity = true)
+        p.popPose()
     }
     override fun getViewDistance()=128
     override fun shouldRenderOffScreen(e:SampleMachineBlockEntity)=true
@@ -44,7 +46,7 @@ class TacticalTerminalRenderer(context:BlockEntityRendererProvider.Context):Bloc
         p.pushPose();p.translate(.5+right.stepX*.5,0.0,.5+right.stepZ*.5)
         p.mulPose(Axis.YP.rotationDegrees(180f-facing.toYRot()))
         p.pushPose();p.translate(0.0,0.0,.2345)
-        MachineMesh.draw("tactical_terminal","",0f,p,b,light);p.popPose()
+        MachineMesh.draw("tactical_terminal","",0f,p,b,light,blockEntity = true);p.popPose()
         if(e.screenOn)TacticalTerminalDisplay.draw(e,partial,p,b)
         p.popPose()
     }

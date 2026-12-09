@@ -46,7 +46,8 @@ class GuardDogEntity(type: EntityType<*>, level: Level) : Entity(type, level) {
         NONE(null), RIGHT("reload_r"), LEFT("reload_l"), EMPTY("empty_fold");
         val changesMagazine get() = this == RIGHT || this == LEFT
     }
-    private var dockApproachOffset = Vec3.ZERO
+    private val flightPath = GuardDogFlightPath(this)
+    private var blockedFlightTicks = 0
     private var dockApproachTicks = 0
     private var recallQueued = false
     private var shotClock = 0
@@ -103,16 +104,15 @@ class GuardDogEntity(type: EntityType<*>, level: Level) : Entity(type, level) {
     /** Owner-relative transition; network interpolation must not leave a docking drone behind. */
     fun transitionPosition(owner: Player, age: Double, partial: Float? = null): Vec3 {
         val dock = dockPosition(owner, partial)
-        if (flight == Flight.LAUNCH) {
-            val lift = GuardDogMotion.liftTick(isEnergy)
-            val progress = ease((age - lift) / (TRANSITION_TICKS - lift))
-            return dock.lerp(freePosition(owner, true, partial), progress)
-        }
-        val offset = if (level().isClientSide) entityData.get(DOCK_OFFSET).let {
+        val offset = entityData.get(TRANSITION_OFFSET).let {
             Vec3(it.x.toDouble(), it.y.toDouble(), it.z.toDouble())
-        } else dockApproachOffset
+        }
+        val progress = if (flight == Flight.LAUNCH) {
+            val lift = GuardDogMotion.liftTick(isEnergy)
+            ease((age - lift) / (TRANSITION_TICKS - lift))
+        } else 1.0 - ease(age / GuardDogMotion.contactTick(isEnergy))
         val yaw = if (partial == null) owner.yBodyRot else Mth.rotLerp(partial, owner.yBodyRotO, owner.yBodyRot)
-        return dock.add(offset.yRot(-yaw * Mth.DEG_TO_RAD).scale(1.0 - ease(age / GuardDogMotion.contactTick(isEnergy))))
+        return dock.add(offset.yRot(-yaw * Mth.DEG_TO_RAD).scale(progress))
     }
 
     val flight get() = Flight.entries[entityData.get(FLIGHT)]
@@ -167,14 +167,16 @@ class GuardDogEntity(type: EntityType<*>, level: Level) : Entity(type, level) {
         builder.define(PHASE_START, 0L)
         builder.define(RELOAD, Reload.NONE.ordinal)
         builder.define(DOCKING_SPARES, SPARE_MAGAZINES)
-        builder.define(DOCK_OFFSET, org.joml.Vector3f())
+        builder.define(TRANSITION_OFFSET, org.joml.Vector3f())
     }
 
     fun attach(player: ServerPlayer, pack: ItemStack): Boolean {
         val start = dockPosition(player)
         moveTo(start.x, start.y, start.z, player.yBodyRot, 0f)
-        val exit = freePosition(player, true)
-        if (!clear(start.add(0.0, .18, 0.0), exit.add(0.0, .18, 0.0))) return false
+        val preferredExit = freePosition(player, true)
+        val exit = if (flightPath.clear(start, preferredExit)) preferredExit
+            else compactPerch(player) { flightPath.clear(start, it) } ?: return false
+        setTransitionOffset(player, exit)
         ownerId = player.uuid
         deployedPack = pack
         entityData.set(LASER, GuardDogBackpack.isLaser(pack))
@@ -186,7 +188,15 @@ class GuardDogEntity(type: EntityType<*>, level: Level) : Entity(type, level) {
         return true
     }
 
+    private fun setTransitionOffset(owner: Player, point: Vec3) {
+        val local = point.subtract(dockPosition(owner)).yRot(owner.yBodyRot * Mth.DEG_TO_RAD)
+        entityData.set(TRANSITION_OFFSET, local.toVector3f())
+    }
+
     private fun enter(phase: Flight) {
+        flightPath.reset()
+        blockedFlightTicks = 0
+        dockApproachTicks = 0
         entityData.set(FLIGHT, phase.ordinal)
         entityData.set(PHASE_START, level().gameTime)
         target = null
@@ -250,9 +260,7 @@ class GuardDogEntity(type: EntityType<*>, level: Level) : Entity(type, level) {
             discard()
             return
         }
-        // Catch up after teleports and let a blocked return end in the backpack.
-        val detachRange = if (isSprayer) maxOf(50.0, settings.targetRange.get() + 4.0) else 50.0
-        if (distanceToSqr(owner) > detachRange * detachRange || flight == Flight.RETURN && phaseAge >= 160) {
+        if (flight == Flight.RETURN && phaseAge >= 160) {
             GuardDogBackpack.dock(pack, server.gameTime)
             discard()
             return
@@ -260,27 +268,43 @@ class GuardDogEntity(type: EntityType<*>, level: Level) : Entity(type, level) {
         if (isGas) tickGasClouds(server, owner)
         when (flight) {
             Flight.LAUNCH -> {
-                followPack(owner, transitionPosition(owner, phaseAge.toDouble()))
                 val lift = GuardDogMotion.liftTick(isEnergy)
+                val next = transitionPosition(owner, phaseAge.toDouble())
+                if (phaseAge > lift && !flightPath.clear(position(), next)) {
+                    if (rejoin(owner)) enter(if (recallQueued) Flight.RETURN else Flight.PATROL)
+                    else {
+                        GuardDogBackpack.dock(pack, server.gameTime)
+                        discard()
+                    }
+                    return
+                }
+                followPack(owner, next)
                 if (phaseAge == lift - 2L) play("guard_dog_ignition")
                 if (phaseAge == lift.toLong()) play("guard_dog_latch")
                 if (phaseAge == lift + 10L) play("guard_dog_rack")
                 if (phaseAge >= TRANSITION_TICKS) enter(if (recallQueued) Flight.RETURN else Flight.PATROL)
             }
             Flight.PATROL -> {
+                val detachRange = if (isSprayer) maxOf(50.0, settings.targetRange.get() + 4.0) else 50.0
+                if ((distanceToSqr(owner) > detachRange * detachRange || blockedFlightTicks >= 40) &&
+                    tickCount % 10 == 0 && rejoin(owner)) return
                 if (isGas) tickGas(server, owner, pack) else if (isFlame) tickFlame(server, owner, pack) else {
                     patrol(owner)
                     attack(server, owner, pack)
                 }
             }
             Flight.RETURN -> {
-                val staging = freePosition(owner, false)
-                val approachSpeed = (position().distanceTo(staging) * .35).coerceIn(flightSpeed, .8)
-                flyTo(staging, approachSpeed, .7)
+                val dock = dockPosition(owner)
+                val preferred = freePosition(owner, false)
+                val staging = if (flightPath.clear(preferred, dock)) preferred
+                    else compactPerch(owner) { flightPath.clear(it, dock) }
+                if (staging != null) {
+                    val approachSpeed = (position().distanceTo(staging) * .35).coerceIn(flightSpeed, .8)
+                    flyTo(staging, approachSpeed, .7)
+                }
                 aim(owner.yBodyRot, 0f)
-                val aligned = phaseAge >= 4 && position().distanceToSqr(staging) < .18 &&
-                    kotlin.math.abs(Mth.wrapDegrees(yRot - owner.yBodyRot)) < 16f &&
-                    clear(position().add(0.0, .18, 0.0), dockPosition(owner).add(0.0, .18, 0.0))
+                val aligned = phaseAge >= 4 && staging != null && position().distanceToSqr(staging) < .18 &&
+                    kotlin.math.abs(Mth.wrapDegrees(yRot - owner.yBodyRot)) < 16f && flightPath.clear(position(), dock)
                 // Let the approach settle before transferring the pose to the backpack layer.
                 dockApproachTicks = if (aligned) dockApproachTicks + 1 else 0
                 if (dockApproachTicks >= 3) {
@@ -293,9 +317,7 @@ class GuardDogEntity(type: EntityType<*>, level: Level) : Entity(type, level) {
                         (SPARE_MAGAZINES - spares) % 2 == 0 -> Reload.RIGHT
                         else -> Reload.LEFT
                     }
-                    dockApproachOffset = position().subtract(dockPosition(owner))
-                        .yRot(owner.yBodyRot * Mth.DEG_TO_RAD)
-                    entityData.set(DOCK_OFFSET, dockApproachOffset.toVector3f())
+                    setTransitionOffset(owner, position())
                     entityData.set(RELOAD, plan.ordinal)
                     entityData.set(DOCKING_SPARES, spares)
                     enter(Flight.DOCK)
@@ -341,25 +363,62 @@ class GuardDogEntity(type: EntityType<*>, level: Level) : Entity(type, level) {
     }
 
     private fun patrol(owner: Player) {
-        val offset = Vec3(-2.2, 3.05 + sin(tickCount * .07) * .20, -1.6)
-            .yRot(-owner.yBodyRot * Mth.DEG_TO_RAD)
-        var destination = owner.position().add(offset)
-        val pivot = owner.position().add(0.0, 2.95, 0.0)
-        if (!clear(pivot, destination)) {
-            destination = pivot.lerp(destination, .3)
-            if (!clear(pivot, destination)) destination = pivot
+        val destination = patrolPerch(owner)
+        if (destination == null) {
+            // A one-block alcove may have no room for a second body. Wait for space to open.
+            blockedFlightTicks++
+            return
         }
         if (flyTo(destination, if (distanceToSqr(owner) > 100.0) maxOf(.46, flightSpeed) else flightSpeed) && target == null) {
             aim(owner.yBodyRot, 0f)
         }
     }
 
+    private fun compactPerch(owner: Player, accepts: (Vec3) -> Boolean = { true }): Vec3? {
+        val pivot = owner.position().add(0.0, owner.bbHeight.toDouble() - .52, 0.0)
+        val yaw = -owner.yBodyRot * Mth.DEG_TO_RAD
+        val left = Vec3(-1.0, 0.0, 0.0).yRot(yaw)
+        val back = Vec3(0.0, 0.0, -1.0).yRot(yaw)
+        for (offset in listOf(left, left.reverse(), back, back.reverse(),
+                Vec3(1.0, 0.0, 0.0), Vec3(-1.0, 0.0, 0.0), Vec3(0.0, 0.0, 1.0), Vec3(0.0, 0.0, -1.0))) {
+            val candidate = pivot.add(offset)
+            if (flightPath.clear(pivot, candidate) && accepts(candidate)) return candidate
+        }
+        return null
+    }
+
+    private fun patrolPerch(owner: Player): Vec3? {
+        val pivot = owner.position().add(0.0, owner.bbHeight.toDouble() - .52, 0.0)
+        val offset = Vec3(-2.2, 3.05 + sin(tickCount * .07) * .20, -1.6)
+            .yRot(-owner.yBodyRot * Mth.DEG_TO_RAD)
+        val destination = owner.position().add(offset)
+        return if (flightPath.clear(pivot, destination)) destination else compactPerch(owner)
+    }
+
+    private fun rejoin(owner: Player): Boolean {
+        val destination = patrolPerch(owner) ?: return false
+        if (position().distanceToSqr(destination) < .0025) return false
+        // Keep the same entity and equipment state; recover beside the owner in loaded air.
+        setPos(destination)
+        target = null
+        flightPath.reset()
+        blockedFlightTicks = 0
+        return true
+    }
+
     private fun flyTo(destination: Vec3, speed: Double, response: Double = .35): Boolean {
         val start = position()
-        val wanted = destination.subtract(start).scale(response)
+        val leg = flightPath.next(destination)
+        if (leg == null) {
+            blockedFlightTicks++
+            return false
+        }
+        val wanted = leg.subtract(start).scale(response)
         val motion = if (wanted.lengthSqr() > speed * speed) wanted.normalize().scale(speed) else wanted
         move(MoverType.SELF, motion)
-        return position().distanceToSqr(start) > .000001
+        val advanced = position().distanceToSqr(start) > .000001
+        blockedFlightTicks = if (advanced || destination.distanceToSqr(start) < .0225) 0 else blockedFlightTicks + 1
+        return advanced
     }
 
     private fun selectTarget(server: ServerLevel, owner: ServerPlayer, origin: Vec3, radius: Double) {
@@ -492,7 +551,10 @@ class GuardDogEntity(type: EntityType<*>, level: Level) : Entity(type, level) {
     private fun pursueSprayer(owner: Player, point: Vec3, sprayRange: Double, leash: Double) {
         val standoff = minOf(5.0, sprayRange * .5)
         val approachDistance = standoff + .5
-        if (muzzleOrigin().distanceToSqr(point) <= approachDistance * approachDistance && distanceToSqr(owner) <= leash * leash) return
+        if (muzzleOrigin().distanceToSqr(point) <= approachDistance * approachDistance && distanceToSqr(owner) <= leash * leash) {
+            blockedFlightTicks = 0
+            return
+        }
         val delta = position().subtract(point)
         val horizontal = Vec3(delta.x, 0.0, delta.z).normalize()
         val wanted = point.add(horizontal.scale(standoff)).add(0.0, minOf(1.6, sprayRange * .25), 0.0)
@@ -681,7 +743,7 @@ class GuardDogEntity(type: EntityType<*>, level: Level) : Entity(type, level) {
         private val OWNER = SynchedEntityData.defineId(GuardDogEntity::class.java, EntityDataSerializers.INT)
         private val FLIGHT = SynchedEntityData.defineId(GuardDogEntity::class.java, EntityDataSerializers.INT)
         private val DOCKING_SPARES = SynchedEntityData.defineId(GuardDogEntity::class.java, EntityDataSerializers.INT)
-        private val DOCK_OFFSET = SynchedEntityData.defineId(GuardDogEntity::class.java, EntityDataSerializers.VECTOR3)
+        private val TRANSITION_OFFSET = SynchedEntityData.defineId(GuardDogEntity::class.java, EntityDataSerializers.VECTOR3)
         private val RELOAD = SynchedEntityData.defineId(GuardDogEntity::class.java, EntityDataSerializers.INT)
         private val PHASE_START = SynchedEntityData.defineId(GuardDogEntity::class.java, EntityDataSerializers.LONG)
 
@@ -712,9 +774,9 @@ class GuardDogEntity(type: EntityType<*>, level: Level) : Entity(type, level) {
             return position.add(offset.add(0.0, height - MODEL_HEIGHT, 0.0).yRot(-yaw * Mth.DEG_TO_RAD))
         }
 
-        private fun freePosition(player: Player, launching: Boolean, partial: Float? = null) = dockPosition(player, partial).add(
+        private fun freePosition(player: Player, launching: Boolean) = dockPosition(player).add(
             Vec3(0.0, if (launching) .71 else .56, if (launching) -1.11 else -.95)
-                .yRot(-(if (partial == null) player.yBodyRot else Mth.rotLerp(partial, player.yBodyRotO, player.yBodyRot)) * Mth.DEG_TO_RAD))
+                .yRot(-player.yBodyRot * Mth.DEG_TO_RAD))
 
         private fun ease(value: Double): Double {
             val t = value.coerceIn(0.0, 1.0)

@@ -26,6 +26,7 @@ class HellpodRenderer(context: EntityRendererProvider.Context) : BasicAutoAimabl
     private val checkedShellShots = mutableSetOf<Int>()
     private data class TurnFrame(val time: Double, val direction: net.minecraft.world.phys.Vec3, val phase: AbstractHellpodEntity.Phase)
     private val turnFrames = java.util.WeakHashMap<AbstractHellpodEntity, TurnFrame>()
+    private val irisBones = Array(8) { "pod_iris_$it" }
     private val loadedMineBones=Array(64){"loaded_mine_${it.toString().padStart(2,'0')}"}
     private val laserHeatBones=Array(20){"ls_heat_${it.toString().padStart(2,'0')}"}
     private val rocketRoundBones=Array(17){"rocket_round_${it.toString().padStart(2,'0')}"}
@@ -56,7 +57,7 @@ class HellpodRenderer(context: EntityRendererProvider.Context) : BasicAutoAimabl
                     ?.let(net.minecraft.resources.ResourceLocation::tryParse)?.let{texture=it}
                 texture=when{
                     com.atsuishio.superbwarfare.event.ClientEventHandler.activeThermalImaging ->
-                        com.atsuishio.superbwarfare.client.renderer.SmartTextureBrightener.getSmartBrightenedTexture(texture,3f)
+                        SuperbWarfareRenderApi.thermalTexture(texture)
                     entity.isWreck -> com.atsuishio.superbwarfare.client.renderer.TextureBrightnessHandler.getBrightenedTexture(texture,.3f)
                     else -> texture
                 }
@@ -68,8 +69,30 @@ class HellpodRenderer(context: EntityRendererProvider.Context) : BasicAutoAimabl
         if (pod is ItemDeliveryHellpodEntity) {
             pose.pushPose()
             try {
-                rotateVehicleAxis(entity, pose, yaw, partial)
-                if(pod is com.example.sbwhelldiver.entity.ResupplyHellpodEntity) ResupplyRackRenderer.render(pod, partial, pose, buffers, light) else ItemDeliveryRackRenderer.render(pod, partial, pose, buffers, light)
+                when {
+                    pod.carriesSoloSilo -> {
+                        rotateVehicleAxis(entity, pose, yaw, partial)
+                        SoloSiloVisual.drawPayload(pod, partial, pose, buffers, light)
+                    }
+                    pod.carriesHellbomb -> {
+                        if (pod.phase == AbstractHellpodEntity.Phase.DEPLOYING) {
+                            val model = getCurrentModelEntry(pose, entity)?.instance
+                            val elevator = model?.getBone("pod_elevator")
+                            if (elevator != null) {
+                                val liftY = elevator.getGlobalTransform(model).m31() * renderScale()
+                                ItemDeliveryRackRenderer.renderHellbomb(yaw, liftY, pose, buffers, light)
+                            }
+                        }
+                    }
+                    pod is com.example.sbwhelldiver.entity.ResupplyHellpodEntity -> {
+                        rotateVehicleAxis(entity, pose, yaw, partial)
+                        ResupplyRackRenderer.render(pod, partial, pose, buffers, light)
+                    }
+                    else -> {
+                        rotateVehicleAxis(entity, pose, yaw, partial)
+                        ItemDeliveryRackRenderer.render(pod, partial, pose, buffers, light)
+                    }
+                }
             } finally {
                 pose.popPose()
             }
@@ -143,6 +166,24 @@ class HellpodRenderer(context: EntityRendererProvider.Context) : BasicAutoAimabl
         poseStack: PoseStack, entityYaw: Float, partialTicks: Float) {
         val pod = entity as? AbstractHellpodEntity ?: return
         instance.getBone("pod_eject_cap")?.visible = !pod.capReleased
+        if (pod is ItemDeliveryHellpodEntity && pod.carriesSoloSilo) {
+            if (pod.phase == AbstractHellpodEntity.Phase.RETRACTING) {
+                val closed = SoloSiloVisual.irisClosure(pod, partialTicks)
+                for (name in irisBones) instance.getBone(name)?.let { iris ->
+                    // The Bedrock loader negates the clip's Y rotation.
+                    iris.rotation.rotationY(Math.toRadians((68f * (1f - closed)).toDouble()).toFloat())
+                    iris.xScale = closed
+                    iris.zScale = closed
+                }
+            }
+            // The silo lines the empty shaft itself. The standard delivery platform would cover it.
+            instance.getBone("pod_elevator")?.let {
+                it.visible = false
+                it.xScale = 0f
+                it.yScale = 0f
+                it.zScale = 0f
+            }
+        }
         if(pod is com.example.sbwhelldiver.entity.GrenadierBattlementEntity) {
             val lens=instance.getBone("optic_lens")
             lens?.let {

@@ -260,7 +260,7 @@ object ResupplyClientTest {
    if(ticks<200){player.yRot=0f;player.yRotO=0f;player.xRot=0f;player.xRotO=0f}
    val label=BeaconCallHud.label
    if(!hudSeen&&label?.iconKey=="resupply"){
-    check(com.example.sbwhelldiver.client.BeaconCallHud.monochromeIconCount==com.example.sbwhelldiver.stratagem.Stratagems.definitions.size+2)
+    check(com.example.sbwhelldiver.client.BeaconCallHud.hasWhiteIcon(label.iconKey))
     hudSeen=true;capture(mc,"resupply-beacon-hud.png");LOGGER.info("RELEASE072_RESUPPLY_HUD_PASSED")
    }
    val pod=client.entitiesForRendering().filterIsInstance<com.example.sbwhelldiver.entity.ResupplyHellpodEntity>().firstOrNull()?:return

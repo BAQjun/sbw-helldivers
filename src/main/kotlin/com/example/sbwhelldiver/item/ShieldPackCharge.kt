@@ -119,6 +119,7 @@ object ShieldPackCharge {
     @SubscribeEvent(priority = EventPriority.LOWEST)
     fun hurt(event: LivingIncomingDamageEvent) {
         val player = event.entity as? ServerPlayer ?: return
+        if (com.example.sbwhelldiver.entity.SentryExplosion.bypassesShields(event.source)) return
         if (player.abilities.invulnerable || event.source.`is`(DamageTypeTags.BYPASSES_INVULNERABILITY) || event.amount <= 0f) return
         if (absorb(player, event.amount, event.source.sourcePosition)) event.isCanceled = true
     }

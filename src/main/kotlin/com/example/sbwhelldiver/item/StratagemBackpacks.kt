@@ -1,5 +1,6 @@
 package com.example.sbwhelldiver.item
 
+import com.example.sbwhelldiver.entity.FrvEntity
 import com.example.sbwhelldiver.MOD_ID
 import net.minecraft.core.registries.Registries
 import net.minecraft.resources.ResourceLocation
@@ -18,6 +19,20 @@ object StratagemBackpacks {
 
     internal fun createGuardDog(properties: Item.Properties, laser: Boolean = false, stun: Boolean = false, flame: Boolean = false, gas: Boolean = false): GuardDogBackpack =
         if (usesCurios) BackpackCurios.createGuardDog(properties, laser, stun, flame, gas) else GuardDogBackpack(properties, laser, stun, flame, gas)
+
+    internal fun createHellbomb(properties: Item.Properties): HellbombBackpack =
+        if (usesCurios) BackpackCurios.createHellbomb(properties) else HellbombBackpack(properties)
+
+    internal fun equipArmedHellbomb(player: ServerPlayer, stack: ItemStack): Boolean {
+        if (equipped(player) != null) return false
+        if (usesCurios) return BackpackCurios.equipArmedHellbomb(player, stack)
+        if (!player.getItemBySlot(EquipmentSlot.CHEST).isEmpty) return false
+        player.setItemSlot(EquipmentSlot.CHEST, stack)
+        return true
+    }
+
+    internal fun createC4(properties: Item.Properties): C4Backpack =
+        if (usesCurios) BackpackCurios.createC4(properties) else C4Backpack(properties)
 
     internal fun createSupply(properties: Item.Properties): SupplyBackpack =
         if (usesCurios) BackpackCurios.createSupply(properties) else SupplyBackpack(properties)
@@ -39,14 +54,17 @@ object StratagemBackpacks {
         if (usesCurios) BackpackCurios.createShieldPack(properties) else ShieldPack(properties)
 
     fun handlesBackpackKey(stack: ItemStack?): Boolean = when (stack?.item) {
-        is GuardDogBackpack, is SupplyBackpack, is JumpPack, is HoverPack, is WarpPack -> true
+        is HellbombBackpack, is GuardDogBackpack, is SupplyBackpack, is C4Backpack, is JumpPack, is HoverPack, is WarpPack -> true
         else -> false
     }
 
     fun interact(player: ServerPlayer, forward: Int = 0, left: Int = 0) {
+        if (FrvEntity.isDriving(player)) return
         if (!player.isAlive || player.isSpectator || forward !in -1..1 || left !in -1..1) return
         val stack = equipped(player) ?: return
         when (stack.item) {
+            is HellbombBackpack -> HellbombBackpack.interact(player, stack)
+            is C4Backpack -> C4Loadout.toggle(player, stack)
             is SupplyBackpack -> SupplyBackpack.useCase(player, stack)
             is GuardDogBackpack -> GuardDogBackpack.toggle(player)
             is JumpPack -> JumpPackFlight.start(player, stack, forward, left)

@@ -1,6 +1,7 @@
 package com.example.sbwhelldiver.client
 
 import com.example.sbwhelldiver.LOGGER
+import com.example.sbwhelldiver.config.BlockDamageMode
 import com.example.sbwhelldiver.config.ClientModelConfig
 import com.example.sbwhelldiver.config.HelldiversConfig
 import com.example.sbwhelldiver.network.ExplosionBlockDamageRequestPacket
@@ -27,7 +28,7 @@ class HelldiversConfigScreen(private val parent: Screen) : Screen(Component.tran
     private var originalInfiniteAmmo = infiniteAmmo
     private var infiniteAmmoButton: Button? = null
     private var infiniteAmmoEditable = false
-    private var blockDamage = if(HelldiversConfig.SPEC.isLoaded) HelldiversConfig.stratagemExplosionBlockDamage.get() else false
+    private var blockDamage = if(HelldiversConfig.SPEC.isLoaded) HelldiversConfig.blockDamageMode() else BlockDamageMode.PARTIAL
     private var originalBlockDamage = blockDamage
     private var blockDamageButton:Button? = null
     private var blockDamageEditable = false
@@ -58,7 +59,8 @@ class HelldiversConfigScreen(private val parent: Screen) : Screen(Component.tran
             .tooltip(Tooltip.create(Component.translatable(if(minecraft?.level==null) "config.sbw_helldiver.infinite_turret_ammo.enter_world" else "config.sbw_helldiver.infinite_turret_ammo.tooltip")))
             .build()).also { it.active = infiniteAmmoEditable }
         blockDamageButton = addRenderableWidget(Button.builder(blockDamageLabel()) { button ->
-            blockDamage = !blockDamage; button.message = blockDamageLabel()
+            blockDamage = blockDamage.next()
+            button.message = blockDamageLabel()
         }.bounds(left,height/2+32,300,20)
             .tooltip(Tooltip.create(Component.translatable(if(minecraft?.level==null) "config.sbw_helldiver.explosion_block_damage.enter_world" else "config.sbw_helldiver.explosion_block_damage.tooltip")))
             .build()).also { it.active = blockDamageEditable }
@@ -85,13 +87,17 @@ class HelldiversConfigScreen(private val parent: Screen) : Screen(Component.tran
             it.setTooltip(Tooltip.create(Component.translatable(if(editable) "config.sbw_helldiver.infinite_turret_ammo.tooltip" else "config.sbw_helldiver.auto_retract.permission")))
         }
     }
-    fun explosionBlockDamageReceived(enabled:Boolean,editable:Boolean) {
-        originalBlockDamage=enabled;blockDamage=enabled;blockDamageEditable=editable
+    fun explosionBlockDamageReceived(mode: BlockDamageMode, editable: Boolean) {
+        originalBlockDamage=mode;blockDamage=mode;blockDamageEditable=editable
         blockDamageButton?.let { it.message=blockDamageLabel();it.active=editable && !applying
             it.setTooltip(Tooltip.create(Component.translatable(if(editable) "config.sbw_helldiver.explosion_block_damage.tooltip" else "config.sbw_helldiver.auto_retract.permission"))) }
     }
     private fun blockDamageLabel()=Component.translatable("config.sbw_helldiver.explosion_block_damage.value",
-        Component.translatable(if(blockDamage) "options.on" else "options.off"))
+        Component.translatable(when (blockDamage) {
+            BlockDamageMode.OFF -> "options.off"
+            BlockDamageMode.PARTIAL -> "config.sbw_helldiver.explosion_block_damage.partial"
+            BlockDamageMode.FULL -> "config.sbw_helldiver.explosion_block_damage.full"
+        }))
 
     private fun infiniteAmmoLabel() = Component.translatable("config.sbw_helldiver.infinite_turret_ammo.value",
         Component.translatable(if(infiniteAmmo) "options.on" else "options.off"))

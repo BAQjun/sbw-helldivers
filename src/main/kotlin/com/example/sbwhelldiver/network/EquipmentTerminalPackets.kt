@@ -9,7 +9,10 @@ data class EquipmentTerminalInputPacket(val entityId:Int,val entityUuid:UUID,val
     companion object {
         fun decode(b:RegistryFriendlyByteBuf)=EquipmentTerminalInputPacket(b.readVarInt(),b.readUUID(),b.readUUID(),b.readByte().toInt())
         fun handle(p:EquipmentTerminalInputPacket,c:IPayloadContext){c.enqueueWork{c.sender?.let{player->
-            (player.level().getEntity(p.entityId) as? com.example.sbwhelldiver.survival.EquipmentDeploymentBeaconEntity)?.takeIf{it.uuid==p.entityUuid}?.acceptInput(player,p.token,p.direction)
+            when (val terminal = player.level().getEntity(p.entityId)?.takeIf { it.uuid == p.entityUuid }) {
+                is com.example.sbwhelldiver.survival.EquipmentDeploymentBeaconEntity -> terminal.acceptInput(player, p.token, p.direction)
+                is com.example.sbwhelldiver.entity.HellbombEntity -> terminal.acceptInput(player, p.token, p.direction)
+            }
         }}}
     }
 }

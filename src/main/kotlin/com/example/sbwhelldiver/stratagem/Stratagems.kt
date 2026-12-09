@@ -28,6 +28,8 @@ object Stratagems {
     const val DOWN = 2
     const val LEFT = 3
     val definitions = listOf(
+        StratagemDefinition("fast_recon_vehicle", listOf(LEFT, DOWN, RIGHT, DOWN, RIGHT, DOWN, UP), StratagemCategory.BLUE),
+        StratagemDefinition("mini_missile_silo", listOf(DOWN, UP, RIGHT, DOWN, DOWN), StratagemCategory.BLUE),
         StratagemDefinition("orbital_gas_strike",listOf(RIGHT,RIGHT,DOWN,RIGHT),StratagemCategory.RED),
         StratagemDefinition("orbital_ems_strike",listOf(RIGHT,RIGHT,LEFT,DOWN),StratagemCategory.RED),
         StratagemDefinition("orbital_smoke_strike",listOf(RIGHT,RIGHT,DOWN,UP),StratagemCategory.RED),
@@ -53,6 +55,8 @@ object Stratagems {
         StratagemDefinition("flame_guard_dog", listOf(DOWN, UP, LEFT, UP, LEFT, LEFT), StratagemCategory.BLUE),
         StratagemDefinition("laser_guard_dog", listOf(DOWN, UP, LEFT, UP, RIGHT, RIGHT), StratagemCategory.BLUE),
         StratagemDefinition("supply_backpack", listOf(DOWN, LEFT, DOWN, UP, UP, DOWN), StratagemCategory.BLUE),
+        StratagemDefinition("c4_backpack", listOf(DOWN, RIGHT, UP, UP, RIGHT, UP), StratagemCategory.BLUE),
+        StratagemDefinition("hellbomb_backpack", listOf(DOWN, RIGHT, UP, UP, UP), StratagemCategory.BLUE),
         StratagemDefinition("jump_pack", listOf(DOWN, UP, UP, DOWN, UP), StratagemCategory.BLUE),
         StratagemDefinition("hover_pack", listOf(DOWN, UP, UP, DOWN, LEFT, RIGHT), StratagemCategory.BLUE),
         StratagemDefinition("ballistic_shield", listOf(DOWN, LEFT, DOWN, DOWN, UP, LEFT), StratagemCategory.BLUE),
@@ -83,6 +87,7 @@ object Stratagems {
     /** Built into every beacon ball; deliberately excluded from the four card slots. */
     val equipmentDeployment = StratagemDefinition("machine_deployment_beacon", com.example.sbwhelldiver.survival.MachineDeployment.callCode, StratagemCategory.BLUE)
     val resupply = StratagemDefinition("resupply",listOf(DOWN,DOWN,UP,RIGHT),StratagemCategory.BLUE)
+    val hellbomb = StratagemDefinition("hellbomb", listOf(DOWN, UP, LEFT, DOWN, UP, RIGHT, DOWN, UP), StratagemCategory.BLUE)
     val destroyerDirection = StratagemDefinition("destroyer_direction",listOf(UP,LEFT,RIGHT,DOWN))
     val destroyerManage = StratagemDefinition("destroyer_manage",listOf(LEFT,RIGHT))
     val destroyerDurations=listOf(
@@ -92,8 +97,8 @@ object Stratagems {
     fun isOrbital(id:String)=id.startsWith("orbital_")
     val eagleRearm = StratagemDefinition("eagle_rearm", listOf(UP, UP, LEFT, UP, RIGHT))
     fun commands(loadout: List<StratagemDefinition?>, hasEagles: Boolean = loadout.any { it?.id?.startsWith("eagle_") == true }): List<StratagemDefinition?> =
-        listOf(destroyerCall, equipmentDeployment, resupply) + (if (hasEagles) listOf(eagleRearm) + loadout else loadout)
-    fun get(id: String) = definitions.firstOrNull { it.id == id } ?: equipmentDeployment.takeIf { it.id == id } ?: resupply.takeIf { it.id == id }
+        listOf(destroyerCall, equipmentDeployment, resupply, hellbomb) + (if (hasEagles) listOf(eagleRearm) + loadout else loadout)
+    fun get(id: String) = definitions.firstOrNull { it.id == id } ?: equipmentDeployment.takeIf { it.id == id } ?: resupply.takeIf { it.id == id } ?: hellbomb.takeIf { it.id == id }
     fun fromItem(stack: ItemStack) = (stack.item as? StratagemItem)?.dropEntityId?.path?.let(::get)
     fun matching(loadout: List<StratagemDefinition?>, prefix: List<Int>) = loadout.filterNotNull().filter {
         prefix.size <= it.code.size && it.code.take(prefix.size) == prefix
@@ -141,6 +146,7 @@ object BeaconData {
         val id = data(stack).getString(SELECTED)
         if (id == Stratagems.equipmentDeployment.id) return Stratagems.equipmentDeployment
         if (id == Stratagems.resupply.id) return Stratagems.resupply
+        if (id == Stratagems.hellbomb.id) return Stratagems.hellbomb
         return loadout(stack).filterNotNull().firstOrNull { it.id == id }
     }
     fun activate(stack: ItemStack, def: StratagemDefinition) = update(stack) { it.putString(SELECTED, def.id) }

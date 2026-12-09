@@ -1,6 +1,7 @@
 package com.example.sbwhelldiver.mixin;
 
 import com.example.sbwhelldiver.item.BeaconQuickSlot;
+import com.example.sbwhelldiver.item.C4Loadout;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -17,12 +18,22 @@ abstract class BeaconInventoryMixin {
 
     @Inject(method = "getSelected", at = @At("HEAD"), cancellable = true)
     private void sbwHelldiver$selectedBeacon(CallbackInfoReturnable<ItemStack> callback) {
+        ItemStack remote = C4Loadout.INSTANCE.selected(this.player);
+        if (remote != null) {
+            callback.setReturnValue(remote);
+            return;
+        }
         ItemStack beacon = BeaconQuickSlot.INSTANCE.selected(this.player);
         if (beacon != null) callback.setReturnValue(beacon);
     }
 
     @Inject(method = "removeFromSelected", at = @At("HEAD"), cancellable = true)
     private void sbwHelldiver$dropSelectedBeacon(boolean entireStack, CallbackInfoReturnable<ItemStack> callback) {
+        if (C4Loadout.INSTANCE.selected(this.player) != null) {
+            C4Loadout.INSTANCE.deselect(this.player);
+            callback.setReturnValue(ItemStack.EMPTY);
+            return;
+        }
         ItemStack removed = BeaconQuickSlot.INSTANCE.removeSelected(this.player);
         if (removed != null) callback.setReturnValue(removed);
     }

@@ -3,9 +3,19 @@ package com.example.sbwhelldiver.client
 import com.example.sbwhelldiver.MOD_ID
 import com.example.sbwhelldiver.entity.AbstractHellpodEntity
 import com.example.sbwhelldiver.entity.HmgEmplacementEntity
+import com.example.sbwhelldiver.entity.FrvEntity
+import com.example.sbwhelldiver.entity.EmplacementAimMath
 import com.example.sbwhelldiver.network.BeaconNetwork
+import com.example.sbwhelldiver.network.FrvWindowAimPacket
+import com.example.sbwhelldiver.compat.TaczShieldAim
+import com.atsuishio.superbwarfare.item.gun.GunItem
+import net.neoforged.fml.ModList
 import com.example.sbwhelldiver.network.HmgInputPacket
 import com.atsuishio.superbwarfare.client.animation.AnimationPlayType
+import com.atsuishio.superbwarfare.event.ClientEventHandler
+import com.atsuishio.superbwarfare.init.ModKeyMappings
+import com.mojang.blaze3d.platform.InputConstants
+import net.minecraft.client.KeyMapping
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphics
 import net.minecraft.core.particles.ParticleTypes
@@ -17,6 +27,7 @@ import net.neoforged.neoforge.client.event.RenderGuiLayerEvent
 import net.neoforged.neoforge.client.event.RenderHandEvent
 import net.neoforged.neoforge.client.event.ViewportEvent
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers
+import net.neoforged.neoforge.client.settings.IKeyConflictContext
 import net.neoforged.bus.api.EventPriority
 import net.neoforged.bus.api.SubscribeEvent
 import net.neoforged.fml.common.EventBusSubscriber
@@ -32,31 +43,119 @@ import kotlin.math.*
 
 @EventBusSubscriber(modid=MOD_ID,value=[Dist.CLIENT])
 object HmgClient {
+    val frvFireRateKey = KeyMapping("key.sbw_helldiver.frv_fire_rate", object : IKeyConflictContext {
+        override fun isActive() = Minecraft.getInstance().screen == null && mountedFrv() != null
+        override fun conflicts(other: IKeyConflictContext) = other === this
+    }, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_B, "key.categories.sbw_helldiver")
+    private var changeFrvRate = false
     private class Effects { var serial=0;var feeding=false;var caseSerial=-1;var mountPose=0 }
     private val states=WeakHashMap<HmgEmplacementEntity,Effects>()
-    private var previous: HmgEmplacementEntity?=null
+    private var wasOperating = false
+    private var wasFrv = false
     private var projectedId=-1
     private var projectedX=0.0
     private var projectedY=0.0
+
     fun mounted()=Minecraft.getInstance().player?.vehicle as? HmgEmplacementEntity
+    fun mountedFrv(): FrvEntity? {
+        val player = Minecraft.getInstance().player ?: return null
+        return (player.vehicle as? FrvEntity)?.takeIf { !it.isWreck && it.isGunner(player) }
+    }
+
+    private fun operating() = mounted() != null || mountedFrv() != null
+
     fun aiming(): Boolean {
         val mc=Minecraft.getInstance()
-        return mounted()!=null && mc.screen==null && ((GLFW.glfwGetMouseButton(mc.window.window,GLFW.GLFW_MOUSE_BUTTON_RIGHT)==GLFW.GLFW_PRESS))
+        if (!operating() || mc.screen != null || !mc.mouseHandler.isMouseGrabbed) return false
+        if (mountedFrv() != null) return ClientEventHandler.zoomVehicle || physicalKeyDown(mc, ModKeyMappings.HOLD_ZOOM)
+        return GLFW.glfwGetMouseButton(mc.window.window, GLFW.GLFW_MOUSE_BUTTON_RIGHT) == GLFW.GLFW_PRESS
+    }
+    private fun physicalKeyDown(mc: Minecraft, mapping: KeyMapping): Boolean {
+        val key = mapping.key
+        if (mapping.isUnbound) return false
+        return when (key.type) {
+            InputConstants.Type.MOUSE -> GLFW.glfwGetMouseButton(mc.window.window, key.value) == GLFW.GLFW_PRESS
+            InputConstants.Type.KEYSYM -> InputConstants.isKeyDown(mc.window.window, key.value)
+            else -> mapping.isDown
+        }
+    }
+
+    private fun updatePassengerAim() {
+        val mc = Minecraft.getInstance()
+        val player = mc.player ?: return
+        val frv = player.vehicle as? FrvEntity ?: return
+        if (frv.windowSide(player) == 0) return
+        val stack = player.mainHandItem
+        val aiming = mc.screen == null && mc.mouseHandler.isMouseGrabbed && when {
+            stack.item is GunItem -> ClientEventHandler.zoom
+            ModList.get().isLoaded("tacz") && TaczShieldAim.isGun(stack) -> TaczDirectionalShield.aiming(player)
+            else -> false
+        }
+        if (frv.setWindowAimInput(player, aiming)) {
+            BeaconNetwork.CHANNEL.sendToServer(FrvWindowAimPacket(frv.id, aiming))
+        }
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST, receiveCanceled = true)
+    fun passengerAimMouse(event: InputEvent.MouseButton.Pre) = updatePassengerAim()
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    fun passengerAimMousePost(event: InputEvent.MouseButton.Post) = updatePassengerAim()
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    fun passengerAimKey(event: InputEvent.Key) = updatePassengerAim()
+
+    private fun frvOpticActive() = Minecraft.getInstance().options.cameraType.isFirstPerson && aiming()
+
+    @SubscribeEvent
+    fun fireRateKey(event: InputEvent.Key) {
+        if (event.action == GLFW.GLFW_PRESS && frvFireRateKey.keyConflictContext.isActive &&
+            frvFireRateKey.matches(event.key, event.scanCode)) changeFrvRate = true
     }
     @SubscribeEvent(priority=EventPriority.HIGHEST)
     fun interaction(event: InputEvent.InteractionKeyMappingTriggered) {
-        if(mounted()==null)return
-        event.isCanceled=true;event.setSwingHand(false)
+        if (!operating() && !(FrvEntity.isDriving(Minecraft.getInstance().player) &&
+            (event.isAttack || event.isUseItem))) return
+        event.isCanceled = true
+        event.setSwingHand(false)
     }
-    @SubscribeEvent fun hand(event: RenderHandEvent) { if(mounted()!=null)event.isCanceled=true }
-    @SubscribeEvent fun fov(event: ViewportEvent.ComputeFov) {
-        if(aiming())event.fov=Math.toDegrees(2.0*atan(tan(Math.toRadians(event.fov)*.5)/(mounted()?.aimZoom ?: 1.5)))
+    @SubscribeEvent fun hand(event: RenderHandEvent) { if(operating())event.isCanceled=true }
+    @SubscribeEvent
+    fun fov(event: ViewportEvent.ComputeFov) {
+        val frv = mountedFrv()
+        if (frv != null) {
+            // Superb Warfare applies the same zoom once its input handler sets the vehicle flag.
+            if (!ClientEventHandler.zoomVehicle && frvOpticActive()) {
+                event.fov /= frv.getDefaultZoom(Minecraft.getInstance().player)
+            }
+            return
+        }
+        val pod = mounted() ?: return
+        if (aiming()) {
+            event.fov = Math.toDegrees(2.0 * atan(tan(Math.toRadians(event.fov) * .5) / pod.aimZoom))
+        }
     }
     @SubscribeEvent fun tick(event: net.neoforged.neoforge.client.event.ClientTickEvent.Post) {
+        updatePassengerAim()
         val mc=Minecraft.getInstance();val pod=mounted()
-        if(pod!=null) {
+        if (FrvEntity.isDriving(mc.player)) {
+            ClientEventHandler.zoom = false
+            ClientEventHandler.holdingFireKey = false
+        }
+        val frv = mountedFrv()
+        val optic = frv != null && !frv.gunReloading && frvOpticActive()
+        val fire = mc.screen == null && mc.mouseHandler.isMouseGrabbed &&
+            GLFW.glfwGetMouseButton(mc.window.window, GLFW.GLFW_MOUSE_BUTTON_LEFT) == GLFW.GLFW_PRESS
+        if (frv != null) {
+            val player = mc.player ?: return
+            val nativeFire = mc.screen == null && mc.mouseHandler.isMouseGrabbed && physicalKeyDown(mc, ModKeyMappings.FIRE)
+            ClientEventHandler.holdFireVehicle = nativeFire
+            val aim = frv.gunnerViewAngles(player, 1f)
+            val vehicleDirection = EmplacementAimMath.direction(aim.x, aim.y)
+            BeaconNetwork.CHANNEL.sendToServer(HmgInputPacket(frv.id, player.yRot, player.xRot, false,
+                vehicleDirection, changeFrvRate, optic))
+        } else if(pod!=null) {
             val player=mc.player ?: return
-            val fire=mc.screen==null && ((mc.mouseHandler.isMouseGrabbed && GLFW.glfwGetMouseButton(mc.window.window,GLFW.GLFW_MOUSE_BUTTON_LEFT)==GLFW.GLFW_PRESS))
             val camera=pod.getCameraPosition(1f,player,false,mc.options.cameraType.isFirstPerson)
             // The optical camera follows the actual sight. Mouse input remains an
             // independent desired direction so mechanical lag cannot lock turning.
@@ -66,63 +165,131 @@ object HmgClient {
             val angles=pod.aimAnglesAt(target)
             BeaconNetwork.CHANNEL.sendToServer(HmgInputPacket(pod.id,angles.x,angles.y,fire,target))
             player.yBodyRot=pod.weaponYaw
-            // No hand use, breaking or repeated interaction packets while operating.
-            mc.options.keyAttack.isDown=false;mc.options.keyUse.isDown=false
-        } else if(previous!=null && previous?.isRemoved==false && mc.level!=null) {
-            mc.options.keyAttack.isDown=false;mc.options.keyUse.isDown=false
         }
-        previous=pod
+        if (frv == null && wasFrv) ClientEventHandler.holdFireVehicle = false
+        wasFrv = frv != null
+        changeFrvRate = false
+        val operatingNow = pod != null || frv != null
+        if (operatingNow || wasOperating) {
+            mc.options.keyAttack.isDown = false
+            mc.options.keyUse.isDown = false
+        }
+        wasOperating = operatingNow
     }
     @SubscribeEvent(priority=EventPriority.HIGHEST)
     fun overlay(event: RenderGuiLayerEvent.Pre) {
-        if(mounted()==null)return
-        val id=event.name
+        val id = event.name
+        val isItemBar = id == VanillaGuiLayers.HOTBAR || id == VanillaGuiLayers.SELECTED_ITEM_NAME ||
+            (id.namespace == MOD_ID && id.path == "beacon_quick_slot")
+        val mc = Minecraft.getInstance()
+        if (isItemBar && mc.options.cameraType.isFirstPerson && mc.cameraEntity === mc.player &&
+            FrvEntity.isDriving(mc.player)) {
+            event.isCanceled = true
+            return
+        }
+        if (!operating()) return
         if(id==VanillaGuiLayers.CROSSHAIR || id.namespace=="superbwarfare" || id.namespace=="tacz")event.isCanceled=true
     }
     @SubscribeEvent fun hud(event: net.neoforged.neoforge.client.event.RenderGuiEvent.Post) {
-        val pod=mounted() ?: return
+        val frv = mountedFrv()
+        val pod = mounted()
+        if (frv == null && pod == null) return
         val mc=Minecraft.getInstance();if(mc.options.hideGui)return
         val g=event.guiGraphics;val w=mc.window.guiScaledWidth;val h=mc.window.guiScaledHeight
-        g.drawString(mc.font,Component.translatable("hud.sbw_helldiver.hmg_ammo",pod.ammoRemaining,pod.ammunitionCapacity),12,h-42,0xfff4e9ca.toInt(),true)
-        if(aiming() && (pod !is com.example.sbwhelldiver.entity.GrenadierBattlementEntity || !pod.throughSight()))reticle(g,pod,w,h)
-    }
-    /** Project the gameplay firing solution with this world frame; never the mesh forward. */
-    @SubscribeEvent fun projectAim(event: RenderLevelStageEvent) {
-        if(event.stage!=RenderLevelStageEvent.Stage.AFTER_LEVEL)return
-        projectedId=-1
-        val pod=mounted() ?: return
-        if(!aiming())return
-        val partial=event.partialTick.getGameTimeDeltaPartialTick(false)
-        val point=pod.effectiveAimTarget(pod.nextBarrel,partial)
-        val delta=point.subtract(event.camera.position)
-        val clip=WorldHudProjection.matrix(event).transform(Vector4f(delta.x.toFloat(),delta.y.toFloat(),delta.z.toFloat(),1f))
-        val mc=Minecraft.getInstance()
-        val denominator=maxOf(.00001,abs(clip.w.toDouble()))
-        projectedX=clip.x/denominator*mc.window.guiScaledWidth*.5
-        projectedY=-clip.y/denominator*mc.window.guiScaledHeight*.5
-        if(clip.w<=0f) {
-            val length=hypot(projectedX,projectedY)
-            if(length<.001) { projectedX=1e6;projectedY=0.0 }
-            else {projectedX=projectedX/length*1e6;projectedY=projectedY/length*1e6}
+        if (frv != null) {
+            frvAmmoHud(g, frv, w, h)
+            if (!frv.gunReloading) reticle(g, frv.id, w, h, fixedBrackets = true)
+        } else if (pod != null) {
+            val ammo = Component.translatable("hud.sbw_helldiver.hmg_ammo", pod.ammoRemaining, pod.ammunitionCapacity)
+            g.drawString(mc.font, ammo, 12, h-42, 0xfff4e9ca.toInt(), true)
+            if (aiming() && (pod !is com.example.sbwhelldiver.entity.GrenadierBattlementEntity || !pod.throughSight())) {
+                reticle(g, pod.id, w, h)
+            }
         }
-        projectedId=pod.id
+    }
 
+    private fun frvAmmoHud(g: GuiGraphics, vehicle: FrvEntity, width: Int, height: Int) {
+        val font = Minecraft.getInstance().font
+        val color = 0xfff5f5ee.toInt()
+        val ammo = Component.translatable("hud.sbw_helldiver.frv_gun_ammo", vehicle.gunAmmo, vehicle.gunReserve * FrvEntity.BELT_CAPACITY)
+        val right = width - 12
+        val rowY = height - 42
+        g.drawString(font, ammo, right - font.width(ammo), rowY, color, true)
+        if (vehicle.gunReloading) {
+            val reload = Component.translatable("hud.sbw_helldiver.frv_gun_reload")
+            g.drawString(font, reload, right - font.width(reload), rowY - 11, color, true)
+        }
+        val bullets = vehicle.gunRateLevel
+        val iconX = right - (bullets * 6 - 3)
+        repeat(bullets) { index ->
+            val x = iconX + index * 6
+            val y = rowY + 11
+            // Tapered tip, straight case and a separate case rim.
+            g.fill(x + 2, y + 1, x + 3, y + 3, 0xc0000000.toInt())
+            g.fill(x + 1, y + 3, x + 4, y + 10, 0xc0000000.toInt())
+            g.fill(x + 1, y, x + 2, y + 2, color)
+            g.fill(x, y + 2, x + 3, y + 7, color)
+            g.fill(x, y + 8, x + 3, y + 9, color)
+        }
+    }
+    /** Project each mount's aim point through the rendered camera. */
+    @SubscribeEvent fun projectAim(event: RenderLevelStageEvent) {
+        if (event.stage != RenderLevelStageEvent.Stage.AFTER_LEVEL || ShaderPackCompat.shadowPass()) return
+        projectedId=-1
+        val frv = mountedFrv()
+        val partial=event.partialTick.getGameTimeDeltaPartialTick(false)
+        val mc = Minecraft.getInstance()
+        val mountId: Int
+        val aimPoint: Vec3
+        if (frv != null) {
+            if (frv.gunReloading) return
+            mountId = frv.id
+            aimPoint = frv.gunReticlePoint(mc.player ?: return, partial, event.camera.position)
+        } else {
+            val pod = mounted() ?: return
+            if (!aiming()) return
+            mountId = pod.id
+            aimPoint = pod.effectiveAimTarget(pod.nextBarrel, partial)
+        }
+        val delta = aimPoint.subtract(event.camera.position)
+        val clip = WorldHudProjection.matrix(event)
+            .transform(Vector4f(delta.x.toFloat(), delta.y.toFloat(), delta.z.toFloat(), 1f))
+        // Leave this frame unprojected if the aim point or camera matrix is invalid.
+        if (!clip.isFinite) return
+        val denominator = maxOf(.00001, abs(clip.w.toDouble()))
+        var x = clip.x / denominator * mc.window.guiScaledWidth * .5
+        var y = -clip.y / denominator * mc.window.guiScaledHeight * .5
+        if (clip.w <= 0f) {
+            val length = hypot(x, y)
+            if (length < .001) {
+                x = 1e6
+                y = 0.0
+            } else {
+                x = x / length * 1e6
+                y = y / length * 1e6
+            }
+        }
+        projectedX = x
+        projectedY = y
+        projectedId = mountId
     }
     private fun traceAim(pod:HmgEmplacementEntity,start:Vec3,direction:Vec3):Vec3 =
         com.example.sbwhelldiver.entity.EmplacementAimTrace.trace(pod,start,direction)
-    private fun reticle(g: GuiGraphics,pod: HmgEmplacementEntity,w: Int,h: Int) {
+    private fun reticle(g: GuiGraphics,mountId: Int,w: Int,h: Int,fixedBrackets: Boolean = false) {
         val centerX=w/2;val centerY=h/2
         val radius=minOf(w*.16,h*.16,64.0)
-        var dx=if(projectedId==pod.id)projectedX else 0.0
-        var dy=if(projectedId==pod.id)projectedY else 0.0
+        var dx=if(projectedId==mountId)projectedX else 0.0
+        var dy=if(projectedId==mountId)projectedY else 0.0
         val length=hypot(dx,dy)
-        if(length>radius) { dx=dx/length*radius;dy=dy/length*radius }
-        val spread=(16.0+minOf(20.0,hypot(dx,dy)*.33)).roundToInt()
+        if(!fixedBrackets && length>radius) { dx=dx/length*radius;dy=dy/length*radius }
+        val spread=if(fixedBrackets)16 else (16.0+minOf(20.0,hypot(dx,dy)*.33)).roundToInt()
         val white=0xfff5f5ee.toInt()
         fun bar(x:Int,y:Int,X:Int,Y:Int) { g.fill(x,y,X,Y,white) }
         bar(centerX-spread-10,centerY,centerX-spread,centerY+1)
         bar(centerX+spread,centerY,centerX+spread+10,centerY+1)
         bar(centerX,centerY,centerX+1,centerY+1)
+        // An off-screen FRV impact can project far beyond the GUI integer range.
+        if (abs(dx) > w * .5 + 4 || abs(dy) > h * .5 + 4) return
         val x=centerX+dx.roundToInt();val y=centerY+dy.roundToInt()
         ring(g,x,y,white)
     }

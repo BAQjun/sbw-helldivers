@@ -11,7 +11,7 @@ import net.minecraft.world.phys.BlockHitResult
 import net.minecraft.world.phys.EntityHitResult
 import net.minecraft.world.phys.Vec3
 
-open class MortarShellEntity(type: EntityType<out SmallCannonShellEntity>, level: Level) : SmallCannonShellEntity(type, level) {
+open class MortarShellEntity(type: EntityType<out SmallCannonShellEntity>, level: Level) : SmallCannonShellEntity(type, level), StratagemProjectileBlast {
     init {
         setDamage(2f)
         setExplosionDamage(64f)
@@ -74,14 +74,14 @@ open class MortarShellEntity(type: EntityType<out SmallCannonShellEntity>, level
     protected open fun impact(at: Vec3, destroyBlocks: Boolean) { SentryExplosion.explode(this, at,
         com.example.sbwhelldiver.config.TurretConfigs.get("mortar_sentry").innerRadius!!.get(), destroyBlocks) }
 
-    override fun causeExplode(vec3: Vec3) { impactPosition = vec3; impact(vec3, hasExplosionDestroy()) }
+    override fun explodeStratagem(vec3: Vec3) { impactPosition = vec3; impact(vec3, hasExplosionDestroy()) }
     override fun afterHitEntity(result: EntityHitResult) {
         impactPosition = result.location
         impact(result.location, false)
         discard()
     }
     override fun afterHitBlock(result: BlockHitResult) {
-        causeExplode(result.location)
+        explodeStratagem(result.location)
         discard()
     }
 }

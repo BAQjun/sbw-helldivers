@@ -1,0 +1,9 @@
+{
+  "GunType": "Special",
+  "Magazine": 1,
+  "Damage": 0,
+  "AutoReload": false,
+  "AmmoType": "empty",
+  "Icon": "sbw_helldiver:textures/gun_icon/c4_remote_icon.png",
+  "AvailablePerks": []
+}

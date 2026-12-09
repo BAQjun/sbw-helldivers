@@ -1,6 +1,8 @@
 package com.example.sbwhelldiver.porttest
 
+import com.example.sbwhelldiver.config.BlockDamageMode
 import com.example.sbwhelldiver.config.HelldiversConfig
+import com.example.sbwhelldiver.entity.GroundFireEntity
 import com.example.sbwhelldiver.entity.SentryExplosion
 import com.example.sbwhelldiver.effect.StatusEffectEvents
 import com.example.sbwhelldiver.init.*
@@ -17,6 +19,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes
 import net.minecraft.world.effect.MobEffectInstance
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.level.block.Blocks
+import net.minecraft.world.level.block.SnowLayerBlock
 import net.minecraft.world.phys.Vec3
 import net.neoforged.neoforge.gametest.*
 import net.neoforged.neoforge.event.tick.EntityTickEvent
@@ -46,23 +49,23 @@ object PortGameTests {
     }
     @JvmStatic @GameTest(template="port_test",timeoutTicks=30)
     fun explosionsRespectIndependentTerrainSetting(h:GameTestHelper) {
-        val own=HelldiversConfig.stratagemExplosionBlockDamage.get();val sbw=ExplosionConfig.EXPLOSION_DESTROY.get()
+        val own=HelldiversConfig.blockDamageMode();val sbw=ExplosionConfig.EXPLOSION_DESTROY.get()
         try {
             ExplosionConfig.EXPLOSION_DESTROY.set(false)
             val at=Vec3.atBottomCenterOf(h.absolutePos(BlockPos(40,180,40)));val block=BlockPos.containing(at)
             h.level.getChunk(block)
             val types=listOf(ModEntities.ORBITAL_SHELL.get(),ModEntities.ORBITAL_120_SHELL.get(),ModEntities.ORBITAL_NAPALM_SHELL.get(),ModEntities.EAGLE_BOMB.get(),ModEntities.EAGLE_110MM_ROCKET.get(),ModEntities.SENTRY_ROCKET.get(),ModEntities.MORTAR_SHELL.get())
-            for(enabled in listOf(false,true)) for(type in types) {
-                HelldiversConfig.stratagemExplosionBlockDamage.set(enabled)
+            for (mode in BlockDamageMode.entries) for(type in types) {
+                HelldiversConfig.setBlockDamageMode(mode)
                 h.level.setBlock(block,Blocks.DIRT.defaultBlockState(),3)
                 val victim=EntityType.RAVAGER.create(h.level)!!;victim.setPos(at.add(1.5,0.0,0.0));victim.isNoAi=true;victim.setNoGravity(true);h.level.addFreshEntity(victim)
                 val shell=type.create(h.level) as FastThrowableProjectile;shell.setPos(at);shell.setExplosionDamage(60f);shell.setExplosionRadius(3f)
                 try { val before=victim.health;SentryExplosion.explode(shell,at,2.0,true)
                     h.assertTrue(victim.health<before,"Explosion damage failed for $type")
-                    h.assertTrue(h.level.getBlockState(block).isAir==enabled,"Independent terrain setting failed for $type with enabled=$enabled")
+                    h.assertTrue(h.level.getBlockState(block).isAir == (mode == BlockDamageMode.FULL), "Independent terrain setting failed for $type in $mode")
                 } finally { shell.discard();victim.discard() }
             }
-        } finally { HelldiversConfig.stratagemExplosionBlockDamage.set(own);ExplosionConfig.EXPLOSION_DESTROY.set(sbw) }
+        } finally { HelldiversConfig.setBlockDamageMode(own);ExplosionConfig.EXPLOSION_DESTROY.set(sbw) }
         h.succeed()
     }
     @JvmStatic @GameTest(template="port_test",timeoutTicks=20)
@@ -109,4 +112,41 @@ object PortGameTests {
         }
         h.succeed()
     }
+
+    @JvmStatic @GameTest(template="port_test",timeoutTicks=20)
+    fun groundFireClearsOnlyAllowedCover(h: GameTestHelper) {
+        val oldMode = HelldiversConfig.blockDamageMode()
+        val level = h.level
+        val origin = h.absolutePos(BlockPos(4, 180, 4))
+        val snow = Blocks.SNOW.defaultBlockState().setValue(SnowLayerBlock.LAYERS, 4)
+        val covers = listOf(snow, Blocks.DANDELION.defaultBlockState(), Blocks.SHORT_GRASS.defaultBlockState(),
+            Blocks.STONE.defaultBlockState(), Blocks.WATER.defaultBlockState(), Blocks.AIR.defaultBlockState())
+        try {
+            for (mode in BlockDamageMode.entries) {
+                HelldiversConfig.setBlockDamageMode(mode)
+                for ((index, cover) in covers.withIndex()) {
+                    val pos = origin.east(index)
+                    level.setBlock(pos.below(), Blocks.GRASS_BLOCK.defaultBlockState(), 3)
+                    level.setBlock(pos, cover, 3)
+                    val at = Vec3.atBottomCenterOf(pos).add(0.0, if (cover == snow) .375 else 0.0, 0.0)
+                    val fire = GroundFireEntity.create(level, at)
+                    try {
+                        val expectFire = cover.isAir || (index < 3 && mode != BlockDamageMode.OFF)
+                        val expected = if (expectFire) ModBlocks.SENTRY_FIRE.get() else cover.block
+                        h.assertTrue(level.getBlockState(pos).`is`(expected), "$mode gave the wrong ground-fire result for $cover")
+                        if (expectFire) h.assertTrue(fire.coversCell(pos), "Missing fire tracker for $mode and $cover")
+                        h.assertTrue(level.getBlockState(pos.below()).`is`(Blocks.GRASS_BLOCK), "Ground fire removed the supporting block")
+                    } finally {
+                        fire.discard()
+                        level.removeBlock(pos, false)
+                        level.removeBlock(pos.below(), false)
+                    }
+                }
+            }
+        } finally {
+            HelldiversConfig.setBlockDamageMode(oldMode)
+        }
+        h.succeed()
+    }
+
 }

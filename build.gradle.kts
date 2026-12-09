@@ -59,8 +59,11 @@ neoForge {
             if (providers.gradleProperty("warpPackTests").isPresent) systemProperty("sbw_helldiver.warpPackTests", "true")
             if (providers.gradleProperty("resupplyTests").isPresent && !providers.gradleProperty("hoverPackTests").isPresent) systemProperty("sbw_helldiver.resupplyTests", "true")
             if (providers.gradleProperty("itemDeliveryTests").isPresent) systemProperty("sbw_helldiver.itemDeliveryTests", "true")
-            if (providers.gradleProperty("taczCompatTests").isPresent) systemProperty("sbw_helldiver.taczCompatTests", "true")
+            if (providers.gradleProperty("portTests").isPresent && providers.gradleProperty("taczCompatTests").isPresent) {
+                systemProperty("sbw_helldiver.taczClientProbe", "true")
+            }
             if (providers.gradleProperty("ballisticShieldTests").isPresent) systemProperty("sbw_helldiver.ballisticShieldTests", "true")
+            if (providers.gradleProperty("shieldMotionTests").isPresent) systemProperty("sbw_helldiver.shieldMotionTests", "true")
             if (providers.gradleProperty("rocketTests").isPresent) systemProperty("sbw_helldiver.rocketRegression", "true")
             if (providers.gradleProperty("explosionTests").isPresent) systemProperty("sbw_helldiver.explosionRegression", "true")
             if (providers.gradleProperty("destroyerTests").isPresent) systemProperty("sbw_helldiver.destroyerRegression", "true")
@@ -79,10 +82,14 @@ neoForge {
     }
     mods { create("sbw_helldiver") { sourceSet(sourceSets.main.get()); if (providers.gradleProperty("portTests").isPresent) sourceSet(portTest); if (providers.gradleProperty("taczCompatTests").isPresent) sourceSet(taczCompatTest) } }
 }
+val sbwDependency: Any = providers.gradleProperty("superbWarfareJar").orNull
+    ?.let { files(file(it)) }
+    ?: "maven.modrinth:superb-warfare:bl7W8fjU"
 val sbwApiSource = configurations.create("sbwApiSource") { isTransitive = false }
-val extractSbwApis = tasks.register<Copy>("extractSbwApis") {
+val extractSbwApis = tasks.register<Sync>("extractSbwApis") {
     from(provider { zipTree(sbwApiSource.singleFile) })
-    include("META-INF/jarjar/*geckolib*.jar", "META-INF/jarjar/*SimpleBedrockModel*.jar")
+    isCaseSensitive = false
+    include("META-INF/jarjar/*geckolib*.jar", "META-INF/jarjar/*simplebedrockmodel*.jar")
     eachFile { path = name }
     includeEmptyDirs = false
     into(layout.buildDirectory.dir("generated/sbw-api"))
@@ -96,9 +103,9 @@ dependencies {
     if (providers.gradleProperty("taczCompatTests").isPresent) runtimeOnly("maven.modrinth:timeless-and-classics-zero:O2Pfsh6w")
     compileOnly("net.createmod.ponder:ponder-neoforge:1.0.87+mc1.21.1") { isTransitive = false }
     compileOnly("maven.modrinth:jei:UJRXzDfp") { isTransitive = false }
-    add("sbwApiSource", "maven.modrinth:superb-warfare:bl7W8fjU")
+    add("sbwApiSource", sbwDependency)
     implementation("thedarkcolour:kotlinforforge-neoforge:5.10.0")
-    implementation("maven.modrinth:superb-warfare:bl7W8fjU")
+    implementation(sbwDependency)
     compileOnly(embeddedSbwApis)
     compileOnly("com.maydaymemory:mae:1.1.4") {
         exclude(group = "com.google.code.findbugs", module = "jsr305")

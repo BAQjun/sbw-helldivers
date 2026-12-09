@@ -1,5 +1,6 @@
 package com.example.sbwhelldiver.gametest
 
+import com.example.sbwhelldiver.config.BlockDamageMode
 import com.example.sbwhelldiver.config.HelldiversConfig
 import com.example.sbwhelldiver.entity.SentryExplosion
 import com.example.sbwhelldiver.init.ModEntities
@@ -79,11 +80,12 @@ object ExplosionBlockDamageGameTests {
     @JvmStatic @GameTest(templateNamespace="sbw_helldiver_config",template="sentry_test",timeoutTicks=10,batch="block_damage_permissions")
     fun onlyOperatorsCanChangeBlockDamageAndPacketsPreserveQueries(h:GameTestHelper){
         val player=FakePlayerFactory.get(h.level,GameProfile(UUID.randomUUID(),"BlockDamagePermission"))
-        val original=HelldiversConfig.stratagemExplosionBlockDamage.get()
-        h.assertTrue(!ExplosionBlockDamageSettings.update(player,!original)&&HelldiversConfig.stratagemExplosionBlockDamage.get()==original,"Ordinary player changed world protection")
-        for(value in listOf(null,false,true)){
+        val original = HelldiversConfig.blockDamageMode()
+        h.assertTrue(!ExplosionBlockDamageSettings.update(player, original.next()) && HelldiversConfig.blockDamageMode() == original,
+            "Ordinary player changed world protection")
+        for (value in listOf(null) + BlockDamageMode.entries) {
             val buffer=FriendlyByteBuf(Unpooled.buffer())
-            try{ExplosionBlockDamageRequestPacket(value).encode(buffer);h.assertTrue(ExplosionBlockDamageRequestPacket.decode(buffer).enabled==value,"Request packet lost query or boolean")}finally{buffer.release()}
+            try{ExplosionBlockDamageRequestPacket(value).encode(buffer);h.assertTrue(ExplosionBlockDamageRequestPacket.decode(buffer).mode==value,"Request packet lost query or mode")}finally{buffer.release()}
         }
         player.discard();h.succeed()
     }

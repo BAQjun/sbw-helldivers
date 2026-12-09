@@ -6,6 +6,7 @@ import com.tacz.guns.util.InputExtraCheck;
 import com.tacz.guns.client.event.CameraSetupEvent;
 import net.minecraft.client.Minecraft;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.level.storage.LevelResource;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -19,9 +20,11 @@ public final class TaczClientProbe {
     private static int ticks;
     private static boolean done;
     @SubscribeEvent public static void tick(ClientTickEvent.Post event) throws Exception {
-        if (!Boolean.getBoolean("sbw_helldiver.taczCompatTests") || Boolean.getBoolean("sbw_helldiver.ballisticShieldTests") || done) return;
-        var mc=Minecraft.getInstance();
-        if(mc.player==null || mc.level==null || mc.screen!=null || ++ticks<120)return;
+        if (!Boolean.getBoolean("sbw_helldiver.taczClientProbe") || Boolean.getBoolean("sbw_helldiver.ballisticShieldTests") || done) return;
+        var mc = Minecraft.getInstance();
+        var server = mc.getSingleplayerServer();
+        if (server == null || !server.getWorldPath(LevelResource.ROOT).normalize().getFileName().toString().equals("port-client-test")) return;
+        if (mc.player == null || mc.level == null || mc.screen != null || mc.player.isPassenger() || ++ticks < 120) return;
         for (String name : new String[]{"InputExtraCheck", "CameraSetupEvent", "RenderCrosshairEvent"}) {
             String pkg=name.equals("InputExtraCheck") ? "com.tacz.guns.util." : "com.tacz.guns.client.event.";
             if(java.util.Arrays.stream(Class.forName(pkg+name).getDeclaredMethods()).noneMatch(m->m.getName().contains("helldivers$")))

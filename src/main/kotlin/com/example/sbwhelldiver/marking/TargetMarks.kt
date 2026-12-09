@@ -1,6 +1,7 @@
 package com.example.sbwhelldiver.marking
 
 import com.example.sbwhelldiver.MOD_ID
+import com.example.sbwhelldiver.entity.C4ChargeEntity
 import com.example.sbwhelldiver.entity.SentryHellpodEntity
 import com.example.sbwhelldiver.network.BeaconNetwork
 import com.example.sbwhelldiver.network.MarkSnapshotPacket
@@ -53,7 +54,7 @@ object TargetMarks {
         val limit=if(block.type==HitResult.Type.MISS)RANGE*RANGE else start.distanceToSqr(block.location)
         var best=limit;var target:Entity?=null;var at=block.location
         for(e in level.getEntities(player,AABB(start,end).inflate(1.0)){
-            (it is LivingEntity||it is AbstractHellpodEntity)&&it!==player&&it.isAlive&&!it.isSpectator&&!it.isRemoved&&!it.isPassengerOfSameVehicle(player)
+            (it is LivingEntity||it is AbstractHellpodEntity||it is C4ChargeEntity)&&it!==player&&it.isAlive&&!it.isSpectator&&!it.isRemoved&&!it.isPassengerOfSameVehicle(player)
         }){
             val box=e.boundingBox.inflate(.12);val hit=if(box.contains(start))start else box.clip(start,end).orElse(null) ?: continue
             val distance=start.distanceToSqr(hit)
@@ -80,11 +81,12 @@ object TargetMarks {
             if(java.lang.Boolean.getBoolean("sbw_helldiver.markSmokeTest"))com.example.sbwhelldiver.LOGGER.info("MARK_HIT {}",hit)
             if(hit==null)return
             put(level,player.uuid,hit.first,hit.second)
-            sound=if(hit.first is Enemy)0 else if(hit.first==null)2 else 1
+            sound=if(isRedMark(hit.first))0 else if(hit.first==null)2 else 1
         }
         sync(level)
         BeaconNetwork.CHANNEL.send(PacketTargets.DIMENSION.with {level.dimension()},com.example.sbwhelldiver.network.MarkFeedbackPacket(sound))
     }
+    private fun isRedMark(entity:Entity?)=entity is Enemy||entity is C4ChargeEntity
     private fun finite(v:Vec3)=v.x.isFinite()&&v.y.isFinite()&&v.z.isFinite()
     private fun compatible(sentry:SentryHellpodEntity,m:Mark):Boolean {
         val owner=sentry.owner as? net.minecraft.world.entity.player.Player ?: return true
@@ -103,7 +105,7 @@ object TargetMarks {
     }
     fun views(level:ServerLevel):List<View> = all(level).filter {visible(level,it)}.map {m->
         val e=resolve(level,m)
-        View(m.owner,m.serial,e?.id ?: -1,m.target,point(level,m)!!,e is Enemy,
+        View(m.owner,m.serial,e?.id ?: -1,m.target,point(level,m)!!,isRedMark(e),
             e?.displayName ?: Component.translatable("hud.sbw_helldiver.special_location"),(m.expires-level.gameTime).toInt(),if(e is AbstractHellpodEntity && !e.profile.isSupply) "textures/item/${e.profile.id}_stratagem.png" else "")
     }
     fun sync(level:ServerLevel){BeaconNetwork.CHANNEL.send(PacketTargets.DIMENSION.with {level.dimension()},MarkSnapshotPacket(level.dimension().location(),views(level)))}

@@ -2,6 +2,9 @@ package com.example.sbwhelldiver.mixin;
 
 import com.atsuishio.superbwarfare.entity.projectile.FastThrowableProjectile;
 import com.atsuishio.superbwarfare.tools.CustomExplosion;
+import com.example.sbwhelldiver.entity.ArmedHellbombBackpackEntity;
+import com.example.sbwhelldiver.entity.HellbombEntity;
+import com.example.sbwhelldiver.entity.C4ChargeEntity;
 import com.example.sbwhelldiver.config.HelldiversConfig;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.entity.Entity;
@@ -23,7 +26,9 @@ public abstract class StratagemExplosionBuilderMixin {
             CallbackInfoReturnable<Explosion.BlockInteraction> callback) {
         StratagemExplosionBuilderMixin self = (StratagemExplosionBuilderMixin) (Object) builder;
         Entity source = self.directSource;
-        if (source instanceof FastThrowableProjectile
+        if (source instanceof HellbombEntity || source instanceof ArmedHellbombBackpackEntity
+                || source instanceof C4ChargeEntity
+                || source instanceof FastThrowableProjectile
                 && BuiltInRegistries.ENTITY_TYPE.getKey(source.getType()).getNamespace().equals("sbw_helldiver")) {
             callback.setReturnValue(self.destroyBlock && HelldiversConfig.INSTANCE.getStratagemExplosionBlockDamage().get()
                 ? Explosion.BlockInteraction.DESTROY : Explosion.BlockInteraction.KEEP);

@@ -11,7 +11,7 @@ import net.minecraft.world.phys.BlockHitResult
 import net.minecraft.world.phys.EntityHitResult
 import net.minecraft.world.phys.Vec3
 
-open class SentryCannonShellEntity(type: EntityType<out SmallCannonShellEntity>, level: Level) : SmallCannonShellEntity(type, level) {
+open class SentryCannonShellEntity(type: EntityType<out SmallCannonShellEntity>, level: Level) : SmallCannonShellEntity(type, level), StratagemProjectileBlast {
     protected open val configId get() = "autocannon_sentry"
     protected open val innerBlastRadius get() = com.example.sbwhelldiver.config.TurretConfigs.get(configId).innerRadius!!.get()
     protected open val explosionParticleType: com.atsuishio.superbwarfare.tools.ParticleTool.ParticleType? get() = null
@@ -77,18 +77,20 @@ open class SentryCannonShellEntity(type: EntityType<out SmallCannonShellEntity>,
         val target = level().getEntitiesOfClass(Projectile::class.java, boundingBox.inflate(.5).expandTowards(velocity)) {
             it !== this && it !is SmallCannonShellEntity && (it.bbWidth >= .3f || it.bbHeight >= .3f)
         }.minByOrNull { it.position().distanceToSqr(position()) } ?: return
-        causeExplode(target.position())
+        explodeStratagem(target.position())
         if (target is DestroyableProjectile) performDamage(target, getDamage(), false) else target.discard()
         discard()
     }
 
-    override fun causeExplode(vec3: Vec3) = SentryExplosion.explode(this, vec3, innerBlastRadius, hasExplosionDestroy(), particleType = explosionParticleType)
+    open val blastClass get() = SentryExplosion.BlastClass.STANDARD
+
+    override fun explodeStratagem(vec3: Vec3) = SentryExplosion.explode(this, vec3, innerBlastRadius, hasExplosionDestroy(), particleType = explosionParticleType)
     override fun afterHitEntity(result: EntityHitResult) {
         SentryExplosion.explode(this, result.location, innerBlastRadius, false, particleType = explosionParticleType)
         discard()
     }
     override fun afterHitBlock(result: BlockHitResult) {
-        causeExplode(result.location)
+        explodeStratagem(result.location)
         discard()
     }
 }

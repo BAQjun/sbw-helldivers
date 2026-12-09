@@ -6,7 +6,7 @@ import com.tacz.guns.api.item.IGun;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
-/** Resolved only when TaCZ is installed. Uses its synchronized ADS state. */
+/** Resolved only when TaCZ is installed. Uses its synchronized gun state. */
 public final class TaczShieldAim {
     private TaczShieldAim() {}
 
@@ -16,6 +16,10 @@ public final class TaczShieldAim {
 
     public static boolean aiming(Player player) {
         return IGunOperator.fromLivingEntity(player).getSynIsAiming();
+    }
+
+    public static boolean reloading(Player player) {
+        return IGunOperator.fromLivingEntity(player).getSynReloadState().getStateType().isReloading();
     }
 
     public static boolean isSupportedGun(ItemStack stack) {

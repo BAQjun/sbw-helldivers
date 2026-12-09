@@ -6393,5 +6393,1601 @@
         "attenuation_distance": 24
       }
     ]
+  },
+  "sfx_hellbomb_mechanism": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:original/hellbomb/1020539979",
+        "stream": false,
+        "volume": 0.58,
+        "attenuation_distance": 40
+      },
+      {
+        "name": "sbw_helldiver:original/hellbomb/161963560",
+        "stream": false,
+        "volume": 0.58,
+        "attenuation_distance": 40
+      },
+      {
+        "name": "sbw_helldiver:original/hellbomb/845750554",
+        "stream": false,
+        "volume": 0.58,
+        "attenuation_distance": 40
+      },
+      {
+        "name": "sbw_helldiver:original/hellbomb/274478069",
+        "stream": false,
+        "volume": 0.58,
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "sfx_hellbomb_open": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:original/hellbomb/175720904",
+        "stream": false,
+        "volume": 0.56,
+        "attenuation_distance": 40
+      },
+      {
+        "name": "sbw_helldiver:original/hellbomb/514871269",
+        "stream": false,
+        "volume": 0.56,
+        "attenuation_distance": 40
+      },
+      {
+        "name": "sbw_helldiver:original/hellbomb/730578178",
+        "stream": false,
+        "volume": 0.56,
+        "attenuation_distance": 40
+      },
+      {
+        "name": "sbw_helldiver:original/hellbomb/460571573",
+        "stream": false,
+        "volume": 0.56,
+        "attenuation_distance": 40
+      },
+      {
+        "name": "sbw_helldiver:original/hellbomb/365861043",
+        "stream": false,
+        "volume": 0.56,
+        "attenuation_distance": 40
+      },
+      {
+        "name": "sbw_helldiver:original/hellbomb/162016407",
+        "stream": false,
+        "volume": 0.56,
+        "attenuation_distance": 40
+      },
+      {
+        "name": "sbw_helldiver:original/hellbomb/812263676",
+        "stream": false,
+        "volume": 0.56,
+        "attenuation_distance": 40
+      },
+      {
+        "name": "sbw_helldiver:original/hellbomb/235481982",
+        "stream": false,
+        "volume": 0.56,
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "sfx_hellbomb_release": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:original/hellbomb/582503791",
+        "stream": false,
+        "volume": 0.59,
+        "attenuation_distance": 40
+      },
+      {
+        "name": "sbw_helldiver:original/hellbomb/1068188944",
+        "stream": false,
+        "volume": 0.59,
+        "attenuation_distance": 40
+      },
+      {
+        "name": "sbw_helldiver:original/hellbomb/758612896",
+        "stream": false,
+        "volume": 0.59,
+        "attenuation_distance": 40
+      },
+      {
+        "name": "sbw_helldiver:original/hellbomb/351626065",
+        "stream": false,
+        "volume": 0.59,
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "sfx_hellbomb_motor": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:original/hellbomb/136880264",
+        "stream": false,
+        "volume": 0.66,
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "sfx_hellbomb_motor_drive": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:original/hellbomb/590860409",
+        "stream": false,
+        "volume": 0.55,
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "sfx_hellbomb_armed": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:original/hellbomb/881240409",
+        "stream": false,
+        "volume": 0.54,
+        "attenuation_distance": 48
+      },
+      {
+        "name": "sbw_helldiver:original/hellbomb/435363363",
+        "stream": false,
+        "volume": 0.54,
+        "attenuation_distance": 48
+      },
+      {
+        "name": "sbw_helldiver:original/hellbomb/502101128",
+        "stream": false,
+        "volume": 0.54,
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "sfx_hellbomb_warning": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:original/hellbomb/535429987",
+        "stream": false,
+        "volume": 0.69,
+        "attenuation_distance": 55
+      }
+    ]
+  },
+  "sfx_hellbomb_final": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:original/hellbomb/12444099",
+        "stream": false,
+        "volume": 0.62,
+        "attenuation_distance": 68
+      },
+      {
+        "name": "sbw_helldiver:original/hellbomb/621551251",
+        "stream": false,
+        "volume": 0.62,
+        "attenuation_distance": 68
+      },
+      {
+        "name": "sbw_helldiver:original/hellbomb/238852735",
+        "stream": false,
+        "volume": 0.62,
+        "attenuation_distance": 68
+      },
+      {
+        "name": "sbw_helldiver:original/hellbomb/158663689",
+        "stream": false,
+        "volume": 0.62,
+        "attenuation_distance": 68
+      }
+    ]
+  },
+  "sfx_hellbomb_pack_open": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:original/hellbomb/506477685",
+        "stream": false,
+        "volume": 0.48,
+        "attenuation_distance": 36
+      },
+      {
+        "name": "sbw_helldiver:original/hellbomb/429658647",
+        "stream": false,
+        "volume": 0.48,
+        "attenuation_distance": 36
+      }
+    ]
+  },
+  "sfx_hellbomb_pack_actuator": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:original/hellbomb/264722866",
+        "stream": false,
+        "volume": 0.37,
+        "attenuation_distance": 36
+      },
+      {
+        "name": "sbw_helldiver:original/hellbomb/442334852",
+        "stream": false,
+        "volume": 0.37,
+        "attenuation_distance": 36
+      },
+      {
+        "name": "sbw_helldiver:original/hellbomb/334124773",
+        "stream": false,
+        "volume": 0.37,
+        "attenuation_distance": 36
+      },
+      {
+        "name": "sbw_helldiver:original/hellbomb/978870573",
+        "stream": false,
+        "volume": 0.37,
+        "attenuation_distance": 36
+      },
+      {
+        "name": "sbw_helldiver:original/hellbomb/346914537",
+        "stream": false,
+        "volume": 0.37,
+        "attenuation_distance": 36
+      }
+    ]
+  },
+  "sfx_hellbomb_pack_warning": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:original/hellbomb/109994108",
+        "stream": false,
+        "volume": 0.45,
+        "attenuation_distance": 40
+      },
+      {
+        "name": "sbw_helldiver:original/hellbomb/367780414",
+        "stream": false,
+        "volume": 0.45,
+        "attenuation_distance": 40
+      },
+      {
+        "name": "sbw_helldiver:original/hellbomb/228790355",
+        "stream": false,
+        "volume": 0.45,
+        "attenuation_distance": 40
+      },
+      {
+        "name": "sbw_helldiver:original/hellbomb/431154119",
+        "stream": false,
+        "volume": 0.45,
+        "attenuation_distance": 40
+      },
+      {
+        "name": "sbw_helldiver:original/hellbomb/514850265",
+        "stream": false,
+        "volume": 0.45,
+        "attenuation_distance": 40
+      },
+      {
+        "name": "sbw_helldiver:original/hellbomb/933578028",
+        "stream": false,
+        "volume": 0.45,
+        "attenuation_distance": 40
+      },
+      {
+        "name": "sbw_helldiver:original/hellbomb/593502661",
+        "stream": false,
+        "volume": 0.45,
+        "attenuation_distance": 40
+      },
+      {
+        "name": "sbw_helldiver:original/hellbomb/841782833",
+        "stream": false,
+        "volume": 0.45,
+        "attenuation_distance": 40
+      },
+      {
+        "name": "sbw_helldiver:original/hellbomb/437001170",
+        "stream": false,
+        "volume": 0.45,
+        "attenuation_distance": 40
+      },
+      {
+        "name": "sbw_helldiver:original/hellbomb/523977913",
+        "stream": false,
+        "volume": 0.45,
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "sfx_hellbomb_pack_final": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:original/hellbomb/872552608",
+        "stream": false,
+        "volume": 0.51,
+        "attenuation_distance": 48
+      },
+      {
+        "name": "sbw_helldiver:original/hellbomb/249952871",
+        "stream": false,
+        "volume": 0.51,
+        "attenuation_distance": 48
+      },
+      {
+        "name": "sbw_helldiver:original/hellbomb/625664311",
+        "stream": false,
+        "volume": 0.51,
+        "attenuation_distance": 48
+      },
+      {
+        "name": "sbw_helldiver:original/hellbomb/944791933",
+        "stream": false,
+        "volume": 0.51,
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "sfx_hellbomb_pack_final_mechanism": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:original/hellbomb/660246721",
+        "stream": false,
+        "volume": 0.33,
+        "attenuation_distance": 45
+      },
+      {
+        "name": "sbw_helldiver:original/hellbomb/288615656",
+        "stream": false,
+        "volume": 0.33,
+        "attenuation_distance": 45
+      },
+      {
+        "name": "sbw_helldiver:original/hellbomb/142903859",
+        "stream": false,
+        "volume": 0.33,
+        "attenuation_distance": 45
+      }
+    ]
+  },
+  "sfx_hellbomb_pack_blast": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:original/hellbomb/980031546",
+        "stream": false,
+        "volume": 0.78,
+        "attenuation_distance": 144
+      },
+      {
+        "name": "sbw_helldiver:original/hellbomb/946230994",
+        "stream": false,
+        "volume": 0.78,
+        "attenuation_distance": 144
+      },
+      {
+        "name": "sbw_helldiver:original/hellbomb/788031798",
+        "stream": false,
+        "volume": 0.78,
+        "attenuation_distance": 144
+      },
+      {
+        "name": "sbw_helldiver:original/hellbomb/987517435",
+        "stream": false,
+        "volume": 0.78,
+        "attenuation_distance": 144
+      },
+      {
+        "name": "sbw_helldiver:original/hellbomb/1014232835",
+        "stream": false,
+        "volume": 0.78,
+        "attenuation_distance": 144
+      },
+      {
+        "name": "sbw_helldiver:original/hellbomb/871179177",
+        "stream": false,
+        "volume": 0.78,
+        "attenuation_distance": 144
+      }
+    ]
+  },
+  "sfx_hellbomb_pack_blast_close": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:original/hellbomb/35223242",
+        "stream": false,
+        "volume": 0.4,
+        "attenuation_distance": 72
+      },
+      {
+        "name": "sbw_helldiver:original/hellbomb/388459848",
+        "stream": false,
+        "volume": 0.4,
+        "attenuation_distance": 72
+      },
+      {
+        "name": "sbw_helldiver:original/hellbomb/1008381278",
+        "stream": false,
+        "volume": 0.4,
+        "attenuation_distance": 72
+      },
+      {
+        "name": "sbw_helldiver:original/hellbomb/857722295",
+        "stream": false,
+        "volume": 0.4,
+        "attenuation_distance": 72
+      }
+    ]
+  },
+  "sfx_hellbomb_pack_alarm_tone": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:original/hellbomb/591100052",
+        "stream": false,
+        "volume": 0.93,
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "sfx_hellbomb_pack_alarm_swell": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:original/hellbomb/835498323",
+        "stream": false,
+        "volume": 0.45,
+        "attenuation_distance": 52
+      },
+      {
+        "name": "sbw_helldiver:original/hellbomb/593247007",
+        "stream": false,
+        "volume": 0.45,
+        "attenuation_distance": 52
+      },
+      {
+        "name": "sbw_helldiver:original/hellbomb/490914313",
+        "stream": false,
+        "volume": 0.45,
+        "attenuation_distance": 52
+      }
+    ]
+  },
+  "sfx_hellbomb_pack_blast_start": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:original/hellbomb/742375789",
+        "stream": false,
+        "volume": 0.35,
+        "attenuation_distance": 58
+      },
+      {
+        "name": "sbw_helldiver:original/hellbomb/109682359",
+        "stream": false,
+        "volume": 0.35,
+        "attenuation_distance": 58
+      },
+      {
+        "name": "sbw_helldiver:original/hellbomb/532036633",
+        "stream": false,
+        "volume": 0.35,
+        "attenuation_distance": 58
+      },
+      {
+        "name": "sbw_helldiver:original/hellbomb/169925521",
+        "stream": false,
+        "volume": 0.35,
+        "attenuation_distance": 58
+      },
+      {
+        "name": "sbw_helldiver:original/hellbomb/1047743537",
+        "stream": false,
+        "volume": 0.35,
+        "attenuation_distance": 58
+      },
+      {
+        "name": "sbw_helldiver:original/hellbomb/1022917108",
+        "stream": false,
+        "volume": 0.35,
+        "attenuation_distance": 58
+      }
+    ]
+  },
+  "sfx_hellbomb_pack_blast_low": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:original/hellbomb/466567489",
+        "stream": false,
+        "volume": 0.34,
+        "attenuation_distance": 100
+      },
+      {
+        "name": "sbw_helldiver:original/hellbomb/307074384",
+        "stream": false,
+        "volume": 0.34,
+        "attenuation_distance": 100
+      },
+      {
+        "name": "sbw_helldiver:original/hellbomb/635083596",
+        "stream": false,
+        "volume": 0.34,
+        "attenuation_distance": 100
+      }
+    ]
+  },
+  "sfx_hellbomb_pack_blast_tail": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:original/hellbomb/138061181",
+        "stream": false,
+        "volume": 0.24,
+        "attenuation_distance": 144
+      },
+      {
+        "name": "sbw_helldiver:original/hellbomb/390143287",
+        "stream": false,
+        "volume": 0.24,
+        "attenuation_distance": 144
+      },
+      {
+        "name": "sbw_helldiver:original/hellbomb/690449995",
+        "stream": false,
+        "volume": 0.24,
+        "attenuation_distance": 144
+      },
+      {
+        "name": "sbw_helldiver:original/hellbomb/389273539",
+        "stream": false,
+        "volume": 0.24,
+        "attenuation_distance": 144
+      },
+      {
+        "name": "sbw_helldiver:original/hellbomb/886056408",
+        "stream": false,
+        "volume": 0.24,
+        "attenuation_distance": 144
+      },
+      {
+        "name": "sbw_helldiver:original/hellbomb/982538270",
+        "stream": false,
+        "volume": 0.24,
+        "attenuation_distance": 144
+      }
+    ]
+  },
+  "sfx_hellbomb_pack_blast_echo": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:original/hellbomb/962060451",
+        "stream": false,
+        "volume": 0.18,
+        "attenuation_distance": 144
+      },
+      {
+        "name": "sbw_helldiver:original/hellbomb/830043764",
+        "stream": false,
+        "volume": 0.18,
+        "attenuation_distance": 144
+      },
+      {
+        "name": "sbw_helldiver:original/hellbomb/877161888",
+        "stream": false,
+        "volume": 0.18,
+        "attenuation_distance": 144
+      },
+      {
+        "name": "sbw_helldiver:original/hellbomb/1045203190",
+        "stream": false,
+        "volume": 0.18,
+        "attenuation_distance": 144
+      }
+    ]
+  },
+  "sfx_c4_draw": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:original/c4/602064608",
+        "stream": false,
+        "volume": 0.62,
+        "attenuation_distance": 16
+      },
+      {
+        "name": "sbw_helldiver:original/c4/581450666",
+        "stream": false,
+        "volume": 0.62,
+        "attenuation_distance": 16
+      },
+      {
+        "name": "sbw_helldiver:original/c4/618780474",
+        "stream": false,
+        "volume": 0.62,
+        "attenuation_distance": 16
+      },
+      {
+        "name": "sbw_helldiver:original/c4/351008491",
+        "stream": false,
+        "volume": 0.62,
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "sfx_c4_stow": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:original/c4/4550125",
+        "stream": false,
+        "volume": 0.42,
+        "attenuation_distance": 16
+      },
+      {
+        "name": "sbw_helldiver:original/c4/747548278",
+        "stream": false,
+        "volume": 0.42,
+        "attenuation_distance": 16
+      },
+      {
+        "name": "sbw_helldiver:original/c4/503375311",
+        "stream": false,
+        "volume": 0.42,
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "sfx_c4_reload": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:original/c4/215197054",
+        "stream": false,
+        "volume": 0.6,
+        "attenuation_distance": 16
+      },
+      {
+        "name": "sbw_helldiver:original/c4/67603014",
+        "stream": false,
+        "volume": 0.6,
+        "attenuation_distance": 16
+      },
+      {
+        "name": "sbw_helldiver:original/c4/828512731",
+        "stream": false,
+        "volume": 0.6,
+        "attenuation_distance": 16
+      },
+      {
+        "name": "sbw_helldiver:original/c4/879411507",
+        "stream": false,
+        "volume": 0.6,
+        "attenuation_distance": 16
+      },
+      {
+        "name": "sbw_helldiver:original/c4/634829071",
+        "stream": false,
+        "volume": 0.6,
+        "attenuation_distance": 16
+      },
+      {
+        "name": "sbw_helldiver:original/c4/813787763",
+        "stream": false,
+        "volume": 0.6,
+        "attenuation_distance": 16
+      },
+      {
+        "name": "sbw_helldiver:original/c4/1028806362",
+        "stream": false,
+        "volume": 0.6,
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "sfx_c4_throw": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:original/c4/178401891",
+        "stream": false,
+        "volume": 0.6,
+        "attenuation_distance": 20
+      },
+      {
+        "name": "sbw_helldiver:original/c4/366060166",
+        "stream": false,
+        "volume": 0.6,
+        "attenuation_distance": 20
+      },
+      {
+        "name": "sbw_helldiver:original/c4/468478610",
+        "stream": false,
+        "volume": 0.6,
+        "attenuation_distance": 20
+      },
+      {
+        "name": "sbw_helldiver:original/c4/61338380",
+        "stream": false,
+        "volume": 0.6,
+        "attenuation_distance": 20
+      },
+      {
+        "name": "sbw_helldiver:original/c4/72220504",
+        "stream": false,
+        "volume": 0.6,
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "sfx_c4_attach": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:original/c4/1052380642",
+        "stream": false,
+        "volume": 0.58,
+        "attenuation_distance": 24
+      },
+      {
+        "name": "sbw_helldiver:original/c4/826923457",
+        "stream": false,
+        "volume": 0.58,
+        "attenuation_distance": 24
+      },
+      {
+        "name": "sbw_helldiver:original/c4/792346784",
+        "stream": false,
+        "volume": 0.58,
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "sfx_c4_trigger": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:original/c4/313835268",
+        "stream": false,
+        "volume": 0.52,
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "sfx_c4_blast": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:original/c4/109640305",
+        "stream": false,
+        "volume": 0.8,
+        "attenuation_distance": 64
+      },
+      {
+        "name": "sbw_helldiver:original/c4/587940638",
+        "stream": false,
+        "volume": 0.8,
+        "attenuation_distance": 64
+      },
+      {
+        "name": "sbw_helldiver:original/c4/948939661",
+        "stream": false,
+        "volume": 0.8,
+        "attenuation_distance": 64
+      },
+      {
+        "name": "sbw_helldiver:original/c4/553569983",
+        "stream": false,
+        "volume": 0.8,
+        "attenuation_distance": 64
+      },
+      {
+        "name": "sbw_helldiver:original/c4/773342622",
+        "stream": false,
+        "volume": 0.8,
+        "attenuation_distance": 64
+      },
+      {
+        "name": "sbw_helldiver:original/c4/98490119",
+        "stream": false,
+        "volume": 0.8,
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "sfx_solo_silo_deploy": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:solo_silo/1034174042",
+        "stream": false,
+        "attenuation_distance": 64,
+        "volume": 1.0
+      },
+      {
+        "name": "sbw_helldiver:solo_silo/450577779",
+        "stream": false,
+        "attenuation_distance": 64,
+        "volume": 1.0
+      },
+      {
+        "name": "sbw_helldiver:solo_silo/997300343",
+        "stream": false,
+        "attenuation_distance": 64,
+        "volume": 1.0
+      }
+    ]
+  },
+  "sfx_solo_silo_pickup": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:solo_silo/822534479",
+        "stream": false,
+        "attenuation_distance": 32,
+        "volume": 0.85
+      }
+    ]
+  },
+  "sfx_solo_silo_raise": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:solo_silo/46987090",
+        "stream": false,
+        "attenuation_distance": 64,
+        "volume": 0.9
+      },
+      {
+        "name": "sbw_helldiver:solo_silo/37026196",
+        "stream": false,
+        "attenuation_distance": 64,
+        "volume": 0.9
+      },
+      {
+        "name": "sbw_helldiver:solo_silo/730292467",
+        "stream": false,
+        "attenuation_distance": 64,
+        "volume": 0.9
+      }
+    ]
+  },
+  "sfx_solo_silo_fire": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:solo_silo/1043920001",
+        "stream": false,
+        "attenuation_distance": 36,
+        "volume": 0.9
+      }
+    ]
+  },
+  "sfx_solo_silo_launch": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:solo_silo/361067751",
+        "stream": false,
+        "attenuation_distance": 144,
+        "volume": 0.9
+      },
+      {
+        "name": "sbw_helldiver:solo_silo/94748948",
+        "stream": false,
+        "attenuation_distance": 144,
+        "volume": 0.9
+      },
+      {
+        "name": "sbw_helldiver:solo_silo/919764603",
+        "stream": false,
+        "attenuation_distance": 144,
+        "volume": 0.9
+      }
+    ]
+  },
+  "sfx_solo_silo_retract_a": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:solo_silo/399482196",
+        "stream": false,
+        "attenuation_distance": 64,
+        "volume": 0.4467
+      },
+      {
+        "name": "sbw_helldiver:solo_silo/46270860",
+        "stream": false,
+        "attenuation_distance": 64,
+        "volume": 0.3981
+      },
+      {
+        "name": "sbw_helldiver:solo_silo/806977588",
+        "stream": false,
+        "attenuation_distance": 64,
+        "volume": 0.4217
+      },
+      {
+        "name": "sbw_helldiver:solo_silo/1038387747",
+        "stream": false,
+        "attenuation_distance": 64,
+        "volume": 0.4467
+      }
+    ]
+  },
+  "sfx_solo_silo_retract_b": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:solo_silo/301875779",
+        "stream": false,
+        "attenuation_distance": 64,
+        "volume": 0.3548
+      },
+      {
+        "name": "sbw_helldiver:solo_silo/94061340",
+        "stream": false,
+        "attenuation_distance": 64,
+        "volume": 0.3548
+      },
+      {
+        "name": "sbw_helldiver:solo_silo/128885426",
+        "stream": false,
+        "attenuation_distance": 64,
+        "volume": 0.3548
+      },
+      {
+        "name": "sbw_helldiver:solo_silo/751246898",
+        "stream": false,
+        "attenuation_distance": 64,
+        "volume": 0.3162
+      }
+    ]
+  },
+  "sfx_solo_silo_lid_a": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:solo_silo/5582031",
+        "stream": false,
+        "attenuation_distance": 64,
+        "volume": 0.2818
+      },
+      {
+        "name": "sbw_helldiver:solo_silo/890457905",
+        "stream": false,
+        "attenuation_distance": 64,
+        "volume": 0.2818
+      },
+      {
+        "name": "sbw_helldiver:solo_silo/742847500",
+        "stream": false,
+        "attenuation_distance": 64,
+        "volume": 0.2818
+      },
+      {
+        "name": "sbw_helldiver:solo_silo/346159541",
+        "stream": false,
+        "attenuation_distance": 64,
+        "volume": 0.2818
+      }
+    ]
+  },
+  "sfx_solo_silo_lid_b": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:solo_silo/212409407",
+        "stream": false,
+        "attenuation_distance": 64,
+        "volume": 0.3162
+      },
+      {
+        "name": "sbw_helldiver:solo_silo/836834214",
+        "stream": false,
+        "attenuation_distance": 64,
+        "volume": 0.3162
+      },
+      {
+        "name": "sbw_helldiver:solo_silo/596157198",
+        "stream": false,
+        "attenuation_distance": 64,
+        "volume": 0.3162
+      },
+      {
+        "name": "sbw_helldiver:solo_silo/91683937",
+        "stream": false,
+        "attenuation_distance": 64,
+        "volume": 0.3162
+      }
+    ]
+  },
+  "sfx_solo_silo_flight": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:solo_silo/729002948",
+        "stream": false,
+        "attenuation_distance": 176,
+        "volume": 1.0
+      },
+      {
+        "name": "sbw_helldiver:solo_silo/503145941",
+        "stream": false,
+        "attenuation_distance": 176,
+        "volume": 1.0
+      },
+      {
+        "name": "sbw_helldiver:solo_silo/262425103",
+        "stream": false,
+        "attenuation_distance": 176,
+        "volume": 1.0
+      }
+    ]
+  },
+  "sfx_solo_silo_flyby": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:solo_silo/836603725",
+        "stream": false,
+        "attenuation_distance": 176,
+        "volume": 0.8
+      },
+      {
+        "name": "sbw_helldiver:solo_silo/833595076",
+        "stream": false,
+        "attenuation_distance": 176,
+        "volume": 0.8
+      },
+      {
+        "name": "sbw_helldiver:solo_silo/649725343",
+        "stream": false,
+        "attenuation_distance": 176,
+        "volume": 0.8
+      }
+    ]
+  },
+  "sfx_solo_silo_impact_crack": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:solo_silo/876087868",
+        "stream": false,
+        "attenuation_distance": 144,
+        "volume": 1.0
+      },
+      {
+        "name": "sbw_helldiver:solo_silo/750518497",
+        "stream": false,
+        "attenuation_distance": 144,
+        "volume": 1.0
+      },
+      {
+        "name": "sbw_helldiver:solo_silo/12766740",
+        "stream": false,
+        "attenuation_distance": 144,
+        "volume": 1.0
+      },
+      {
+        "name": "sbw_helldiver:solo_silo/407174055",
+        "stream": false,
+        "attenuation_distance": 144,
+        "volume": 1.0
+      }
+    ]
+  },
+  "sfx_solo_silo_impact_body": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:solo_silo/356821965",
+        "stream": false,
+        "attenuation_distance": 144,
+        "volume": 0.89
+      },
+      {
+        "name": "sbw_helldiver:solo_silo/118916537",
+        "stream": false,
+        "attenuation_distance": 144,
+        "volume": 0.89
+      },
+      {
+        "name": "sbw_helldiver:solo_silo/557591485",
+        "stream": false,
+        "attenuation_distance": 144,
+        "volume": 0.89
+      },
+      {
+        "name": "sbw_helldiver:solo_silo/103279094",
+        "stream": false,
+        "attenuation_distance": 144,
+        "volume": 0.89
+      },
+      {
+        "name": "sbw_helldiver:solo_silo/699141775",
+        "stream": false,
+        "attenuation_distance": 144,
+        "volume": 0.89
+      }
+    ]
+  },
+  "sfx_solo_silo_impact_tail": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:solo_silo/88733658",
+        "stream": false,
+        "attenuation_distance": 176,
+        "volume": 0.71
+      },
+      {
+        "name": "sbw_helldiver:solo_silo/277469092",
+        "stream": false,
+        "attenuation_distance": 176,
+        "volume": 0.71
+      },
+      {
+        "name": "sbw_helldiver:solo_silo/123064939",
+        "stream": false,
+        "attenuation_distance": 176,
+        "volume": 0.71
+      },
+      {
+        "name": "sbw_helldiver:solo_silo/69615532",
+        "stream": false,
+        "attenuation_distance": 176,
+        "volume": 0.71
+      }
+    ]
+  },
+  "sfx_solo_silo_guide_163150112": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:solo_silo/163150112",
+        "stream": false,
+        "attenuation_distance": 36
+      }
+    ]
+  },
+  "sfx_solo_silo_guide_439116731": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:solo_silo/439116731",
+        "stream": false,
+        "attenuation_distance": 36
+      }
+    ]
+  },
+  "sfx_solo_silo_guide_468201939": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:solo_silo/468201939",
+        "stream": false,
+        "attenuation_distance": 36
+      }
+    ]
+  },
+  "sfx_solo_silo_guide_476285595": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:solo_silo/476285595",
+        "stream": false,
+        "attenuation_distance": 36
+      }
+    ]
+  },
+  "sfx_solo_silo_guide_74238871": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:solo_silo/74238871",
+        "stream": false,
+        "attenuation_distance": 36
+      }
+    ]
+  },
+  "sfx_solo_silo_guide_862556614": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:solo_silo/862556614",
+        "stream": false,
+        "attenuation_distance": 36
+      }
+    ]
+  },
+  "sfx_solo_silo_guide_end_a": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:solo_silo/937028928",
+        "stream": false,
+        "attenuation_distance": 36,
+        "volume": 1.585
+      }
+    ]
+  },
+  "sfx_solo_silo_guide_end_b": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:solo_silo/73693662",
+        "stream": false,
+        "attenuation_distance": 36,
+        "volume": 1.122
+      }
+    ]
+  },
+  "sfx_solo_silo_aim_in": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:solo_silo/1052380642",
+        "stream": false,
+        "volume": 0.7079
+      },
+      {
+        "name": "sbw_helldiver:solo_silo/792346784",
+        "stream": false,
+        "volume": 0.7079
+      },
+      {
+        "name": "sbw_helldiver:solo_silo/826923457",
+        "stream": false,
+        "volume": 0.7079
+      }
+    ]
+  },
+  "sfx_solo_silo_aim_out": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:solo_silo/996135053",
+        "stream": false,
+        "volume": 0.7079
+      },
+      {
+        "name": "sbw_helldiver:solo_silo/787585063",
+        "stream": false,
+        "volume": 0.7079
+      },
+      {
+        "name": "sbw_helldiver:solo_silo/148132452",
+        "stream": false,
+        "volume": 0.7079
+      }
+    ]
+  },
+  "frv_engine": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:vehicles/frv_engine",
+        "stream": false,
+        "attenuation_distance": 48,
+        "volume": 1.0
+      }
+    ]
+  },
+  "frv_horn": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:vehicles/frv_horn",
+        "stream": false,
+        "attenuation_distance": 42,
+        "volume": 0.55
+      }
+    ]
+  },
+  "pelican_arrive": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:vehicles/pelican_arrive",
+        "stream": false,
+        "attenuation_distance": 650,
+        "volume": 1.0
+      }
+    ]
+  },
+  "pelican_clamp_release": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:vehicles/pelican_clamp_release",
+        "stream": false,
+        "attenuation_distance": 120,
+        "volume": 1.0
+      }
+    ]
+  },
+  "pelican_cargo_drop": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:vehicles/pelican_cargo_drop",
+        "stream": false,
+        "attenuation_distance": 800,
+        "volume": 1.0
+      }
+    ]
+  },
+  "pelican_depart": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:vehicles/pelican_depart",
+        "stream": false,
+        "attenuation_distance": 650,
+        "volume": 1.0
+      }
+    ]
+  },
+  "pelican_far_approach": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:vehicles/pelican_far_approach",
+        "stream": false,
+        "attenuation_distance": 800,
+        "volume": 1.0
+      }
+    ]
+  },
+  "frv_rev_load_0": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:vehicles/frv_rev_load_0",
+        "stream": false,
+        "attenuation_distance": 64,
+        "volume": 1.0
+      }
+    ]
+  },
+  "frv_rev_load_1": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:vehicles/frv_rev_load_1",
+        "stream": false,
+        "attenuation_distance": 64,
+        "volume": 1.0
+      }
+    ]
+  },
+  "frv_rev_load_2": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:vehicles/frv_rev_load_2",
+        "stream": false,
+        "attenuation_distance": 64,
+        "volume": 1.0
+      }
+    ]
+  },
+  "frv_rev_load_3": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:vehicles/frv_rev_load_3",
+        "stream": false,
+        "attenuation_distance": 64,
+        "volume": 1.0
+      }
+    ]
+  },
+  "frv_rev_load_4": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:vehicles/frv_rev_load_4",
+        "stream": false,
+        "attenuation_distance": 64,
+        "volume": 1.0
+      }
+    ]
+  },
+  "frv_rev_load_5": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:vehicles/frv_rev_load_5",
+        "stream": false,
+        "attenuation_distance": 64,
+        "volume": 1.0
+      }
+    ]
+  },
+  "frv_rev_load_6": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:vehicles/frv_rev_load_6",
+        "stream": false,
+        "attenuation_distance": 64,
+        "volume": 1.0
+      }
+    ]
+  },
+  "frv_rev_load_7": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:vehicles/frv_rev_load_7",
+        "stream": false,
+        "attenuation_distance": 64,
+        "volume": 1.0
+      }
+    ]
+  },
+  "frv_rev_load_8": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:vehicles/frv_rev_load_8",
+        "stream": false,
+        "attenuation_distance": 64,
+        "volume": 1.0
+      }
+    ]
+  },
+  "frv_rev_coast_0": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:vehicles/frv_rev_coast_0",
+        "stream": false,
+        "attenuation_distance": 64,
+        "volume": 1.0
+      }
+    ]
+  },
+  "frv_rev_coast_1": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:vehicles/frv_rev_coast_1",
+        "stream": false,
+        "attenuation_distance": 64,
+        "volume": 1.0
+      }
+    ]
+  },
+  "frv_rev_coast_2": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:vehicles/frv_rev_coast_2",
+        "stream": false,
+        "attenuation_distance": 64,
+        "volume": 1.0
+      }
+    ]
+  },
+  "frv_rev_coast_3": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:vehicles/frv_rev_coast_3",
+        "stream": false,
+        "attenuation_distance": 64,
+        "volume": 1.0
+      }
+    ]
+  },
+  "frv_rev_coast_4": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:vehicles/frv_rev_coast_4",
+        "stream": false,
+        "attenuation_distance": 64,
+        "volume": 1.0
+      }
+    ]
+  },
+  "frv_rev_coast_5": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:vehicles/frv_rev_coast_5",
+        "stream": false,
+        "attenuation_distance": 64,
+        "volume": 1.0
+      }
+    ]
+  },
+  "frv_rev_coast_6": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:vehicles/frv_rev_coast_6",
+        "stream": false,
+        "attenuation_distance": 64,
+        "volume": 1.0
+      }
+    ]
+  },
+  "frv_rev_coast_7": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:vehicles/frv_rev_coast_7",
+        "stream": false,
+        "attenuation_distance": 64,
+        "volume": 1.0
+      }
+    ]
+  },
+  "frv_rev_coast_8": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:vehicles/frv_rev_coast_8",
+        "stream": false,
+        "attenuation_distance": 64,
+        "volume": 1.0
+      }
+    ]
+  },
+  "frv_road_low": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:vehicles/frv_road_low",
+        "stream": false,
+        "attenuation_distance": 44
+      }
+    ]
+  },
+  "frv_road_mid": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:vehicles/frv_road_mid",
+        "stream": false,
+        "attenuation_distance": 44
+      }
+    ]
+  },
+  "frv_road_high": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:vehicles/frv_road_high",
+        "stream": false,
+        "attenuation_distance": 44
+      }
+    ]
+  },
+  "frv_road_peak": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:vehicles/frv_road_peak",
+        "stream": false,
+        "attenuation_distance": 44
+      }
+    ]
+  },
+  "pelican_hover_mechanism": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:vehicles/pelican_hover_mechanism",
+        "stream": false,
+        "attenuation_distance": 120
+      }
+    ]
+  },
+  "frv_hmg_fire": {
+    "sounds": [
+      { "name": "sbw_helldiver:vehicles/frv_hmg_fire_909221707", "attenuation_distance": 72 },
+      { "name": "sbw_helldiver:vehicles/frv_hmg_fire_445462461", "attenuation_distance": 72 },
+      { "name": "sbw_helldiver:vehicles/frv_hmg_fire_976148370", "attenuation_distance": 72 },
+      { "name": "sbw_helldiver:vehicles/frv_hmg_fire_360996365", "attenuation_distance": 72 },
+      { "name": "sbw_helldiver:vehicles/frv_hmg_fire_756583858", "attenuation_distance": 72 },
+      { "name": "sbw_helldiver:vehicles/frv_hmg_fire_46044015", "attenuation_distance": 72 },
+      { "name": "sbw_helldiver:vehicles/frv_hmg_fire_284344209", "attenuation_distance": 72 },
+      { "name": "sbw_helldiver:vehicles/frv_hmg_fire_926807626", "attenuation_distance": 72 },
+      { "name": "sbw_helldiver:vehicles/frv_hmg_fire_675736045", "attenuation_distance": 72 }
+    ]
+  },
+  "frv_hmg_reload_unlatch": {
+    "sounds": [{"name": "sbw_helldiver:vehicles/frv_hmg_reload_unlatch_29111018", "volume": 0.55, "attenuation_distance": 24}]
+  },
+  "frv_hmg_reload_open": {
+    "sounds": [{"name": "sbw_helldiver:vehicles/frv_hmg_reload_open_683185412", "volume": 0.6, "attenuation_distance": 24}]
+  },
+  "frv_hmg_reload_belt_clear": {
+    "sounds": [{"name": "sbw_helldiver:vehicles/frv_hmg_reload_belt_clear_622327417", "volume": 0.82, "attenuation_distance": 24}]
+  },
+  "frv_hmg_reload_box_out": {
+    "sounds": [{"name": "sbw_helldiver:vehicles/frv_hmg_reload_box_out_885461402", "volume": 0.66, "attenuation_distance": 24}]
+  },
+  "frv_hmg_reload_box_in": {
+    "sounds": [{"name": "sbw_helldiver:vehicles/frv_hmg_reload_box_in_491111285", "volume": 0.68, "attenuation_distance": 24}]
+  },
+  "frv_hmg_reload_belt_seat": {
+    "sounds": [{"name": "sbw_helldiver:vehicles/frv_hmg_reload_belt_seat_776533112", "volume": 0.63, "attenuation_distance": 24}]
+  },
+  "frv_hmg_reload_close": {
+    "sounds": [{"name": "sbw_helldiver:vehicles/frv_hmg_reload_close_504308307", "volume": 0.72, "attenuation_distance": 24}]
+  },
+  "frv_hmg_reload_bolt_draw": {
+    "sounds": [{"name": "sbw_helldiver:vehicles/frv_hmg_reload_bolt_draw_508206776", "volume": 0.59, "attenuation_distance": 24}]
+  },
+  "frv_hmg_reload_bolt_snap": {
+    "sounds": [{"name": "sbw_helldiver:vehicles/frv_hmg_reload_bolt_snap_415625728", "volume": 0.66, "attenuation_distance": 24}]
+  },
+  "frv_hmg_reload_settle": {
+    "sounds": [{"name": "sbw_helldiver:vehicles/frv_hmg_reload_settle_68911971", "volume": 0.38, "attenuation_distance": 24}]
+  },
+  "pelican_cannon_fire": {
+    "sounds": [
+      { "name": "sbw_helldiver:vehicles/pelican_cannon_fire_827111441", "attenuation_distance": 160 },
+      { "name": "sbw_helldiver:vehicles/pelican_cannon_fire_267679312", "attenuation_distance": 160 },
+      { "name": "sbw_helldiver:vehicles/pelican_cannon_fire_447287027", "attenuation_distance": 160 },
+      { "name": "sbw_helldiver:vehicles/pelican_cannon_fire_652200953", "attenuation_distance": 160 },
+      { "name": "sbw_helldiver:vehicles/pelican_cannon_fire_1004185731", "attenuation_distance": 160 },
+      { "name": "sbw_helldiver:vehicles/pelican_cannon_fire_159907655", "attenuation_distance": 160 }
+    ]
+  },
+  "pelican_cannon_discharge": {
+    "sounds": [
+      { "name": "sbw_helldiver:vehicles/pelican_cannon_fire_1017500305", "attenuation_distance": 160 },
+      { "name": "sbw_helldiver:vehicles/pelican_cannon_fire_1026594550", "attenuation_distance": 160 },
+      { "name": "sbw_helldiver:vehicles/pelican_cannon_fire_657059880", "attenuation_distance": 160 },
+      { "name": "sbw_helldiver:vehicles/pelican_cannon_fire_738705619", "attenuation_distance": 160 },
+      { "name": "sbw_helldiver:vehicles/pelican_cannon_fire_1059393015", "attenuation_distance": 160 },
+      { "name": "sbw_helldiver:vehicles/pelican_cannon_fire_653048444", "attenuation_distance": 160 },
+      { "name": "sbw_helldiver:vehicles/pelican_cannon_fire_795287917", "attenuation_distance": 160 }
+    ]
+  },
+  "pelican_cannon_tail": {
+    "sounds": [
+      { "name": "sbw_helldiver:vehicles/pelican_cannon_fire_791363838", "attenuation_distance": 240 },
+      { "name": "sbw_helldiver:vehicles/pelican_cannon_fire_146302657", "attenuation_distance": 240 },
+      { "name": "sbw_helldiver:vehicles/pelican_cannon_fire_465438923", "attenuation_distance": 240 },
+      { "name": "sbw_helldiver:vehicles/pelican_cannon_fire_4128631", "attenuation_distance": 240 },
+      { "name": "sbw_helldiver:vehicles/pelican_cannon_fire_524950127", "attenuation_distance": 240 }
+    ]
   }
 }

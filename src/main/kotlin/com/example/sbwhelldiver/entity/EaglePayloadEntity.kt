@@ -89,6 +89,7 @@ class Eagle110mmRocketEntity(type:EntityType<out SmallCannonShellEntity>,level:L
 /** Direct impact settles immediately; the embedded bomb detonates once after its saved fuse. */
 class Eagle500kgBombEntity(type:EntityType<out SmallCannonShellEntity>,level:Level):SentryCannonShellEntity(type,level){
  override val innerBlastRadius get()=10.0
+ override val blastClass get()=SentryExplosion.BlastClass.GIANT_INNER
  override val explosionParticleType get()=ParticleTool.ParticleType.HUGE
  private var detonateAt=-1L
  private var fuseTicks=EagleConfig.heavyBombFuseTicks()
@@ -134,7 +135,7 @@ class Eagle500kgBombEntity(type:EntityType<out SmallCannonShellEntity>,level:Lev
    setPos(host.position().add(attachedOffset.yRot(yaw)));setEmbeddedDirection(attachedDirection.yRot(yaw))
   }
   if(!clickPlayed&&level().gameTime>=clickAt){playCue("sfx_eagle_500kg_fuse");clickPlayed=true}
-  if(level().gameTime>=detonateAt){causeExplode(position());discard()}
+  if(level().gameTime>=detonateAt){explodeStratagem(position());discard()}
  }
  private fun playCue(key:String){com.example.sbwhelldiver.init.ModSounds.EVENTS[key]?.get()?.let{level().playSound(null,x,y,z,it,net.minecraft.sounds.SoundSource.PLAYERS,1f,1f)}}
  override fun addAdditionalSaveData(n:CompoundTag){

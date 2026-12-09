@@ -19,7 +19,7 @@ class OrbitalGatlingRoundEntity(t:EntityType<out SmallCannonShellEntity>,l:Level
   he=explosive;inner=s.inner
   setDamage(s.damage);setExplosionDamage(if(he)s.blast else 0f);setExplosionRadius(s.outer);setCustomGravity(0f)
  }
- override fun causeExplode(at:Vec3){if(he)super.causeExplode(at)}
+ override fun explodeStratagem(at:Vec3){if(he)super.explodeStratagem(at)}
  override fun afterHitEntity(result:EntityHitResult){if(he)super.afterHitEntity(result) else discard()}
  override fun afterHitBlock(result:BlockHitResult){
   if(he)super.afterHitBlock(result) else {

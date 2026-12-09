@@ -2,13 +2,13 @@ package com.example.sbwhelldiver.client
 
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
+import com.google.gson.JsonPrimitive
 import com.mojang.logging.LogUtils
 import net.minecraft.client.Minecraft
-import org.joml.Matrix3f
 import org.joml.Quaternionf
 import org.joml.Vector3f
 import java.nio.file.Files
-import java.nio.file.attribute.FileTime
+import java.nio.file.NoSuchFileException
 
 internal object ShieldPoseSettings {
     private const val FILE = "sbw_helldiver-shield-poses.json"
@@ -33,25 +33,6 @@ internal object ShieldPoseSettings {
         }
     }
 
-    class HandPose(values: Values) {
-        val idlePosition = values.vector("idlePosition")
-        val raisedPosition = values.vector("raisedPosition")
-        val armOffset = values.vector("armOffset").div(16f)
-        val idleRotation = forearmRotation(values, "idleWrist", "idleOutward")
-        val raisedRotation = forearmRotation(values, "raisedWrist", "raisedOutward")
-
-        private fun forearmRotation(values: Values, wrist: String, emitter: String): Quaternionf {
-            val alongArm = values.vector(wrist).normalize()
-            val outward = values.vector(emitter)
-            outward.fma(-outward.dot(alongArm), alongArm)
-            require(outward.lengthSquared() > .000001f) { "Wrist and emitter directions must differ" }
-            outward.normalize()
-            return Quaternionf().setFromNormalized(
-                Matrix3f().setColumn(0, outward).setColumn(1, alongArm).setColumn(2, Vector3f(outward).cross(alongArm))
-            )
-        }
-    }
-
     class WornPose(values: Values) {
         val idleArm = values.vector("idleArm")
         val raisedArm = values.vector("raisedArm")
@@ -64,18 +45,129 @@ internal object ShieldPoseSettings {
             Quaternionf().rotationZYX(arm.z, arm.y, arm.x).conjugate().mul(rotation(angles, 0f, true))
     }
 
-    class EmitterPose(values: Values) {
-        val offset = values.vector("offset")
-        val rotation = rotation(values.vector("rotation"))
+    class DirectionalWornPose(values: Values) {
+        val idleArm = values.vector("idleArm")
+        val raisedArm = values.vector("raisedArm")
+        val emitter = EmitterPose(values)
+    }
+
+    class EmitterPose(val offset: Vector3f, val rotation: Quaternionf) {
+        constructor(values: Values) : this(values.vector("offset"), rotation(values.vector("rotation")))
+    }
+
+    class BashPose(values: Values) {
+        val duration = values.number("duration").coerceIn(.25f, 1.25f)
+        val cameraShake = values.number("cameraShake").coerceIn(0f, 2f)
+        val firstWindupPosition = values.vector("firstWindupPosition")
+        val firstStrikePosition = values.vector("firstStrikePosition")
+        val firstWindupRotation = values.vector("firstWindupRotation")
+        val firstStrikeRotation = values.vector("firstStrikeRotation")
+        val thirdWindupPosition = values.vector("thirdWindupPosition")
+        val thirdStrikePosition = values.vector("thirdStrikePosition")
+        val thirdWindupRotation = radians(values.vector("thirdWindupRotation"))
+        val thirdStrikeRotation = radians(values.vector("thirdStrikeRotation"))
+
+        private fun radians(degrees: Vector3f) = degrees.mul((Math.PI / 180).toFloat())
+    }
+
+    class SiloTransform(val position: Vector3f, val rotation: Vector3f) {
+        constructor(values: Values, part: String = "") : this(
+            values.vector(if (part.isEmpty()) "position" else part + "Position"),
+            values.vector(if (part.isEmpty()) "rotation" else part + "Rotation"),
+        )
+    }
+
+    class SiloAction(values: Values) {
+        val whole = SiloTransform(values)
+        val device = SiloTransform(values, "device")
+        val support = SiloTransform(values, "support")
+        val main = SiloTransform(values, "main")
+    }
+
+    class SiloPose(group: (String) -> Values) {
+        private val idle = SiloAction(group("siloIdle"))
+        private val aim = SiloAction(group("siloAim"))
+        private val sprint = SiloAction(group("siloSprint"))
+        private val draw = SiloAction(group("siloDraw"))
+        private val recoil = SiloAction(group("siloRecoil"))
+        private val grip = group("siloGrip")
+        val aimDuration = duration(group("siloAim"), "duration")
+        val lowerDuration = duration(group("siloAim"), "returnDuration")
+        val drawDuration = duration(group("siloDraw"), "duration")
+        val sprintDuration = duration(group("siloSprint"), "duration")
+        val recoilDuration = duration(group("siloRecoil"), "duration")
+        val mainGrip = SiloTransform(grip, "main")
+        val supportGrip = SiloTransform(grip, "support")
+        val deviceGrip = SiloTransform(grip, "device")
+        val scale = grip.number("scale").coerceIn(.4f, 2f)
+
+        fun sample(aimAmount: Float, drawAmount: Float, recoilAmount: Float, sprintAmount: Float,
+                   part: (SiloAction) -> SiloTransform, base: SiloTransform? = null): SiloTransform {
+            val from = part(idle)
+            val to = part(aim)
+            val running = part(sprint)
+            val drawOffset = part(draw)
+            val recoilOffset = part(recoil)
+            val position = Vector3f(from.position).lerp(running.position, sprintAmount).lerp(to.position, aimAmount)
+                .fma(drawAmount, drawOffset.position).fma(recoilAmount, recoilOffset.position)
+            val rotation = Vector3f(from.rotation).lerp(running.rotation, sprintAmount).lerp(to.rotation, aimAmount)
+                .fma(drawAmount, drawOffset.rotation).fma(recoilAmount, recoilOffset.rotation)
+            if (base != null) {
+                position.add(base.position)
+                rotation.add(base.rotation)
+            }
+            return SiloTransform(position, rotation)
+        }
+
+        private fun duration(values: Values, key: String) = values.number(key).coerceIn(.05f, 2f)
+    }
+
+    class FrvPassengerPose(values: Values) {
+        val seatedLift = values.number("seatedLift").coerceIn(-.30f, .40f)
+        val leaningLift = values.number("leaningLift").coerceIn(-.30f, .40f)
+    }
+
+    @JvmStatic
+    fun frvPassengerLift(lean: Float): Float {
+        val pose = get().frvPassenger
+        return pose.seatedLift + (pose.leaningLift - pose.seatedLift) * lean
     }
 
     class Profile(private val overrides: JsonObject, private val defaults: JsonObject) {
         private fun group(name: String) = Values(overrides.getAsJsonObject(name), defaults.getAsJsonObject(name))
+        val c4 = C4PoseSettings.Profile(::group)
+        val silo = SiloPose(::group)
+        val frvGun = FrvGunHands.Profile(::group)
+        val frvPassenger = FrvPassengerPose(group("frvPassenger"))
         val ballisticFirst = GunPose(group("ballisticFirst"))
+        val ballisticBash = BashPose(group("ballisticBash"))
         val directionalGun = GunPose(group("directionalGun"))
-        val directionalHand = HandPose(group("directionalHand"))
-        val directionalEmitter = EmitterPose(group("directionalEmitter"))
+        private val directionalEmitter = EmitterPose(group("directionalEmitter"))
         val ballisticThird = WornPose(group("ballisticThird"))
+        val directionalThird = DirectionalWornPose(group("directionalThird"))
+        private val wideFirst = wideEmitter("directionalEmitterWide", "directionalEmitter", directionalEmitter)
+        private val wideThird = wideEmitter("directionalThirdEmitterWide", "directionalThird", directionalThird.emitter)
+
+        fun directionalEmitter(slim: Boolean, firstPerson: Boolean): EmitterPose =
+            if (firstPerson) {
+                if (slim) directionalEmitter else wideFirst
+            } else {
+                if (slim) directionalThird.emitter else wideThird
+            }
+
+        private fun wideEmitter(name: String, slimName: String, slim: EmitterPose): EmitterPose {
+            val values = group(name)
+            val legacy = overrides.getAsJsonObject(slimName)
+            // A slim-only override keeps its original relative mount when used with classic arms.
+            val offset = values.overrideVector("offset") ?: if (legacy?.has("offset") == true) {
+                Vector3f(slim.offset).add(1f / 16f, 0f, 0f)
+            } else {
+                values.vector("offset")
+            }
+            val mount = values.overrideVector("rotation")?.let { rotation(it) }
+                ?: if (legacy?.has("rotation") == true) slim.rotation else rotation(values.vector("rotation"))
+            return EmitterPose(offset, mount)
+        }
     }
 
     class Values(private val overrides: JsonObject?, private val defaults: JsonObject) {
@@ -86,8 +178,15 @@ internal object ShieldPoseSettings {
             }
         }
 
+        fun text(name: String): String? =
+            ((overrides?.get(name) ?: defaults.get(name)) as? JsonPrimitive)
+                ?.takeIf { it.isString }?.asString
+
+        fun overrideVector(name: String): Vector3f? =
+            if (overrides?.has(name) == true) vector(name) else null
+
         fun vector(name: String) = Vector3f(number(name, 0), number(name, 1), number(name, 2)).also {
-            if (name.endsWith("Wrist") || name.endsWith("Outward") || name == "armDirection") {
+            if (name == "armDirection") {
                 require(it.lengthSquared() > .000001f) { "Zero direction: $name" }
             }
         }
@@ -108,10 +207,12 @@ internal object ShieldPoseSettings {
         }
     }
     private val original by lazy { Profile(JsonObject(), defaults) }
-    private val path by lazy { Minecraft.getInstance().gameDirectory.toPath().resolve("config").resolve(FILE) }
+    private val path by lazy {
+        Minecraft.getInstance().gameDirectory.toPath().resolve("config").resolve(FILE).toAbsolutePath().normalize()
+    }
     private var profile: Profile? = null
-    private var stamp: FileTime? = null
-    private var checked = false
+    private var appliedContents: String? = null
+    private var loadFailed = false
     private var nextCheck: Long? = null
 
     // Render calls reuse the parsed values. Only check for editor saves twice a second.
@@ -120,16 +221,20 @@ internal object ShieldPoseSettings {
         if (nextCheck?.let { now - it < 0 } == true) return profile ?: original
         nextCheck = now + 500_000_000L
         try {
-            val modified = if (Files.isRegularFile(path)) Files.getLastModifiedTime(path) else null
-            if (!checked || modified != stamp) {
-                checked = true
-                stamp = modified
-                profile = if (modified == null) null else Files.newBufferedReader(path, Charsets.UTF_8).use {
-                    Profile(JsonParser.parseReader(it).asJsonObject, defaults)
-                }
+            val contents = try {
+                Files.readString(path, Charsets.UTF_8)
+            } catch (_: NoSuchFileException) {
+                null
             }
+            if (contents != appliedContents) {
+                profile = contents?.let { Profile(JsonParser.parseString(it).asJsonObject, defaults) }
+                appliedContents = contents
+                if (contents != null) logger.info("Applied shield pose settings from {}", path)
+            }
+            loadFailed = false
         } catch (error: Exception) {
-            logger.warn("Unable to reload the shield pose settings; keeping the previous pose", error)
+            if (!loadFailed) logger.warn("Unable to reload shield pose settings from $path", error)
+            loadFailed = true
         }
         return profile ?: original
     }

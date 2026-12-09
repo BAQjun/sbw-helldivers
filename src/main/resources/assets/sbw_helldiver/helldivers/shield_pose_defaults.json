@@ -1,43 +1,2325 @@
 {
+  "frvPassenger": {
+    "seatedLift": 0.12,
+    "leaningLift": 0.12
+  },
+  "ballisticBash": {
+    "duration": 0.575,
+    "cameraShake": 1.0,
+    "firstWindupPosition": [
+      -0.07,
+      -0.05,
+      0.12
+    ],
+    "firstStrikePosition": [
+      0.374,
+      0.154,
+      -0.164
+    ],
+    "firstWindupRotation": [
+      9.0,
+      13.0,
+      -5.0
+    ],
+    "firstStrikeRotation": [
+      6.19999999999999,
+      -56.5,
+      7.0
+    ],
+    "thirdWindupPosition": [
+      0.0,
+      0.0,
+      1.4
+    ],
+    "thirdStrikePosition": [
+      0.0,
+      0.0,
+      -3.1
+    ],
+    "thirdWindupRotation": [
+      13.750987,
+      0.0,
+      0.0
+    ],
+    "thirdStrikeRotation": [
+      -31.3,
+      58.2,
+      -7.448451
+    ]
+  },
   "ballisticFirst": {
-    "idlePosition": [-0.46, -0.55, -0.8],
-    "raisedPosition": [0, 0, -0.165],
-    "idleRotation": [0, 34, -10],
-    "raisedRotation": [0, 0, 0],
-    "armDirection": [0.968, 0.22, -0.12],
-    "armTwist": 20.053523,
-    "armOffset": [-6, -11, 0],
-    "armScale": [0.94, 0.62]
-  },
-  "directionalGun": {
-    "idlePosition": [-0.46, -0.55, -0.8],
-    "raisedPosition": [0, 0, -0.165],
-    "idleRotation": [0, 34, -10],
-    "raisedRotation": [0, 0, 0],
-    "armDirection": [0.968, 0.22, -0.12],
-    "armTwist": 20.053523,
-    "armOffset": [-6, -11, 0],
-    "armScale": [0.94, 0.62]
-  },
-  "directionalHand": {
-    "idlePosition": [-0.35, -0.818, -0.663],
-    "raisedPosition": [-0.5, -0.565, -0.7],
-    "idleWrist": [-0.334, 0.47, -0.817],
-    "raisedWrist": [0.72, 0.1, -0.22],
-    "idleOutward": [-0.85, 0.32, -0.41],
-    "raisedOutward": [0, 0.7, -0.71],
-    "armOffset": [-5, -2, 0]
-  },
-  "directionalEmitter": {
-    "offset": [0, 0, 0],
-    "rotation": [0, 0, 0]
+    "armDirection": [
+      0.968,
+      0.22,
+      -0.12
+    ],
+    "armOffset": [
+      -5.89,
+      -10.03,
+      0.0
+    ],
+    "armScale": [
+      0.94,
+      0.62
+    ],
+    "armTwist": 91.4,
+    "idlePosition": [
+      -0.497,
+      -0.538,
+      -0.418
+    ],
+    "idleRotation": [
+      0.0,
+      69.9,
+      -10.0
+    ],
+    "raisedPosition": [
+      0.0,
+      0.0,
+      -0.165
+    ],
+    "raisedRotation": [
+      0.0,
+      0.0,
+      0.0
+    ]
   },
   "ballisticThird": {
-    "idleArm": [-0.12, -0.1, -0.14],
-    "raisedArm": [-1.42, 0.65, 0.18],
-    "idleGrip": [0.035, 0.53, -0.075],
-    "raisedGrip": [0.1171875, 0.609375, 0],
-    "idleShield": [0, 76, 173],
-    "raisedShield": [0, 0, 180]
+    "idleArm": [
+      -0.280998009571087,
+      0.0942477796076934,
+      -0.0314159265358981
+    ],
+    "idleGrip": [
+      0.254,
+      0.344,
+      -0.0449999999999999
+    ],
+    "idleShield": [
+      -8.89999999999998,
+      66.3,
+      166.5
+    ],
+    "raisedArm": [
+      -1.42,
+      0.65,
+      0.18
+    ],
+    "raisedGrip": [
+      -0.0449999999999999,
+      0.583,
+      -0.0150000000000001
+    ],
+    "raisedShield": [
+      0.0,
+      0.0,
+      180.0
+    ]
+  },
+  "directionalEmitter": {
+    "offset": [
+      -0.0300000000000002,
+      -0.004,
+      0.0
+    ],
+    "rotation": [
+      0.0,
+      0.0,
+      -91.3
+    ]
+  },
+  "directionalGun": {
+    "armDirection": [
+      1.761,
+      0.228,
+      0.145
+    ],
+    "armOffset": [
+      -6.47,
+      -10.45,
+      -0.829999999999998
+    ],
+    "armScale": [
+      0.94,
+      0.62
+    ],
+    "armTwist": 158.6,
+    "idlePosition": [
+      -0.46,
+      -0.55,
+      -0.8
+    ],
+    "idleRotation": [
+      0.0,
+      13.1,
+      -9.39999999999998
+    ],
+    "raisedPosition": [
+      -0.311,
+      0.187,
+      -0.82
+    ],
+    "raisedRotation": [
+      -42.9,
+      -1.80000000000001,
+      -8.0
+    ]
+  },
+  "directionalThird": {
+    "idleArm": [
+      -0.12,
+      -0.1,
+      -0.14
+    ],
+    "offset": [
+      -0.0449999999999999,
+      0.0,
+      0.0
+    ],
+    "raisedArm": [
+      -0.94,
+      0.52,
+      0.12
+    ],
+    "rotation": [
+      0.0,
+      0.0,
+      -91.3
+    ]
+  },
+  "directionalEmitterWide": {
+    "offset": [
+      0.0325,
+      -0.004,
+      0.0
+    ],
+    "rotation": [
+      0.0,
+      0.0,
+      0.0
+    ]
+  },
+  "directionalThirdEmitterWide": {
+    "offset": [
+      0.0150000000000001,
+      0.0,
+      0.0
+    ],
+    "rotation": [
+      0.0,
+      0.0,
+      -91.3
+    ]
+  },
+  "c4Idle": {
+    "duration": 0.05,
+    "endLeftPosition": [
+      -0.507,
+      -0.348,
+      -0.547
+    ],
+    "endLeftRotation": [
+      -12.0,
+      -14.0,
+      -13.0
+    ],
+    "endRightPosition": [
+      0.508,
+      -0.348,
+      -0.587
+    ],
+    "endRightRotation": [
+      4.0,
+      12.0,
+      13.0
+    ],
+    "middleLeftPosition": [
+      -0.507,
+      -0.348,
+      -0.547
+    ],
+    "middleLeftRotation": [
+      -12.0,
+      -14.0,
+      -13.0
+    ],
+    "middleRightPosition": [
+      0.508,
+      -0.348,
+      -0.587
+    ],
+    "middleRightRotation": [
+      4.0,
+      12.0,
+      13.0
+    ],
+    "middleTime": 0.5,
+    "startLeftPosition": [
+      -0.507,
+      -0.348,
+      -0.547
+    ],
+    "startLeftRotation": [
+      -12.0,
+      -14.0,
+      -13.0
+    ],
+    "startRightPosition": [
+      0.508,
+      -0.348,
+      -0.587
+    ],
+    "startRightRotation": [
+      4.0,
+      12.0,
+      13.0
+    ]
+  },
+  "c4Draw": {
+    "duration": 0.4,
+    "endLeftPosition": [
+      -0.507,
+      -0.348,
+      -0.547
+    ],
+    "endLeftRotation": [
+      -12.0,
+      -14.0,
+      -13.0
+    ],
+    "endRightPosition": [
+      0.508,
+      -0.348,
+      -0.587
+    ],
+    "endRightRotation": [
+      4.0,
+      12.0,
+      13.0
+    ],
+    "middleLeftPosition": [
+      -0.567,
+      -0.443,
+      -0.487
+    ],
+    "middleLeftRotation": [
+      -34.0,
+      -3.0,
+      -19.0
+    ],
+    "middleRightPosition": [
+      0.518,
+      -0.423,
+      -0.567
+    ],
+    "middleRightRotation": [
+      -13.0,
+      9.0,
+      9.0
+    ],
+    "middleTime": 0.3,
+    "startLeftPosition": [
+      -0.607,
+      -0.803,
+      -0.417
+    ],
+    "startLeftRotation": [
+      -32.0,
+      -14.0,
+      -31.0
+    ],
+    "startRightPosition": [
+      0.608,
+      -0.733,
+      -0.467
+    ],
+    "startRightRotation": [
+      -22.0,
+      20.0,
+      27.0
+    ]
+  },
+  "c4Throw": {
+    "duration": 0.4,
+    "endLeftPosition": [
+      -0.611,
+      -0.404,
+      -0.964
+    ],
+    "endLeftRotation": [
+      -23.3,
+      6.59999999999999,
+      -32.6
+    ],
+    "endRightPosition": [
+      0.508,
+      -0.348,
+      -0.587
+    ],
+    "endRightRotation": [
+      4.0,
+      12.0,
+      13.0
+    ],
+    "middleLeftPosition": [
+      -0.383,
+      -0.114,
+      -0.445
+    ],
+    "middleLeftRotation": [
+      60.7,
+      10.3,
+      -27.0
+    ],
+    "middleRightPosition": [
+      0.508,
+      -0.404,
+      -0.587
+    ],
+    "middleRightRotation": [
+      14.0,
+      12.0,
+      13.0
+    ],
+    "middleTime": 0.545,
+    "startLeftPosition": [
+      -0.507,
+      -0.348,
+      -0.547
+    ],
+    "startLeftRotation": [
+      -12.0,
+      -14.0,
+      -13.0
+    ],
+    "startRightPosition": [
+      0.508,
+      -0.348,
+      -0.587
+    ],
+    "startRightRotation": [
+      4.0,
+      12.0,
+      13.0
+    ]
+  },
+  "c4Reload": {
+    "duration": 0.5,
+    "endLeftPosition": [
+      -0.507,
+      -0.348,
+      -0.547
+    ],
+    "endLeftRotation": [
+      -12.0,
+      -14.0,
+      -13.0
+    ],
+    "endRightPosition": [
+      0.508,
+      -0.348,
+      -0.587
+    ],
+    "endRightRotation": [
+      4.0,
+      12.0,
+      13.0
+    ],
+    "middleLeftPosition": [
+      -0.32,
+      -0.673,
+      -0.49
+    ],
+    "middleLeftRotation": [
+      -49.4,
+      -14.0,
+      -29.0
+    ],
+    "middleRightPosition": [
+      0.508,
+      -0.348,
+      -0.587
+    ],
+    "middleRightRotation": [
+      4.0,
+      12.0,
+      13.0
+    ],
+    "middleTime": 0.66,
+    "startLeftPosition": [
+      -0.507,
+      -0.348,
+      -0.547
+    ],
+    "startLeftRotation": [
+      -12.0,
+      -14.0,
+      -13.0
+    ],
+    "startRightPosition": [
+      0.508,
+      -0.348,
+      -0.587
+    ],
+    "startRightRotation": [
+      4.0,
+      12.0,
+      13.0
+    ]
+  },
+  "c4Detonate": {
+    "duration": 0.34,
+    "endLeftPosition": [
+      -0.507,
+      -0.348,
+      -0.547
+    ],
+    "endLeftRotation": [
+      -12.0,
+      -14.0,
+      -13.0
+    ],
+    "endRightPosition": [
+      0.508,
+      -0.348,
+      -0.587
+    ],
+    "endRightRotation": [
+      4.0,
+      12.0,
+      13.0
+    ],
+    "middleLeftPosition": [
+      -0.507,
+      -0.348,
+      -0.547
+    ],
+    "middleLeftRotation": [
+      -12.0,
+      -14.0,
+      -13.0
+    ],
+    "middleRightPosition": [
+      0.508,
+      -0.383,
+      -0.632
+    ],
+    "middleRightRotation": [
+      -12.2,
+      6.5,
+      13.0
+    ],
+    "middleTime": 0.515,
+    "startLeftPosition": [
+      -0.507,
+      -0.348,
+      -0.547
+    ],
+    "startLeftRotation": [
+      -12.0,
+      -14.0,
+      -13.0
+    ],
+    "startRightPosition": [
+      0.508,
+      -0.348,
+      -0.587
+    ],
+    "startRightRotation": [
+      4.0,
+      12.0,
+      13.0
+    ]
+  },
+  "c4Stow": {
+    "duration": 0.4,
+    "endLeftPosition": [
+      -0.607,
+      -0.803,
+      -0.417
+    ],
+    "endLeftRotation": [
+      -32.0,
+      -14.0,
+      -31.0
+    ],
+    "endRightPosition": [
+      0.608,
+      -0.733,
+      -0.467
+    ],
+    "endRightRotation": [
+      -22.0,
+      20.0,
+      27.0
+    ],
+    "middleLeftPosition": [
+      -0.567,
+      -0.443,
+      -0.487
+    ],
+    "middleLeftRotation": [
+      -34.0,
+      -3.0,
+      -19.0
+    ],
+    "middleRightPosition": [
+      0.518,
+      -0.423,
+      -0.567
+    ],
+    "middleRightRotation": [
+      -13.0,
+      9.0,
+      9.0
+    ],
+    "middleTime": 0.45,
+    "startLeftPosition": [
+      -0.507,
+      -0.348,
+      -0.547
+    ],
+    "startLeftRotation": [
+      -12.0,
+      -14.0,
+      -13.0
+    ],
+    "startRightPosition": [
+      0.508,
+      -0.348,
+      -0.587
+    ],
+    "startRightRotation": [
+      4.0,
+      12.0,
+      13.0
+    ]
+  },
+  "c4Recover": {
+    "duration": 0.35,
+    "endLeftPosition": [
+      -0.507,
+      -0.348,
+      -0.547
+    ],
+    "endLeftRotation": [
+      -12.0,
+      -14.0,
+      -13.0
+    ],
+    "endRightPosition": [
+      0.508,
+      -0.348,
+      -0.587
+    ],
+    "endRightRotation": [
+      4.0,
+      12.0,
+      13.0
+    ],
+    "middleLeftPosition": [
+      -0.567,
+      -0.443,
+      -0.487
+    ],
+    "middleLeftRotation": [
+      -34.0,
+      -3.0,
+      -19.0
+    ],
+    "middleRightPosition": [
+      0.518,
+      -0.423,
+      -0.567
+    ],
+    "middleRightRotation": [
+      -13.0,
+      9.0,
+      9.0
+    ],
+    "middleTime": 0.83,
+    "startLeftPosition": [
+      -0.777,
+      -0.321,
+      -0.943
+    ],
+    "startLeftRotation": [
+      -10.3,
+      6.5,
+      14.0
+    ],
+    "startRightPosition": [
+      0.508,
+      -0.348,
+      -0.587
+    ],
+    "startRightRotation": [
+      4.0,
+      12.0,
+      13.0
+    ]
+  },
+  "c4Mount": {
+    "leftPosition": [
+      0.018,
+      0.0620000000000001,
+      -0.063
+    ],
+    "leftRotation": [
+      8.09999999999999,
+      -95.9,
+      0.0
+    ],
+    "leftScale": 3.0,
+    "rightPosition": [
+      0.0,
+      0.045,
+      -0.025
+    ],
+    "rightRotation": [
+      -13.4,
+      -180.0,
+      0.0
+    ],
+    "rightScale": 1.85
+  },
+  "siloIdle": {
+    "position": [
+      0.0499999999999998,
+      -0.349,
+      -0.555
+    ],
+    "rotation": [
+      -4.5,
+      8.09999999999999,
+      2.69999999999999
+    ],
+    "devicePosition": [
+      0.0299999999999998,
+      0.0699999999999998,
+      -0.0489999999999999
+    ],
+    "deviceRotation": [
+      0.900000000000006,
+      -2.69999999999999,
+      6.30000000000001
+    ],
+    "supportPosition": [
+      0.0899999999999999,
+      -0.0899999999999999,
+      0.13
+    ],
+    "supportRotation": [
+      -9.90000000000001,
+      -25.9,
+      -20.6
+    ],
+    "mainPosition": [
+      0.089,
+      0.0289999999999999,
+      -0.0699999999999998
+    ],
+    "mainRotation": [
+      0.0,
+      -18.8,
+      0.0
+    ]
+  },
+  "siloAim": {
+    "position": [
+      -0.053385,
+      -0.20438,
+      -0.125709
+    ],
+    "rotation": [
+      -14.028586,
+      23.127916,
+      -5.911031
+    ],
+    "duration": 0.25,
+    "returnDuration": 0.175,
+    "devicePosition": [
+      0.0,
+      0.0489999999999999,
+      -0.01
+    ],
+    "deviceRotation": [
+      0.0,
+      -22.4,
+      0.0
+    ],
+    "supportPosition": [
+      0.0899999999999999,
+      -0.069,
+      0.13
+    ],
+    "supportRotation": [
+      -9.90000000000001,
+      -25.9,
+      -0.900000000000006
+    ],
+    "mainPosition": [
+      0.0,
+      0.00999999999999979,
+      0.0
+    ],
+    "mainRotation": [
+      0,
+      0,
+      0
+    ]
+  },
+  "siloDraw": {
+    "position": [
+      0,
+      -0.49,
+      0
+    ],
+    "rotation": [
+      -30,
+      34,
+      17
+    ],
+    "duration": 0.25,
+    "devicePosition": [
+      0,
+      0,
+      0
+    ],
+    "deviceRotation": [
+      0,
+      0,
+      0
+    ],
+    "supportPosition": [
+      0,
+      0,
+      0
+    ],
+    "supportRotation": [
+      0,
+      0,
+      0
+    ],
+    "mainPosition": [
+      0,
+      0,
+      0
+    ],
+    "mainRotation": [
+      0,
+      0,
+      0
+    ]
+  },
+  "siloRecoil": {
+    "position": [
+      0,
+      0,
+      0.026
+    ],
+    "rotation": [
+      -4,
+      0,
+      0
+    ],
+    "duration": 0.185,
+    "devicePosition": [
+      0,
+      0,
+      0
+    ],
+    "deviceRotation": [
+      0,
+      0,
+      0
+    ],
+    "supportPosition": [
+      0,
+      0,
+      0
+    ],
+    "supportRotation": [
+      0,
+      0,
+      0
+    ],
+    "mainPosition": [
+      0,
+      0,
+      0
+    ],
+    "mainRotation": [
+      0,
+      0,
+      0
+    ]
+  },
+  "siloSprint": {
+    "position": [
+      0.16,
+      -0.405,
+      -0.48
+    ],
+    "rotation": [
+      65,
+      -10,
+      -8
+    ],
+    "duration": 0.36,
+    "devicePosition": [
+      0.13,
+      0.13,
+      -0.289
+    ],
+    "deviceRotation": [
+      0,
+      0,
+      0
+    ],
+    "supportPosition": [
+      0.269,
+      0.0089999999999999,
+      -0.149
+    ],
+    "supportRotation": [
+      0,
+      0,
+      0
+    ],
+    "mainPosition": [
+      0.209,
+      0.129,
+      -0.348
+    ],
+    "mainRotation": [
+      -13.4,
+      -2.69999999999999,
+      -13.4
+    ]
+  },
+  "siloGrip": {
+    "mainPosition": [
+      0.031,
+      -0.119,
+      0.11
+    ],
+    "mainRotation": [
+      -66,
+      0,
+      13
+    ],
+    "supportPosition": [
+      -0.049,
+      -0.037,
+      -0.084
+    ],
+    "supportRotation": [
+      -73,
+      0,
+      -18
+    ],
+    "scale": 0.89,
+    "devicePosition": [
+      0.069,
+      0.00999999999999979,
+      0.0
+    ],
+    "deviceRotation": [
+      15.2,
+      0.0,
+      0.0
+    ]
+  },
+  "frvHold": {
+    "leftPosition": [
+      0.081,
+      0.105,
+      -0.475
+    ],
+    "leftRotation": [
+      78,
+      -21,
+      0
+    ],
+    "rightPosition": [
+      -0.081,
+      0.105,
+      -0.475
+    ],
+    "rightRotation": [
+      78,
+      21,
+      0
+    ]
+  },
+  "frvLiftAnticipation": {
+    "leftPosition": [
+      0.081,
+      0.105,
+      -0.475
+    ],
+    "leftRotation": [
+      78,
+      -21,
+      0
+    ],
+    "rightPosition": [
+      -0.081,
+      0.105,
+      -0.475
+    ],
+    "rightRotation": [
+      78,
+      21,
+      0
+    ]
+  },
+  "frvLiftTravel": {
+    "leftPosition": [
+      0.093,
+      0.11,
+      -0.39
+    ],
+    "leftRotation": [
+      -143,
+      -11,
+      -12
+    ],
+    "rightPosition": [
+      -0.081,
+      0.105,
+      -0.45
+    ],
+    "rightRotation": [
+      -151,
+      10,
+      8
+    ]
+  },
+  "frvLiftSettle": {
+    "leftPosition": [
+      0.093,
+      0.11,
+      -0.39
+    ],
+    "leftRotation": [
+      -143,
+      -11,
+      -12
+    ],
+    "rightPosition": [
+      -0.081,
+      0.105,
+      -0.45
+    ],
+    "rightRotation": [
+      -151,
+      10,
+      8
+    ]
+  },
+  "frvReloadView": {
+    "leftPosition": [
+      0.093,
+      0.11,
+      -0.39
+    ],
+    "leftRotation": [
+      -143,
+      -11,
+      -12
+    ],
+    "rightPosition": [
+      -0.081,
+      0.105,
+      -0.45
+    ],
+    "rightRotation": [
+      -151,
+      10,
+      8
+    ]
+  },
+  "frvLidContact": {
+    "leftPosition": [
+      0.018,
+      0.028,
+      -0.365
+    ],
+    "leftRotation": [
+      136,
+      -14,
+      -16
+    ],
+    "rightPosition": [
+      -0.081,
+      0.105,
+      -0.45
+    ],
+    "rightRotation": [
+      -151,
+      10,
+      8
+    ]
+  },
+  "frvLidUnlatch": {
+    "leftPosition": [
+      0.018,
+      0.028,
+      -0.365
+    ],
+    "leftRotation": [
+      136,
+      -14,
+      -16
+    ],
+    "rightPosition": [
+      -0.081,
+      0.105,
+      -0.45
+    ],
+    "rightRotation": [
+      -151,
+      10,
+      8
+    ]
+  },
+  "frvLidOpen": {
+    "leftPosition": [
+      0.018,
+      0.028,
+      -0.365
+    ],
+    "leftRotation": [
+      136,
+      -14,
+      -16
+    ],
+    "rightPosition": [
+      -0.081,
+      0.105,
+      -0.45
+    ],
+    "rightRotation": [
+      -151,
+      10,
+      8
+    ]
+  },
+  "frvLidSettle": {
+    "leftPosition": [
+      0.018,
+      0.028,
+      -0.365
+    ],
+    "leftRotation": [
+      136,
+      -14,
+      -16
+    ],
+    "rightPosition": [
+      -0.23,
+      0.14,
+      -0.13
+    ],
+    "rightRotation": [
+      156,
+      28,
+      20
+    ]
+  },
+  "frvOldBeltGrip": {
+    "leftPosition": [
+      0.099,
+      0.13,
+      -0.2
+    ],
+    "leftRotation": [
+      175,
+      -20,
+      -11
+    ],
+    "rightPosition": [
+      -0.005,
+      0.02,
+      -0.004
+    ],
+    "rightRotation": [
+      151,
+      12,
+      6
+    ]
+  },
+  "frvOldBeltClear": {
+    "leftPosition": [
+      0.099,
+      0.13,
+      -0.2
+    ],
+    "leftRotation": [
+      175,
+      -20,
+      -11
+    ],
+    "rightPosition": [
+      -0.005,
+      0.02,
+      -0.004
+    ],
+    "rightRotation": [
+      156,
+      22,
+      13
+    ]
+  },
+  "frvOldBoxGrip": {
+    "leftPosition": [
+      0.099,
+      0.13,
+      -0.2
+    ],
+    "leftRotation": [
+      175,
+      -20,
+      -11
+    ],
+    "rightPosition": [
+      -0.108,
+      -0.022,
+      0.016
+    ],
+    "rightRotation": [
+      158,
+      25,
+      19
+    ]
+  },
+  "frvOldBoxUnseat": {
+    "leftPosition": [
+      0.099,
+      0.13,
+      -0.2
+    ],
+    "leftRotation": [
+      175,
+      -20,
+      -11
+    ],
+    "rightPosition": [
+      -0.108,
+      -0.022,
+      0.016
+    ],
+    "rightRotation": [
+      158,
+      25,
+      19
+    ]
+  },
+  "frvOldBoxDrop": {
+    "leftPosition": [
+      0.099,
+      0.13,
+      -0.2
+    ],
+    "leftRotation": [
+      175,
+      -20,
+      -11
+    ],
+    "rightPosition": [
+      -0.108,
+      -0.022,
+      0.016
+    ],
+    "rightRotation": [
+      158,
+      25,
+      19
+    ]
+  },
+  "frvOldBoxGone": {
+    "leftPosition": [
+      0.099,
+      0.13,
+      -0.2
+    ],
+    "leftRotation": [
+      175,
+      -20,
+      -11
+    ],
+    "rightPosition": [
+      -0.108,
+      -0.022,
+      0.016
+    ],
+    "rightRotation": [
+      158,
+      25,
+      19
+    ]
+  },
+  "frvNewBoxPickup": {
+    "leftPosition": [
+      0.099,
+      0.13,
+      -0.2
+    ],
+    "leftRotation": [
+      175,
+      -20,
+      -11
+    ],
+    "rightPosition": [
+      -0.108,
+      -0.022,
+      0.016
+    ],
+    "rightRotation": [
+      158,
+      25,
+      19
+    ]
+  },
+  "frvNewBoxLineup": {
+    "leftPosition": [
+      0.099,
+      0.13,
+      -0.2
+    ],
+    "leftRotation": [
+      175,
+      -20,
+      -11
+    ],
+    "rightPosition": [
+      -0.108,
+      -0.022,
+      0.016
+    ],
+    "rightRotation": [
+      158,
+      25,
+      19
+    ]
+  },
+  "frvNewBoxSlide": {
+    "leftPosition": [
+      0.099,
+      0.13,
+      -0.2
+    ],
+    "leftRotation": [
+      175,
+      -20,
+      -11
+    ],
+    "rightPosition": [
+      -0.108,
+      -0.022,
+      0.016
+    ],
+    "rightRotation": [
+      158,
+      25,
+      19
+    ]
+  },
+  "frvNewBoxLock": {
+    "leftPosition": [
+      0.099,
+      0.13,
+      -0.2
+    ],
+    "leftRotation": [
+      175,
+      -20,
+      -11
+    ],
+    "rightPosition": [
+      -0.108,
+      -0.022,
+      0.016
+    ],
+    "rightRotation": [
+      158,
+      25,
+      19
+    ]
+  },
+  "frvNewBeltGrip": {
+    "leftPosition": [
+      0.099,
+      0.13,
+      -0.2
+    ],
+    "leftRotation": [
+      175,
+      -20,
+      -11
+    ],
+    "rightPosition": [
+      -0.005,
+      0.02,
+      -0.004
+    ],
+    "rightRotation": [
+      156,
+      22,
+      13
+    ]
+  },
+  "frvNewBeltLift": {
+    "leftPosition": [
+      0.099,
+      0.13,
+      -0.2
+    ],
+    "leftRotation": [
+      175,
+      -20,
+      -11
+    ],
+    "rightPosition": [
+      -0.005,
+      0.02,
+      -0.004
+    ],
+    "rightRotation": [
+      151,
+      12,
+      6
+    ]
+  },
+  "frvNewBeltSeat": {
+    "leftPosition": [
+      0.099,
+      0.13,
+      -0.2
+    ],
+    "leftRotation": [
+      175,
+      -20,
+      -11
+    ],
+    "rightPosition": [
+      -0.005,
+      0.02,
+      -0.004
+    ],
+    "rightRotation": [
+      151,
+      12,
+      6
+    ]
+  },
+  "frvNewBeltPress": {
+    "leftPosition": [
+      0.099,
+      0.13,
+      -0.2
+    ],
+    "leftRotation": [
+      175,
+      -20,
+      -11
+    ],
+    "rightPosition": [
+      -0.005,
+      0.02,
+      -0.004
+    ],
+    "rightRotation": [
+      151,
+      12,
+      6
+    ]
+  },
+  "frvLidGrabToClose": {
+    "leftPosition": [
+      0.018,
+      0.028,
+      -0.365
+    ],
+    "leftRotation": [
+      136,
+      -14,
+      -16
+    ],
+    "rightPosition": [
+      -0.081,
+      0.105,
+      -0.45
+    ],
+    "rightRotation": [
+      -151,
+      10,
+      8
+    ]
+  },
+  "frvLidSwing": {
+    "leftPosition": [
+      0.018,
+      0.028,
+      -0.365
+    ],
+    "leftRotation": [
+      136,
+      -14,
+      -16
+    ],
+    "rightPosition": [
+      -0.081,
+      0.105,
+      -0.45
+    ],
+    "rightRotation": [
+      -151,
+      10,
+      8
+    ]
+  },
+  "frvLidLock": {
+    "leftPosition": [
+      0.018,
+      0.028,
+      -0.365
+    ],
+    "leftRotation": [
+      136,
+      -14,
+      -16
+    ],
+    "rightPosition": [
+      -0.081,
+      0.105,
+      -0.45
+    ],
+    "rightRotation": [
+      -151,
+      10,
+      8
+    ]
+  },
+  "frvBoltGrip": {
+    "leftPosition": [
+      0.09,
+      0.02,
+      -0.002
+    ],
+    "leftRotation": [
+      155,
+      -16,
+      -8
+    ],
+    "rightPosition": [
+      -0.081,
+      0.105,
+      -0.45
+    ],
+    "rightRotation": [
+      -151,
+      10,
+      8
+    ]
+  },
+  "frvBoltDraw": {
+    "leftPosition": [
+      0.09,
+      0.02,
+      -0.002
+    ],
+    "leftRotation": [
+      155,
+      -16,
+      -8
+    ],
+    "rightPosition": [
+      -0.081,
+      0.105,
+      -0.45
+    ],
+    "rightRotation": [
+      -151,
+      10,
+      8
+    ]
+  },
+  "frvBoltPause": {
+    "leftPosition": [
+      0.09,
+      0.02,
+      -0.002
+    ],
+    "leftRotation": [
+      155,
+      -16,
+      -8
+    ],
+    "rightPosition": [
+      -0.081,
+      0.105,
+      -0.45
+    ],
+    "rightRotation": [
+      -151,
+      10,
+      8
+    ]
+  },
+  "frvBoltSnap": {
+    "leftPosition": [
+      0.09,
+      0.02,
+      -0.002
+    ],
+    "leftRotation": [
+      155,
+      -16,
+      -8
+    ],
+    "rightPosition": [
+      -0.081,
+      0.105,
+      -0.45
+    ],
+    "rightRotation": [
+      -151,
+      10,
+      8
+    ]
+  },
+  "frvResetGrip": {
+    "leftPosition": [
+      0.093,
+      0.11,
+      -0.39
+    ],
+    "leftRotation": [
+      -143,
+      -11,
+      -12
+    ],
+    "rightPosition": [
+      -0.081,
+      0.105,
+      -0.45
+    ],
+    "rightRotation": [
+      -151,
+      10,
+      8
+    ]
+  },
+  "frvLowerTravel": {
+    "leftPosition": [
+      0.081,
+      0.105,
+      -0.475
+    ],
+    "leftRotation": [
+      78,
+      -21,
+      0
+    ],
+    "rightPosition": [
+      -0.081,
+      0.105,
+      -0.475
+    ],
+    "rightRotation": [
+      78,
+      21,
+      0
+    ]
+  },
+  "frvReloadNativeReach": {
+    "leftPosition": [
+      0.142,
+      0.0369999999999999,
+      -0.425
+    ],
+    "leftRotation": [
+      66.2,
+      -12.5,
+      5.39999999999998
+    ],
+    "rightPosition": [
+      -0.099714,
+      0.291,
+      0.043087
+    ],
+    "rightRotation": [
+      9.123638,
+      -16.1,
+      -44.7
+    ]
+  },
+  "frvReloadNativeLatch": {
+    "leftPosition": [
+      0.142,
+      0.0369999999999999,
+      -0.425
+    ],
+    "leftRotation": [
+      66.2,
+      -12.5,
+      5.39999999999998
+    ],
+    "rightPosition": [
+      -0.0997139811515808,
+      -0.00800000000000001,
+      -0.323977053165436
+    ],
+    "rightRotation": [
+      9.0,
+      -9.0,
+      -44.7
+    ]
+  },
+  "frvReloadNativeLidUp": {
+    "leftPosition": [
+      0.142,
+      0.0369999999999999,
+      -0.425
+    ],
+    "leftRotation": [
+      66.2,
+      -12.5,
+      5.39999999999998
+    ],
+    "rightPosition": [
+      -0.0997139811515808,
+      -0.00800000000000001,
+      -0.323977053165436
+    ],
+    "rightRotation": [
+      44.7,
+      41.2,
+      -23.3
+    ]
+  },
+  "frvReloadNativeUnfeed": {
+    "leftPosition": [
+      0.142,
+      0.0369999999999999,
+      -0.425
+    ],
+    "leftRotation": [
+      66.2,
+      -12.5,
+      5.39999999999998
+    ],
+    "rightPosition": [
+      -0.0997140109539032,
+      0.573126792907715,
+      0.40140363574028
+    ],
+    "rightRotation": [
+      44.7,
+      41.2,
+      -23.3
+    ]
+  },
+  "frvReloadNativeRaise": {
+    "leftPosition": [
+      0.142,
+      0.0369999999999999,
+      -0.425
+    ],
+    "leftRotation": [
+      66.2,
+      -12.5,
+      5.39999999999998
+    ],
+    "rightPosition": [
+      -0.112,
+      0.395,
+      0.381
+    ],
+    "rightRotation": [
+      1.123426,
+      -55.5,
+      -59.1
+    ]
+  },
+  "frvReloadNativeLidRest": {
+    "leftPosition": [
+      0.142,
+      0.0369999999999999,
+      -0.425
+    ],
+    "leftRotation": [
+      66.2,
+      -12.5,
+      5.39999999999998
+    ],
+    "rightPosition": [
+      -0.142,
+      0.276,
+      0.381
+    ],
+    "rightRotation": [
+      1.123426,
+      -55.5,
+      -59.1
+    ]
+  },
+  "frvReloadNativeDrumGrip": {
+    "leftPosition": [
+      0.142,
+      0.0369999999999999,
+      -0.425
+    ],
+    "leftRotation": [
+      66.2,
+      -12.5,
+      5.39999999999998
+    ],
+    "rightPosition": [
+      -0.141687512397766,
+      -0.127,
+      0.247
+    ],
+    "rightRotation": [
+      -8.89999999999998,
+      -41.2,
+      -59.1
+    ]
+  },
+  "frvReloadNativeDrumPull": {
+    "leftPosition": [
+      0.142,
+      0.0369999999999999,
+      -0.425
+    ],
+    "leftRotation": [
+      66.2,
+      -12.5,
+      5.39999999999998
+    ],
+    "rightPosition": [
+      -0.141687512397766,
+      -0.127,
+      0.247
+    ],
+    "rightRotation": [
+      -8.89999999999998,
+      -51.9,
+      -59.1
+    ]
+  },
+  "frvReloadNativeDrumLower": {
+    "leftPosition": [
+      0.142,
+      0.0369999999999999,
+      -0.425
+    ],
+    "leftRotation": [
+      66.2,
+      -12.5,
+      5.39999999999998
+    ],
+    "rightPosition": [
+      -0.306,
+      -0.022,
+      -0.0680000000000001
+    ],
+    "rightRotation": [
+      37.6,
+      -62.7,
+      -98.5
+    ]
+  },
+  "frvReloadNativeDrumExit": {
+    "leftPosition": [
+      0.142,
+      0.0369999999999999,
+      -0.425
+    ],
+    "leftRotation": [
+      66.2,
+      -12.5,
+      5.39999999999998
+    ],
+    "rightPosition": [
+      -0.53,
+      -0.35,
+      0.052
+    ],
+    "rightRotation": [
+      44.8,
+      -44.8,
+      -98.5
+    ]
+  },
+  "frvReloadNativeReachDown": {
+    "leftPosition": [
+      0.142,
+      0.0369999999999999,
+      -0.425
+    ],
+    "leftRotation": [
+      66.2,
+      -12.5,
+      5.39999999999998
+    ],
+    "rightPosition": [
+      -0.53,
+      -0.291,
+      -0.276
+    ],
+    "rightRotation": [
+      44.8,
+      -34.0,
+      -98.5
+    ]
+  },
+  "frvReloadNativeGap": {
+    "leftPosition": [
+      0.142,
+      0.0369999999999999,
+      -0.425
+    ],
+    "leftRotation": [
+      66.2,
+      -12.5,
+      5.39999999999998
+    ],
+    "rightPosition": [
+      -0.650589,
+      -0.780244,
+      -0.618905
+    ],
+    "rightRotation": [
+      126.069172,
+      164.093332,
+      -27.600848
+    ]
+  },
+  "frvReloadNativeDrumEnter": {
+    "leftPosition": [
+      0.142,
+      0.0369999999999999,
+      -0.425
+    ],
+    "leftRotation": [
+      66.2,
+      -12.5,
+      5.39999999999998
+    ],
+    "rightPosition": [
+      -0.127,
+      -0.187,
+      0.0369999999999999
+    ],
+    "rightRotation": [
+      159.4,
+      44.8,
+      1.80000000000001
+    ]
+  },
+  "frvReloadNativeDrumTurn": {
+    "leftPosition": [
+      0.142,
+      0.0369999999999999,
+      -0.425
+    ],
+    "leftRotation": [
+      66.2,
+      -12.5,
+      5.39999999999998
+    ],
+    "rightPosition": [
+      -0.127,
+      -0.187,
+      0.0369999999999999
+    ],
+    "rightRotation": [
+      109.3,
+      44.8,
+      1.80000000000001
+    ]
+  },
+  "frvReloadNativeDrumPush": {
+    "leftPosition": [
+      0.142,
+      0.0369999999999999,
+      -0.425
+    ],
+    "leftRotation": [
+      66.2,
+      -12.5,
+      5.39999999999998
+    ],
+    "rightPosition": [
+      -0.127,
+      -0.187,
+      0.0369999999999999
+    ],
+    "rightRotation": [
+      80.6,
+      23.3,
+      1.80000000000001
+    ]
+  },
+  "frvReloadNativeDrumLock": {
+    "leftPosition": [
+      0.142,
+      0.0369999999999999,
+      -0.425
+    ],
+    "leftRotation": [
+      66.2,
+      -12.5,
+      5.39999999999998
+    ],
+    "rightPosition": [
+      -0.111,
+      -0.187,
+      0.0369999999999999
+    ],
+    "rightRotation": [
+      80.6,
+      30.5,
+      9.0
+    ]
+  },
+  "frvReloadNativeReachLid": {
+    "leftPosition": [
+      0.097000002861023,
+      -0.012641429901123,
+      -0.313056021928787
+    ],
+    "leftRotation": [
+      55.7571678161621,
+      -29.0055828094482,
+      11.2374324798584
+    ],
+    "rightPosition": [
+      -0.111312478780746,
+      -0.0387911796569824,
+      0.239577531814575
+    ],
+    "rightRotation": [
+      80.6,
+      55.5,
+      9.0
+    ],
+    "leftAnchor": "feed_tray"
+  },
+  "frvReloadNativeLidLift": {
+    "leftPosition": [
+      0.097000002861023,
+      -0.012641429901123,
+      -0.313056021928787
+    ],
+    "leftRotation": [
+      55.7571678161621,
+      -29.0055828094482,
+      11.2374324798584
+    ],
+    "rightPosition": [
+      -0.111312448978424,
+      -0.312444925308228,
+      0.0500688999891281
+    ],
+    "rightRotation": [
+      80.6,
+      55.5,
+      9.0
+    ],
+    "leftAnchor": "feed_tray"
+  },
+  "frvReloadNativeBeltGrip": {
+    "leftPosition": [
+      0.08426728844642639,
+      0.40665268898010254,
+      0.41351211071014404
+    ],
+    "leftRotation": [
+      80.60000610351562,
+      -23.299999237060547,
+      1.7999979257583618
+    ],
+    "rightPosition": [
+      -0.172,
+      0.052,
+      0.097
+    ],
+    "rightRotation": [
+      87.8,
+      44.8,
+      -19.7
+    ],
+    "leftAnchor": "vertical_axis"
+  },
+  "frvReloadNativeBeltArc": {
+    "leftPosition": [
+      0.0838482528924942,
+      0.40524935722351074,
+      0.4148441553115845
+    ],
+    "leftRotation": [
+      80.81065368652344,
+      -23.217920303344727,
+      1.8128451108932495
+    ],
+    "rightPosition": [
+      -0.202,
+      0.0669999999999999,
+      0.171
+    ],
+    "rightRotation": [
+      87.8,
+      34.0,
+      -19.7
+    ],
+    "leftAnchor": "vertical_axis"
+  },
+  "frvReloadNativeBeltSeat": {
+    "leftPosition": [
+      0.08326277136802673,
+      0.40270447731018066,
+      0.41736340522766113
+    ],
+    "leftRotation": [
+      81.1717758178711,
+      -23.19623565673828,
+      1.7404956817626953
+    ],
+    "rightPosition": [
+      -0.186,
+      0.216,
+      0.321
+    ],
+    "rightRotation": [
+      84.2,
+      37.6,
+      -23.2
+    ],
+    "leftAnchor": "vertical_axis"
+  },
+  "frvReloadNativeBeltPress": {
+    "leftPosition": [
+      0.0824352502822876,
+      0.41,
+      0.366
+    ],
+    "leftRotation": [
+      81.3642044067383,
+      -23.3147048950195,
+      19.7
+    ],
+    "rightPosition": [
+      -0.126,
+      0.187,
+      0.261
+    ],
+    "rightRotation": [
+      87.8,
+      44.8,
+      -66.3
+    ]
+  },
+  "frvReloadNativeLidClose": {
+    "leftPosition": [
+      0.0834036767482758,
+      0.366,
+      0.112
+    ],
+    "leftRotation": [
+      80.6,
+      -41.2,
+      87.7
+    ],
+    "rightPosition": [
+      -0.35,
+      -0.231,
+      -0.097
+    ],
+    "rightRotation": [
+      98.5,
+      30.5,
+      -44.8
+    ]
+  },
+  "frvReloadNativeLower": {
+    "leftPosition": [
+      0.060321,
+      0.25362,
+      -0.199202
+    ],
+    "leftRotation": [
+      109.032223,
+      -16.981302,
+      57.256518
+    ],
+    "rightPosition": [
+      -0.126000016927719,
+      0.183013916015625,
+      0.2635098695755
+    ],
+    "rightRotation": [
+      87.8,
+      44.8,
+      -66.3
+    ]
+  },
+  "frvReloadNativeLowerSettle": {
+    "leftPosition": [
+      0.119938,
+      0.106204,
+      -0.535295
+    ],
+    "leftRotation": [
+      78.0,
+      -21.0,
+      -0.0
+    ],
+    "rightPosition": [
+      -0.143917,
+      0.134499,
+      -0.48677
+    ],
+    "rightRotation": [
+      70.87158,
+      17.801116,
+      -6.066461
+    ]
+  },
+  "frvReloadNativeBoltReach": {
+    "leftPosition": [
+      0.145829,
+      0.197667,
+      -0.060612
+    ],
+    "leftRotation": [
+      40.331294,
+      33.7331,
+      65.919095
+    ],
+    "rightPosition": [
+      -0.131535,
+      0.104984,
+      -0.523392
+    ],
+    "rightRotation": [
+      78.0,
+      21.0,
+      -0.0
+    ]
+  },
+  "frvReloadNativeBoltPull": {
+    "leftPosition": [
+      0.11833,
+      0.012887,
+      -0.095197
+    ],
+    "leftRotation": [
+      0.674253,
+      74.555679,
+      77.712493
+    ],
+    "rightPosition": [
+      -0.131535,
+      0.104984,
+      -0.523392
+    ],
+    "rightRotation": [
+      78.0,
+      21.0,
+      -0.0
+    ]
+  },
+  "frvReloadNativeBoltStop": {
+    "leftPosition": [
+      0.11833,
+      0.012887,
+      -0.095395
+    ],
+    "leftRotation": [
+      0.610855,
+      74.593463,
+      77.856658
+    ],
+    "rightPosition": [
+      -0.131535,
+      0.104984,
+      -0.523392
+    ],
+    "rightRotation": [
+      78.0,
+      21.0,
+      -0.0
+    ]
+  },
+  "frvReloadNativeBoltRelease": {
+    "leftPosition": [
+      0.11833,
+      0.012887,
+      -0.291
+    ],
+    "leftRotation": [
+      0.610855,
+      74.593463,
+      77.856658
+    ],
+    "rightPosition": [
+      -0.131535,
+      0.104984,
+      -0.523392
+    ],
+    "rightRotation": [
+      78.0,
+      21.0,
+      0.0
+    ]
+  },
+  "frvReloadNativeBoltSettle": {
+    "leftPosition": [
+      0.187,
+      0.193487644195557,
+      -0.114404380321503
+    ],
+    "leftRotation": [
+      0.610855,
+      74.593463,
+      77.856658
+    ],
+    "rightPosition": [
+      -0.131535,
+      0.104984,
+      -0.523392
+    ],
+    "rightRotation": [
+      78.0,
+      21.0,
+      0.0
+    ]
+  },
+  "frvReloadNativeReturn": {
+    "leftPosition": [
+      0.167644,
+      0.131999,
+      -0.297542
+    ],
+    "leftRotation": [
+      86.714725,
+      -21.360043,
+      -6.636544
+    ],
+    "rightPosition": [
+      -0.124458,
+      0.104986,
+      -0.516616
+    ],
+    "rightRotation": [
+      78.0,
+      21.0,
+      -0.0
+    ]
   }
 }

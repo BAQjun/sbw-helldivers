@@ -2,7 +2,7 @@ package com.example.sbwhelldiver.survival
 
 /** Sample costs are per purchase, including repeat purchases of a stratagem. */
 data class SampleCost(val common:Int, val rare:Int=0, val superSample:Int=0)
-enum class TerminalCategory { BASIC, ORBITAL, EAGLE, SENTRY, DEFENSE, BACKPACK }
+enum class TerminalCategory { BASIC, ORBITAL, EAGLE, SENTRY, DEFENSE, VEHICLE, BACKPACK }
 data class TerminalOffer(val id:String, val category:TerminalCategory, val cost:SampleCost)
 data class DestroyerRefill(val id:String,val minutes:Int,val cost:SampleCost,val limit:Int)
 
@@ -12,9 +12,11 @@ object TacticalTerminalOffers {
     val refillsById=refills.associateBy{it.id}
     private fun offer(category:TerminalCategory, id:String, common:Int, rare:Int=0, superSample:Int=0) =
         TerminalOffer(id, category, SampleCost(common, rare, superSample))
-    fun ids(category:TerminalCategory)=if(category==TerminalCategory.BASIC)refills.map{it.id}+"resupply" else all.filter{it.category==category}.map{it.id}
+    fun ids(category:TerminalCategory)=if(category==TerminalCategory.BASIC)refills.map{it.id}+all.filter{it.category==category}.map{it.id} else all.filter{it.category==category}.map{it.id}
     val all = listOf(
         offer(TerminalCategory.BASIC,"resupply",150,50,1),
+        offer(TerminalCategory.BASIC, "hellbomb", 300, 80, 5),
+        offer(TerminalCategory.DEFENSE, "mini_missile_silo", 150, 35, 2),
         offer(TerminalCategory.ORBITAL,"orbital_precision_strike",50,15),
         offer(TerminalCategory.ORBITAL,"orbital_smoke_strike",65,15),
         offer(TerminalCategory.ORBITAL,"orbital_ems_strike",65,15),
@@ -50,21 +52,24 @@ object TacticalTerminalOffers {
         offer(TerminalCategory.DEFENSE,"gas_minefield",70,15),
         offer(TerminalCategory.DEFENSE,"hmg_emplacement",110,15,5),
         offer(TerminalCategory.DEFENSE,"shield_generator",75,15),
-        offer(TerminalCategory.DEFENSE,"directional_shield",150,40,5),
-        offer(TerminalCategory.DEFENSE,"ballistic_shield",150,40,5),
         offer(TerminalCategory.DEFENSE,"anti_tank_minefield",70,15),
         offer(TerminalCategory.DEFENSE,"anti_tank_emplacement",150,20,5),
         offer(TerminalCategory.DEFENSE,"grenadier_battlement",110,15,5),
         offer(TerminalCategory.BACKPACK, "supply_backpack", 260, 70, 10),
+        offer(TerminalCategory.BACKPACK, "c4_backpack", 250, 60, 5),
+        offer(TerminalCategory.BACKPACK, "hellbomb_backpack", 330, 90, 6),
         offer(TerminalCategory.BACKPACK, "jump_pack", 180, 40, 5),
         offer(TerminalCategory.BACKPACK, "hover_pack", 200, 45, 5),
         offer(TerminalCategory.BACKPACK, "warp_pack", 300, 90, 10),
-        offer(TerminalCategory.BACKPACK, "shield_pack", 275, 80, 8),
+        offer(TerminalCategory.BACKPACK, "shield_pack", 200, 45, 5),
+        offer(TerminalCategory.BACKPACK,"directional_shield",180,40,5),
+        offer(TerminalCategory.BACKPACK,"ballistic_shield",90,20),
         offer(TerminalCategory.BACKPACK, "guard_dog", 180, 40, 5),
         offer(TerminalCategory.BACKPACK, "laser_guard_dog", 260, 70, 10),
         offer(TerminalCategory.BACKPACK, "stun_guard_dog", 280, 80, 10),
         offer(TerminalCategory.BACKPACK, "flame_guard_dog", 240, 60, 5),
         offer(TerminalCategory.BACKPACK, "gas_guard_dog", 220, 50, 5),
+        offer(TerminalCategory.VEHICLE, "fast_recon_vehicle", 250, 75, 3),
     ).sortedWith(compareBy({ it.cost.superSample }, { it.cost.rare }, { it.cost.common }))
     val byId = all.associateBy { it.id }
 }

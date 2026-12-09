@@ -18,7 +18,7 @@ class OrbitalFieldShellEntity(t:EntityType<out SmallCannonShellEntity>,l:Level):
  init{configureField(fieldSettings)}
  fun configureField(s:OrbitalFieldSettings){fieldSettings=s;configure(s.direct,0f,0.0,0f)}
  override fun crushProjectile(velocity:Vec3){} // The six simultaneous canisters must not intercept one another.
- override fun causeExplode(vec3:Vec3){
+ override fun explodeStratagem(vec3:Vec3){
   val server=level() as? ServerLevel?:return
   if(exploded)return
   exploded=true
@@ -29,8 +29,8 @@ class OrbitalFieldShellEntity(t:EntityType<out SmallCannonShellEntity>,l:Level):
   // Field audio retains the orbital/mortar distinction after the shell is removed.
   if(s.kind==MortarFieldEntity.Kind.SMOKE)server.playSound(null,vec3.x,vec3.y,vec3.z,ModSounds.EVENTS.getValue("sfx_eagle_smoke_impact").get(),SoundSource.HOSTILE,4f,1f)
  }
- override fun afterHitEntity(result:EntityHitResult){causeExplode(result.location);discard()}
- override fun afterHitBlock(result:BlockHitResult){causeExplode(result.location);discard()}
+ override fun afterHitEntity(result:EntityHitResult){explodeStratagem(result.location);discard()}
+ override fun afterHitBlock(result:BlockHitResult){explodeStratagem(result.location);discard()}
  override fun addAdditionalSaveData(t:CompoundTag){super.addAdditionalSaveData(t);t.put("OrbitalField",fieldSettings.save())}
  override fun readAdditionalSaveData(t:CompoundTag){super.readAdditionalSaveData(t);if(t.contains("OrbitalField"))configureField(OrbitalFieldSettings.load(t.getCompound("OrbitalField")))}
 }

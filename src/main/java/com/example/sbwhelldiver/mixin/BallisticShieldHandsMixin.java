@@ -2,6 +2,9 @@ package com.example.sbwhelldiver.mixin;
 
 import com.atsuishio.superbwarfare.item.gun.GunItem;
 import com.example.sbwhelldiver.client.BallisticShieldVisual;
+import com.example.sbwhelldiver.client.C4Visual;
+import com.example.sbwhelldiver.client.DirectionalShieldArmBlend;
+import com.example.sbwhelldiver.entity.FrvEntity;
 import com.example.sbwhelldiver.item.BallisticShield;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.player.AbstractClientPlayer;
@@ -15,14 +18,36 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-@Mixin(ItemInHandRenderer.class)
+// Capture the common hand transform before TaCZ applies its gun camera at HEAD.
+@Mixin(value = ItemInHandRenderer.class, priority = 1100)
 public abstract class BallisticShieldHandsMixin {
+    @Inject(method = "renderHandsWithItems", at = @At("HEAD"), cancellable = true)
+    private void helldivers$beginShieldArm(float partial, PoseStack pose, MultiBufferSource.BufferSource buffers,
+                                          LocalPlayer player, int light, CallbackInfo ci) {
+        if (FrvEntity.isDriving(player)) {
+            ci.cancel();
+            return;
+        }
+        if (C4Visual.drawHands(player, partial, pose, buffers, light)) {
+            buffers.endBatch();
+            ci.cancel();
+            return;
+        }
+        BallisticShieldVisual.beginHands(player, partial, pose);
+        DirectionalShieldArmBlend.begin(player, partial, pose);
+    }
+
     // Draw after gun renderers and their scope passes have finished using the hand buffers.
     @Inject(method = "renderHandsWithItems", at = @At("RETURN"))
     private void helldivers$renderShield(float partial, PoseStack pose, MultiBufferSource.BufferSource buffers,
                                          LocalPlayer player, int light, CallbackInfo ci) {
-        if (BallisticShieldVisual.renderHands(player, partial, pose, buffers, light)) {
-            buffers.endBatch();
+        try {
+            if (BallisticShieldVisual.renderHands(player, partial, buffers, light)) {
+                buffers.endBatch();
+            }
+        } finally {
+            DirectionalShieldArmBlend.end();
+            BallisticShieldVisual.endHands();
         }
     }
 

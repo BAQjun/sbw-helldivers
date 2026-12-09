@@ -146,8 +146,7 @@ class OrbitalLaserEntity(type:EntityType<*>,level:Level):Entity(type,level) {
    if(!server.getFluidState(cell).isEmpty)continue
    val fire=com.example.sbwhelldiver.init.ModBlocks.SENTRY_FIRE.get()
    if(server.gameTime<(fireRefresh[cell]?:Long.MIN_VALUE) && server.getBlockState(cell).`is`(fire))continue
-   if(!server.getBlockState(cell).isAir && !server.getBlockState(cell).`is`(fire))continue
-   if(!fire.defaultBlockState().canSurvive(server,cell))continue
+   if (!GroundFireEntity.canPlaceAt(server, cell)) continue
    GroundFireEntity.create(server,Vec3.atBottomCenterOf(cell),source)
    fireRefresh[cell]=server.gameTime+GroundFireEntity.LIFETIME-20
   }

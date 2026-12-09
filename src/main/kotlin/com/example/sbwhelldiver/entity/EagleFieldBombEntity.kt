@@ -17,10 +17,10 @@ abstract class EagleFieldBombEntity(type: EntityType<out SmallCannonShellEntity>
     override val innerBlastRadius get() = if(attack==EagleAttack.NAPALM) 2.0 else 0.0
     init { setDamage(240f);setExplosionDamage(0f);setExplosionRadius(0f);setCustomGravity(EagleFlight.BOMB_GRAVITY.toFloat()) }
     override fun crushProjectile(velocity: Vec3) {} // Neighbouring canisters never intercept each other.
-    override fun causeExplode(vec3: Vec3) {
+    override fun explodeStratagem(vec3: Vec3) {
         val server=level() as? ServerLevel ?: return
         if(exploded)return
-        if(attack==EagleAttack.NAPALM)super.causeExplode(vec3) else exploded=true
+        if(attack==EagleAttack.NAPALM)super.explodeStratagem(vec3) else exploded=true
         val ground=server.clip(ClipContext(vec3.add(0.0,.15,0.0),vec3.add(0.0,-64.0,0.0),ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,this))
         val at=if(ground.type==net.minecraft.world.phys.HitResult.Type.BLOCK)ground.location else vec3
         when(attack) {
@@ -36,8 +36,8 @@ abstract class EagleFieldBombEntity(type: EntityType<out SmallCannonShellEntity>
             else -> error("Not a field payload")
         }
     }
-    override fun afterHitEntity(result: EntityHitResult) {causeExplode(result.location);discard()}
-    override fun afterHitBlock(result: BlockHitResult) {causeExplode(result.location);discard()}
+    override fun afterHitEntity(result: EntityHitResult) {explodeStratagem(result.location);discard()}
+    override fun afterHitBlock(result: BlockHitResult) {explodeStratagem(result.location);discard()}
 }
 class EagleNapalmBombEntity(type: EntityType<out SmallCannonShellEntity>,level: Level):EagleFieldBombEntity(type,level) {
     override val attack get()=EagleAttack.NAPALM

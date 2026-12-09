@@ -23,6 +23,17 @@ internal object BackpackCurios {
 
     fun createGuardDog(properties: Item.Properties, laser: Boolean, stun: Boolean, flame: Boolean, gas: Boolean): GuardDogBackpack = CurioGuardDogBackpack(properties, laser, stun, flame, gas)
 
+    fun createHellbomb(properties: Item.Properties): HellbombBackpack = CurioHellbombBackpack(properties)
+
+    fun equipArmedHellbomb(player: ServerPlayer, stack: ItemStack): Boolean {
+        val back = slots(player) ?: return false
+        val index = (0 until back.slots).firstOrNull { back.getStackInSlot(it).isEmpty } ?: return false
+        back.setStackInSlot(index, stack)
+        return true
+    }
+
+    fun createC4(properties: Item.Properties): C4Backpack = CurioC4Backpack(properties)
+
     fun createSupply(properties: Item.Properties): SupplyBackpack = CurioSupplyBackpack(properties)
 
     fun createJumpPack(properties: Item.Properties): JumpPack = CurioJumpPack(properties)
@@ -57,9 +68,14 @@ internal object BackpackCurios {
         if (!event.stack.`is`(StratagemBackpacks.tag)) return
         val slot = event.slotContext
         val player = slot.entity() as? Player
-        val back = player?.let(::slots)
-        if (slot.identifier() != BACK || slot.cosmetic() || player == null || back == null ||
-            StratagemBackpacks.chest(player) != null) {
+        if (slot.identifier() != BACK || slot.cosmetic() || player == null) {
+            event.equipResult = TriState.FALSE
+            return
+        }
+        // Curios may validate restored stacks before publishing the rebuilt back slot.
+        val back = slots(player) ?: return
+        if (slot.index() in 0 until back.slots && back.getStackInSlot(slot.index()) === event.stack) return
+        if (StratagemBackpacks.chest(player) != null) {
             event.equipResult = TriState.FALSE
             return
         }
@@ -73,22 +89,23 @@ internal object BackpackCurios {
 
     private fun returnForcedDuplicates(event: PlayerTickEvent.Post) {
         val player = event.entity as? ServerPlayer ?: return
-        if (player.tickCount % 10 != 0) return
+        if (!player.isAlive || player.isSpectator || player.tickCount % 10 != 0) return
         val slots = slots(player) ?: return
-        var equipped = false
+        var equipped: ItemStack? = null
         for (index in 0 until slots.slots) {
             val stack = slots.getStackInSlot(index)
             if (!stack.`is`(StratagemBackpacks.tag)) continue
-            if (equipped) {
-                slots.setStackInSlot(index, ItemStack.EMPTY)
-                player.inventory.placeItemBackInInventory(stack)
+            if (equipped == null) {
+                equipped = stack
+                continue
             }
-            equipped = true
+            slots.setStackInSlot(index, ItemStack.EMPTY)
+            if (stack !== equipped) player.inventory.placeItemBackInInventory(stack)
         }
         val chest = StratagemBackpacks.chest(player)
-        if (equipped && chest != null) {
+        if (equipped != null && chest != null) {
             player.setItemSlot(EquipmentSlot.CHEST, ItemStack.EMPTY)
-            player.inventory.placeItemBackInInventory(chest)
+            if (chest !== equipped) player.inventory.placeItemBackInInventory(chest)
         }
     }
 }
@@ -108,6 +125,10 @@ private class CurioShieldPack(properties: Item.Properties) : ShieldPack(properti
     override fun canEquipFromUse(slotContext: SlotContext, stack: ItemStack) = true
 }
 
+private class CurioC4Backpack(properties: Item.Properties) : C4Backpack(properties), ICurioItem {
+    override fun canEquipFromUse(slotContext: SlotContext, stack: ItemStack) = true
+}
+
 private class CurioSupplyBackpack(properties: Item.Properties) : SupplyBackpack(properties), ICurioItem {
     override fun canEquipFromUse(slotContext: SlotContext, stack: ItemStack) = true
 }
@@ -119,4 +140,9 @@ private class CurioGuardDogBackpack(properties: Item.Properties, laser: Boolean,
         val player = slotContext.entity() as? ServerPlayer ?: return
         service(stack, player.serverLevel(), player)
     }
+}
+
+private class CurioHellbombBackpack(properties: Item.Properties) : HellbombBackpack(properties), ICurioItem {
+    override fun canEquipFromUse(slotContext: SlotContext, stack: ItemStack) = true
+    override fun canUnequip(slotContext: SlotContext, stack: ItemStack) = !HellbombBackpack.armed(stack)
 }

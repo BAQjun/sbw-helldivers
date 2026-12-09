@@ -33,7 +33,7 @@ class PacketChannel {
             override fun decode(buf: RegistryFriendlyByteBuf) = Message(kind, this@Registration.decode(buf))
         }
         fun register(event: RegisterPayloadHandlersEvent) {
-            val registrar = event.registrar("2")
+            val registrar = event.registrar("5")
             if (direction == PacketDirection.PLAY_TO_SERVER) registrar.playToServer(kind, codec) { payload, context -> handle(payload.value, context) }
             else registrar.playToClient(kind, codec) { payload, context -> handle(payload.value, context) }
         }
@@ -54,6 +54,9 @@ class PacketChannel {
 object PacketTargets {
     fun interface Target { fun send(payload: CustomPacketPayload) }
     object PLAYER { fun with(player: () -> ServerPlayer) = Target { PacketDistributor.sendToPlayer(player(), it) } }
+    object TRACKING_ENTITY {
+        fun with(player: () -> ServerPlayer) = Target { PacketDistributor.sendToPlayersTrackingEntity(player(), it) }
+    }
     object TRACKING_ENTITY_AND_SELF {
         fun with(player: () -> ServerPlayer) = Target { PacketDistributor.sendToPlayersTrackingEntityAndSelf(player(), it) }
     }

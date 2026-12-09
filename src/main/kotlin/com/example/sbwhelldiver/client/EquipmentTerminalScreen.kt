@@ -17,17 +17,28 @@ class EquipmentTerminalScreen(var state:EquipmentTerminalStatePacket):Screen(Com
     private var savedType=CameraType.FIRST_PERSON
     private var camera:ArmorStand?=null
     private var closingFromServer=false
-    fun beacon()=(minecraft?.level?.getEntity(state.entityId) as? EquipmentDeploymentBeaconEntity)?.takeIf{it.uuid==state.entityUuid}
+    private fun terminal() = minecraft?.level?.getEntity(state.entityId)?.takeIf { it.uuid == state.entityUuid }
+    private fun active(terminal: Entity) = when (terminal) {
+        is EquipmentDeploymentBeaconEntity -> terminal.phase == EquipmentDeploymentBeaconEntity.ACTIVE
+        is com.example.sbwhelldiver.entity.HellbombEntity -> terminal.acceptingInput
+        else -> false
+    }
     override fun init() {
-        val mc=minecraft?:return;val b=beacon()?:return
+        val mc=minecraft?:return;val b=terminal()?:return
         if(camera!=null)return
         savedCamera=mc.cameraEntity;savedType=mc.options.cameraType
         camera=ArmorStand(mc.level!!,0.0,0.0,0.0).also{it.isInvisible=true;it.isNoGravity=true}
         mc.options.cameraType=CameraType.FIRST_PERSON
         updateCamera(b);mc.cameraEntity=camera
     }
-    private fun updateCamera(b:EquipmentDeploymentBeaconEntity) {
-        val c=camera?:return;val center=b.screenCenter();val pos=center.add(b.screenNormal().scale(.48))
+    private fun updateCamera(b: Entity) {
+        val c=camera?:return
+        val (center, normal) = when (b) {
+            is EquipmentDeploymentBeaconEntity -> b.screenCenter() to b.screenNormal()
+            is com.example.sbwhelldiver.entity.HellbombEntity -> b.screenCenter() to b.screenNormal()
+            else -> return
+        }
+        val pos=center.add(normal.scale(.48))
         // Camera#getEyePosition adds the stand eye height; keep the optical centre at pos.
         val delta=center.subtract(pos);val yaw=Math.toDegrees(kotlin.math.atan2(-delta.x,delta.z)).toFloat()
         val pitch=(-Math.toDegrees(kotlin.math.atan2(delta.y,kotlin.math.sqrt(delta.x*delta.x+delta.z*delta.z)))).toFloat()
@@ -35,8 +46,8 @@ class EquipmentTerminalScreen(var state:EquipmentTerminalStatePacket):Screen(Com
         c.yHeadRot=yaw;c.yHeadRotO=yaw;c.yBodyRot=yaw;c.yBodyRotO=yaw
     }
     override fun tick() {
-        val b=beacon();val mc=minecraft?:return
-        if(b==null||b.phase!=EquipmentDeploymentBeaconEntity.ACTIVE||mc.player?.isAlive!=true||mc.player!!.distanceToSqr(b)>36){onClose();return}
+        val b=terminal();val mc=minecraft?:return
+        if(b==null||!active(b)||mc.player?.isAlive!=true||mc.player!!.distanceToSqr(b)>36){onClose();return}
         updateCamera(b)
     }
     override fun render(g:GuiGraphics,x:Int,y:Int,partial:Float) {}

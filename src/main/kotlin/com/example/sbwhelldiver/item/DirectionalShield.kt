@@ -1,6 +1,6 @@
 package com.example.sbwhelldiver.item
 
-import com.atsuishio.superbwarfare.data.gun.GunData
+import com.atsuishio.superbwarfare.data.gun.toGunData
 import com.atsuishio.superbwarfare.data.gun.GunType
 import com.atsuishio.superbwarfare.item.gun.GunItem
 import com.example.sbwhelldiver.compat.TaczShieldAim
@@ -159,18 +159,24 @@ object DirectionalShield {
 
     internal fun isSupportedGun(stack: ItemStack): Boolean {
         if (stack.item !is GunItem) return ModList.get().isLoaded("tacz") && TaczShieldAim.isSupportedGun(stack)
-        val type = GunData.from(stack).getDefault().gunType
+        val type = requireNotNull(stack.toGunData()).getDefault().gunType
         return type == GunType.HANDGUN || type == GunType.SMG
     }
 
     private fun aiming(player: Player): Boolean {
         if (!canAim(player)) return false
-        return gunAiming(player)
+        return !gunReloading(player) && gunAiming(player)
+    }
+
+    internal fun gunReloading(player: Player): Boolean {
+        val stack = player.mainHandItem
+        return if (stack.item is GunItem) requireNotNull(stack.toGunData()).reloading()
+        else ModList.get().isLoaded("tacz") && TaczShieldAim.reloading(player)
     }
 
     internal fun gunAiming(player: Player): Boolean {
         val stack = player.mainHandItem
-        return if (stack.item is GunItem) GunData.from(stack).zooming.get() else TaczShieldAim.aiming(player)
+        return if (stack.item is GunItem) requireNotNull(stack.toGunData()).zooming.get() else TaczShieldAim.aiming(player)
     }
 
     fun raised(player: Player): Boolean = usingByHand(player) || aiming(player)

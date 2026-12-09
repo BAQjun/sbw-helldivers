@@ -60,6 +60,7 @@ class Mod(container: net.neoforged.fml.ModContainer) {
         com.example.sbwhelldiver.survival.MachineRegistry.BLOCK_ENTITIES.register(bus)
         bus.addListener<net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent>(com.example.sbwhelldiver.survival.MachineRegistry::capabilities)
         com.example.sbwhelldiver.survival.MachineDeployment.checkCodes()
+        com.example.sbwhelldiver.item.C4Loadout.register()
         com.example.sbwhelldiver.item.BeaconQuickSlot.register(bus)
         com.example.sbwhelldiver.network.BeaconNetwork.register()
         if (com.example.sbwhelldiver.item.StratagemBackpacks.usesCurios) {

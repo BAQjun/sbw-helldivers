@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "sbw_helldiver:item/mini_missile_silo_stratagem"
+  }
+}

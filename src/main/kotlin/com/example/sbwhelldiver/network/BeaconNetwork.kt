@@ -91,12 +91,24 @@ data class BeaconFailurePacket(val stratagemId: String, val loadoutIds: List<Str
 object BeaconNetwork {
     val CHANNEL = PacketChannel()
     fun register() {
+        CHANNEL.registerMessage(44, FrvWindowAimPacket::class.java, FrvWindowAimPacket::encode,
+            FrvWindowAimPacket::decode, FrvWindowAimPacket::handle, Optional.of(PacketDirection.PLAY_TO_SERVER))
+        CHANNEL.registerMessage(43, SiloFirePacket::class.java, SiloFirePacket::encode,
+            SiloFirePacket::decode, SiloFirePacket::handle, Optional.of(PacketDirection.PLAY_TO_SERVER))
+        CHANNEL.registerMessage(40, C4ActionPacket::class.java, C4ActionPacket::encode,
+            C4ActionPacket::decode, C4ActionPacket::handle, Optional.of(PacketDirection.PLAY_TO_SERVER))
+        CHANNEL.registerMessage(41, C4StatePacket::class.java, C4StatePacket::encode,
+            C4StatePacket::decode, C4StatePacket::handle, Optional.of(PacketDirection.PLAY_TO_CLIENT))
+        CHANNEL.registerMessage(42, C4RackStatePacket::class.java, C4RackStatePacket::encode,
+            C4RackStatePacket::decode, C4RackStatePacket::handle, Optional.of(PacketDirection.PLAY_TO_CLIENT))
         CHANNEL.registerMessage(34, JumpPackThrustPacket::class.java, JumpPackThrustPacket::encode,
             JumpPackThrustPacket::decode, JumpPackThrustPacket::handle, Optional.of(PacketDirection.PLAY_TO_CLIENT))
         CHANNEL.registerMessage(35, HoverPackInputPacket::class.java, HoverPackInputPacket::encode,
             HoverPackInputPacket::decode, HoverPackInputPacket::handle, Optional.of(PacketDirection.PLAY_TO_SERVER))
         CHANNEL.registerMessage(36, HoverPackStatePacket::class.java, HoverPackStatePacket::encode,
             HoverPackStatePacket::decode, HoverPackStatePacket::handle, Optional.of(PacketDirection.PLAY_TO_CLIENT))
+        CHANNEL.registerMessage(39, HellbombBlastPacket::class.java, HellbombBlastPacket::encode,
+            HellbombBlastPacket::decode, HellbombBlastPacket::handle, Optional.of(PacketDirection.PLAY_TO_CLIENT))
         CHANNEL.registerMessage(38, WarpPackBurstPacket::class.java, WarpPackBurstPacket::encode,
             WarpPackBurstPacket::decode, WarpPackBurstPacket::handle, Optional.of(PacketDirection.PLAY_TO_CLIENT))
         CHANNEL.registerMessage(31, BeaconQuickSlotPacket::class.java, BeaconQuickSlotPacket::encode,

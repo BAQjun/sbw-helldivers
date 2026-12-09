@@ -36,6 +36,7 @@ object BeaconQuickSlot {
         if (normalSlot !in 0..8 || player.inventory.selected != normalSlot || !player.isAlive || player.isSpectator ||
             player.isPassenger || player.containerMenu !== player.inventoryMenu) return
         val beacon = UtilitySlot.BEACON.equipped(player) ?: return
+        C4Loadout.deselect(player)
         BeaconData.ensureIdentity(beacon)
         BeaconData.clear(beacon)
         BeaconInput.reset(player.uuid)

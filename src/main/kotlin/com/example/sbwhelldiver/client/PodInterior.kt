@@ -1,6 +1,7 @@
 package com.example.sbwhelldiver.client
 
 import com.example.sbwhelldiver.entity.AbstractHellpodEntity
+import com.example.sbwhelldiver.entity.ItemDeliveryHellpodEntity
 import com.mojang.blaze3d.systems.RenderSystem
 import com.mojang.blaze3d.vertex.*
 import net.minecraft.client.Minecraft
@@ -15,21 +16,27 @@ object PodInterior {
         buffers: net.minecraft.client.renderer.MultiBufferSource, light: Int) {
         // A depth portal is not a shadow caster and must never clear pack depth.
         if (ShaderPackCompat.shadowPass()) return
+        val silo = (pod as? ItemDeliveryHellpodEntity)?.takeIf { it.carriesSoloSilo }
         val openness = when (pod.phase) {
             AbstractHellpodEntity.Phase.DEPLOYING -> ((pod.phaseAge + partial - 3) / 7f).coerceIn(0f, 1f)
             AbstractHellpodEntity.Phase.ACTIVE -> 1f
-            AbstractHellpodEntity.Phase.RETRACTING -> ((pod.retractTicks - pod.phaseAge - partial - 2) / 9f).coerceIn(0f, 1f)
+            AbstractHellpodEntity.Phase.RETRACTING -> if (silo != null) {
+                1f - SoloSiloVisual.irisClosure(silo, partial)
+            } else {
+                ((pod.retractTicks - pod.phaseAge - partial - 2) / 9f).coerceIn(0f, 1f)
+            }
             AbstractHellpodEntity.Phase.DESTROYED -> 1f
             AbstractHellpodEntity.Phase.SPENT -> (1f - (pod.phaseAge + partial) / AbstractHellpodEntity.DESTROY_CLOSE_TICKS).coerceIn(0f, 1f)
             else -> 0f
         }
         if (openness <= 0) return
+        val openingRadius = if (silo != null) ItemDeliveryHellpodEntity.SILO_MOUTH_RADIUS else .79f
         if (ShaderPackCompat.active()) {
             // Shader packs replace the immediate position/color program. The
             // stencil/depth-range portal can then cover unrelated world pixels.
             // Keep the aperture dark using the pack's normal entity material,
             // without changing its framebuffer, stencil, or depth range.
-            aperture(pose, openness, buffers, light)
+            aperture(pose, openingRadius * openness, if (silo != null) .006f else .12f, buffers, light)
             return
         }
         val target = Minecraft.getInstance().mainRenderTarget
@@ -66,7 +73,7 @@ object PodInterior {
             RenderSystem.colorMask(false, false, false, false)
             RenderSystem.depthMask(false)
             RenderSystem.depthFunc(GL11.GL_LEQUAL)
-            val radius = 0.79f * openness
+            val radius = openingRadius * openness
             disk(pose, radius, 0.12f, 0, 0, 0)
             // Clear depth only in the visible aperture; walls/objects in front keep their depth.
             GL11.glStencilMask(0)
@@ -99,14 +106,13 @@ object PodInterior {
     }
 
     private val apertureTexture = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("sbw_helldiver", "textures/mesh/white.png")
-    private fun aperture(pose: PoseStack, openness: Float,
+    private fun aperture(pose: PoseStack, radius: Float, height: Float,
         buffers: net.minecraft.client.renderer.MultiBufferSource, light: Int) {
         val out = buffers.getBuffer(net.minecraft.client.renderer.RenderType.entityCutoutNoCull(apertureTexture))
         val matrix = pose.last().pose()
         val normal = pose.last().normal()
-        val radius = .79f * openness
         fun vertex(x: Float, z: Float) {
-            out.vertex(matrix, x, .12f, z).color(18, 23, 20, 255)
+            out.vertex(matrix, x, height, z).color(18, 23, 20, 255)
                 .uv(.5f + x / 2, .5f + z / 2)
                 .overlayCoords(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY)
                 .uv2(light).normal(normal, 0f, 1f, 0f).endVertex()

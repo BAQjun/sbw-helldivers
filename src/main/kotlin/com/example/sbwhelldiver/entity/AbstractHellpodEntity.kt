@@ -25,6 +25,8 @@ abstract class AbstractHellpodEntity(type: EntityType<*>, level: Level) : AutoAi
 
     val profile get() = AssetCatalog.profile(type)
     val turretConfig get() = com.example.sbwhelldiver.config.TurretConfigs.forType(type)
+    final override fun hasEnergyStorage() = false
+
     override fun getMaxHealth(): Float = turretConfig?.maxHealth?.get()?.toFloat() ?: super.getMaxHealth()
     protected fun lifetimeExpired(): Boolean {
         val configured = turretConfig?.lifetimeTicks?.get() ?: -1

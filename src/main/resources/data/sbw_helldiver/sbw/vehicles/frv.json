@@ -1,0 +1,226 @@
+{
+  "MaxHealth": 400,
+  "MaxEnergy": 0,
+  "OBB": [
+    {
+      "Part": "Body",
+      "Transform": "FrvChassis",
+      "Size": [
+        1.22,
+        0.96,
+        2.20
+      ],
+      "Position": [
+        0,
+        1.30,
+        0.06
+      ]
+    },
+    {
+      "Part": "Body",
+      "Transform": "FrvTireLEFT_FRONT",
+      "Size": [
+        0.222,
+        0.588,
+        0.588
+      ],
+      "Position": [
+        1.184,
+        0.599,
+        1.704
+      ]
+    },
+    {
+      "Part": "Body",
+      "Transform": "FrvTireLEFT_REAR",
+      "Size": [
+        0.222,
+        0.588,
+        0.588
+      ],
+      "Position": [
+        1.184,
+        0.599,
+        -1.648
+      ]
+    },
+    {
+      "Part": "Body",
+      "Transform": "FrvTireRIGHT_FRONT",
+      "Size": [
+        0.222,
+        0.588,
+        0.588
+      ],
+      "Position": [
+        -1.184,
+        0.599,
+        1.704
+      ]
+    },
+    {
+      "Part": "Body",
+      "Transform": "FrvTireRIGHT_REAR",
+      "Size": [
+        0.222,
+        0.588,
+        0.588
+      ],
+      "Position": [
+        -1.184,
+        0.599,
+        -1.648
+      ]
+    }
+  ],
+  "Seats": [
+    {
+      "Transform": "Vehicle",
+      "Position": [
+        0.32,
+        0.36,
+        0.31
+      ],
+      "RotateWithVehicle": true,
+      "MinYaw": -105,
+      "MaxYaw": 105,
+      "MinPitch": -65,
+      "MaxPitch": 70,
+      "DismountInfo": {
+        "Transform": "Vehicle",
+        "Position": [
+          1.92,
+          0.16,
+          0.31
+        ]
+      }
+    },
+    {
+      "Transform": "Vehicle",
+      "Position": [
+        -0.32,
+        0.36,
+        0.31
+      ],
+      "RotateWithVehicle": true,
+      "MinYaw": -105,
+      "MaxYaw": 105,
+      "MinPitch": -65,
+      "MaxPitch": 70,
+      "DismountInfo": {
+        "Transform": "Vehicle",
+        "Position": [
+          -1.92,
+          0.16,
+          0.31
+        ]
+      }
+    },
+    {
+      "Transform": "Vehicle",
+      "Position": [
+        0.32,
+        0.36,
+        -0.47
+      ],
+      "RotateWithVehicle": true,
+      "MinYaw": -105,
+      "MaxYaw": 105,
+      "MinPitch": -65,
+      "MaxPitch": 70,
+      "DismountInfo": {
+        "Transform": "Vehicle",
+        "Position": [
+          1.92,
+          0.16,
+          -0.47
+        ]
+      }
+    },
+    {
+      "Transform": "Vehicle",
+      "Position": [
+        -0.32,
+        0.36,
+        -0.47
+      ],
+      "RotateWithVehicle": true,
+      "MinYaw": -105,
+      "MaxYaw": 105,
+      "MinPitch": -65,
+      "MaxPitch": 70,
+      "DismountInfo": {
+        "Transform": "Vehicle",
+        "Position": [
+          -1.92,
+          0.16,
+          -0.47
+        ]
+      }
+    },
+    {
+      "Transform": "Vehicle",
+      "Position": [0, 1.24697, -1.19881],
+      "RotateWithVehicle": false,
+      "Weapons": ["frv_hmg"],
+      "DismountInfo": {
+        "Transform": "Vehicle",
+        "Position": [1.92, 0.16, -1.2]
+      }
+    }
+  ],
+  "EngineType": "Wheel",
+  "EngineInfo": {
+    "Buoyancy": 0,
+    "EnergyCostRate": 0,
+    "WheelRotSpeed": 1.02,
+    "WheelDifferential": 0.36,
+    "MaxForwardSpeedRate": 1.58,
+    "MaxBackwardSpeedRate": 0.53,
+    "Increment": 0.010,
+    "Decrement": 0.017,
+    "SteeringSpeed": 0.09,
+    "EngineSoundVolume": 0.0
+  },
+  "UpStep": 1.05,
+  "Mass": 2.5,
+  "RotateOffsetHeight": 0.7,
+  "TerrainCompat": [
+    [
+      1.184,
+      0,
+      1.704
+    ],
+    [
+      1.184,
+      0,
+      -1.648
+    ],
+    [
+      -1.184,
+      0,
+      1.704
+    ],
+    [
+      -1.184,
+      0,
+      -1.648
+    ]
+  ],
+  "TerrainCompatRotateRate": 1.1,
+  "InertiaRotateRate": 0.6,
+  "ThirdPersonCameraPos": [
+    0,
+    0.5,
+    3.6
+  ],
+  "Type": "Car",
+  "EngineSound": "sbw_helldiver:frv_engine",
+  "HornSound": "sbw_helldiver:frv_horn",
+  "VehicleIcon": "sbw_helldiver:textures/gui/stratagem/fast_recon_vehicle.png",
+  "ContainerIcon": "superbwarfare:textures/gui/vehicle/type/civilian.png",
+  "DestroyInfo": {
+    "ExplosionDamage": 20,
+    "ExplosionRadius": 3
+  }
+}

@@ -39,13 +39,12 @@ open class SupplyBackpack(properties: Properties) : BackpackStratagemItem(proper
                 return
             }
             setCases(stack, count - 1)
-            ResupplyAmmo.refill(player, refillGuardDogs = false)
+            ResupplyAmmo.refill(player)
             ResupplyAmmo.playPickupSound(player.level(), player.x, player.y, player.z)
             player.displayClientMessage(Component.translatable("tooltip.sbw_helldiver.supply_backpack_cases", count - 1, CAPACITY), true)
         }
 
-        internal fun restockEquipped(player: ServerPlayer) {
-            val stack = StratagemBackpacks.equipped(player)?.takeIf { it.item is SupplyBackpack } ?: return
+        internal fun restock(stack: ItemStack) {
             val count = cases(stack)
             if (count < CAPACITY) setCases(stack, count + 1)
         }
