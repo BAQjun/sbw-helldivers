@@ -5,6 +5,7 @@ import com.example.sbwhelldiver.client.BallisticShieldVisual;
 import com.example.sbwhelldiver.client.C4Visual;
 import com.example.sbwhelldiver.client.DirectionalShieldArmBlend;
 import com.example.sbwhelldiver.entity.FrvEntity;
+import com.example.sbwhelldiver.entity.BastionEntity;
 import com.example.sbwhelldiver.item.BallisticShield;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.player.AbstractClientPlayer;
@@ -24,7 +25,7 @@ public abstract class BallisticShieldHandsMixin {
     @Inject(method = "renderHandsWithItems", at = @At("HEAD"), cancellable = true)
     private void helldivers$beginShieldArm(float partial, PoseStack pose, MultiBufferSource.BufferSource buffers,
                                           LocalPlayer player, int light, CallbackInfo ci) {
-        if (FrvEntity.isDriving(player)) {
+        if (FrvEntity.blocksHeldItems(player) || (player.getVehicle() instanceof BastionEntity tank && tank.hideCabinHands(player))) {
             ci.cancel();
             return;
         }

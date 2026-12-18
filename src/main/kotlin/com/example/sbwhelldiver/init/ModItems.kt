@@ -109,6 +109,18 @@ object ModItems {
     val FRV_STRATAGEM = ITEMS.register("fast_recon_vehicle_stratagem") { _ ->
         StratagemItem(Item.Properties().stacksTo(16), dropId("fast_recon_vehicle"))
     }
+    val FRV_SUPPLY_STRATAGEM = ITEMS.register("frv_supply_stratagem") { _ ->
+        StratagemItem(Item.Properties().stacksTo(16), dropId("frv_supply"))
+    }
+    val FRV_FLAMER_STRATAGEM = ITEMS.register("frv_flamer_stratagem") { _ ->
+        StratagemItem(Item.Properties().stacksTo(16), dropId("frv_flamer"))
+    }
+    val BASTION_STRATAGEM = ITEMS.register("bastion_stratagem") { _ ->
+        StratagemItem(Item.Properties().stacksTo(16), dropId("bastion"))
+    }
+    val STORM_STRATAGEM = ITEMS.register("storm_stratagem") { _ ->
+        StratagemItem(Item.Properties().stacksTo(16), dropId("storm"))
+    }
     val SOLO_SILO_STRATAGEM = ITEMS.register("mini_missile_silo_stratagem") { _ ->
         StratagemItem(Item.Properties().stacksTo(16), dropId("mini_missile_silo"))
     }

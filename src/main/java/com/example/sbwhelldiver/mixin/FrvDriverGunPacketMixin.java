@@ -16,6 +16,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 abstract class FrvDriverGunPacketMixin {
     @Inject(method = "handler", at = @At("HEAD"), cancellable = true)
     private void helldivers$restrictHandheldPackets(IPayloadContext context, CallbackInfo ci) {
-        if (FrvEntity.isDriving(context.player())) ci.cancel();
+        if (FrvEntity.blocksHeldItems(context.player())) ci.cancel();
     }
 }

@@ -42,6 +42,7 @@ object GuardDogAudio {
         }
         if (level == null) return
         for (entity in level.entitiesForRendering()) {
+            if (entity is com.example.sbwhelldiver.entity.FrvEntity && entity.isFlamer) FlameSentryClient.tick(entity)
             if (entity !is GuardDogEntity) continue
             if (entity.isFlame) FlameSentryClient.tick(entity)
             if (entity.isGas) GasGuardDogVisual.tick(entity)

@@ -53,6 +53,7 @@
     "tacz.TaczReloadAnimationMixin",
     "DirectionalShieldBlockPoseMixin",
     "DirectionalShieldItemLayerMixin",
+    "AircraftSectionVisibilityMixin",
     "EagleProjectileRenderMixin",
     "SentryRocketTextureMixin",
     "HellpodMeshRenderMixin",

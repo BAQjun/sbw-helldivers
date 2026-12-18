@@ -70,6 +70,10 @@ object TacticalTerminalOffers {
         offer(TerminalCategory.BACKPACK, "flame_guard_dog", 240, 60, 5),
         offer(TerminalCategory.BACKPACK, "gas_guard_dog", 220, 50, 5),
         offer(TerminalCategory.VEHICLE, "fast_recon_vehicle", 250, 75, 3),
+        offer(TerminalCategory.VEHICLE, "frv_supply", 250, 75, 3),
+        offer(TerminalCategory.VEHICLE, "frv_flamer", 250, 75, 3),
+        offer(TerminalCategory.VEHICLE, "bastion", 350, 95, 6),
+        offer(TerminalCategory.VEHICLE, "storm", 350, 95, 6),
     ).sortedWith(compareBy({ it.cost.superSample }, { it.cost.rare }, { it.cost.common }))
     val byId = all.associateBy { it.id }
 }

@@ -1,4 +1,356 @@
 {
+  "storm_up": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:vehicles/storm/235114676",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "sbw_helldiver:vehicles/storm/803863356",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "sbw_helldiver:vehicles/storm/860817031",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "storm_down": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:vehicles/storm/8886653",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "sbw_helldiver:vehicles/storm/680005630",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "sbw_helldiver:vehicles/storm/935863492",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "storm_spin": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:vehicles/storm/658816361",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "storm_gun1": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:vehicles/storm/94540224",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "sbw_helldiver:vehicles/storm/133849752",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "sbw_helldiver:vehicles/storm/230588758",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "sbw_helldiver:vehicles/storm/300388728",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "storm_gun2": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:vehicles/storm/132921463",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "sbw_helldiver:vehicles/storm/290248108",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "sbw_helldiver:vehicles/storm/310426382",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "sbw_helldiver:vehicles/storm/660562116",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "storm_gun3": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:vehicles/storm/172871241",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "sbw_helldiver:vehicles/storm/342837937",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "sbw_helldiver:vehicles/storm/426228773",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "storm_tail": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:vehicles/storm/133518500",
+        "attenuation_distance": 96
+      },
+      {
+        "name": "sbw_helldiver:vehicles/storm/406335366",
+        "attenuation_distance": 96
+      },
+      {
+        "name": "sbw_helldiver:vehicles/storm/406700850",
+        "attenuation_distance": 96
+      }
+    ]
+  },
+  "storm_launch1": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:vehicles/storm/22151183",
+        "attenuation_distance": 96
+      },
+      {
+        "name": "sbw_helldiver:vehicles/storm/686696377",
+        "attenuation_distance": 96
+      },
+      {
+        "name": "sbw_helldiver:vehicles/storm/725471908",
+        "attenuation_distance": 96
+      }
+    ]
+  },
+  "storm_launch2": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:vehicles/storm/121672545",
+        "attenuation_distance": 96
+      },
+      {
+        "name": "sbw_helldiver:vehicles/storm/226319239",
+        "attenuation_distance": 96
+      },
+      {
+        "name": "sbw_helldiver:vehicles/storm/483728415",
+        "attenuation_distance": 96
+      }
+    ]
+  },
+  "storm_launch3": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:vehicles/storm/114442371",
+        "attenuation_distance": 96
+      },
+      {
+        "name": "sbw_helldiver:vehicles/storm/133765627",
+        "attenuation_distance": 96
+      },
+      {
+        "name": "sbw_helldiver:vehicles/storm/220485313",
+        "attenuation_distance": 96
+      }
+    ]
+  },
+  "storm_launch4": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:vehicles/storm/379072556",
+        "attenuation_distance": 96
+      },
+      {
+        "name": "sbw_helldiver:vehicles/storm/457484116",
+        "attenuation_distance": 96
+      },
+      {
+        "name": "sbw_helldiver:vehicles/storm/705349211",
+        "attenuation_distance": 96
+      }
+    ]
+  },
+  "storm_smoke1": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:vehicles/storm/503665841",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "sbw_helldiver:vehicles/storm/561976673",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "sbw_helldiver:vehicles/storm/849495006",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "storm_smoke2": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:vehicles/storm/99574174",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "sbw_helldiver:vehicles/storm/328178501",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "sbw_helldiver:vehicles/storm/405064538",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "storm_smoke3": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:vehicles/storm/138066581",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "sbw_helldiver:vehicles/storm/308049197",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "sbw_helldiver:vehicles/storm/466820166",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "storm_smoke4": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:vehicles/storm/161765150",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "sbw_helldiver:vehicles/storm/226225340",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "sbw_helldiver:vehicles/storm/318305715",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "storm_reload": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:vehicles/storm/198404423",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "sbw_helldiver:vehicles/storm/603884557",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "sbw_helldiver:vehicles/storm/862128502",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "bastion_engine_start": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:vehicles/bastion/843632274",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "bastion_engine_stop": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:vehicles/bastion/56460596",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "bastion_engine": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:vehicles/bastion/79077555",
+        "attenuation_distance": 72
+      }
+    ]
+  },
+  "bastion_drive": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:vehicles/bastion/782321234",
+        "attenuation_distance": 72
+      }
+    ]
+  },
+  "bastion_mechanical": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:vehicles/bastion/61225368",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "bastion_cannon": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:vehicles/bastion/cannon0",
+        "attenuation_distance": 160
+      },
+      {
+        "name": "sbw_helldiver:vehicles/bastion/cannon1",
+        "attenuation_distance": 160
+      },
+      {
+        "name": "sbw_helldiver:vehicles/bastion/cannon2",
+        "attenuation_distance": 160
+      },
+      {
+        "name": "sbw_helldiver:vehicles/bastion/cannon3",
+        "attenuation_distance": 160
+      }
+    ]
+  },
+  "bastion_coax": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:vehicles/bastion/coax0",
+        "attenuation_distance": 96
+      },
+      {
+        "name": "sbw_helldiver:vehicles/bastion/coax1",
+        "attenuation_distance": 96
+      },
+      {
+        "name": "sbw_helldiver:vehicles/bastion/coax2",
+        "attenuation_distance": 96
+      },
+      {
+        "name": "sbw_helldiver:vehicles/bastion/coax3",
+        "attenuation_distance": 96
+      },
+      {
+        "name": "sbw_helldiver:vehicles/bastion/coax4",
+        "attenuation_distance": 96
+      },
+      {
+        "name": "sbw_helldiver:vehicles/bastion/coax5",
+        "attenuation_distance": 96
+      },
+      {
+        "name": "sbw_helldiver:vehicles/bastion/coax6",
+        "attenuation_distance": 96
+      },
+      {
+        "name": "sbw_helldiver:vehicles/bastion/coax7",
+        "attenuation_distance": 96
+      }
+    ]
+  },
   "sfx_hellpod_retro_start": {
     "sounds": [
       {
@@ -7988,6 +8340,63 @@
       { "name": "sbw_helldiver:vehicles/pelican_cannon_fire_465438923", "attenuation_distance": 240 },
       { "name": "sbw_helldiver:vehicles/pelican_cannon_fire_4128631", "attenuation_distance": 240 },
       { "name": "sbw_helldiver:vehicles/pelican_cannon_fire_524950127", "attenuation_distance": 240 }
+    ]
+  },
+  "frv_supply_fire": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:vehicles/frv_supply_fire_845164885",
+        "attenuation_distance": 54,
+        "volume": 0.72
+      },
+      {
+        "name": "sbw_helldiver:vehicles/frv_supply_fire_338538358",
+        "attenuation_distance": 54,
+        "volume": 0.72
+      },
+      {
+        "name": "sbw_helldiver:vehicles/frv_supply_fire_808510735",
+        "attenuation_distance": 54,
+        "volume": 0.72
+      },
+      {
+        "name": "sbw_helldiver:vehicles/frv_supply_fire_230431471",
+        "attenuation_distance": 54,
+        "volume": 0.72
+      }
+    ]
+  },
+  "frv_supply_refill": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:vehicles/frv_supply_refill_690642913",
+        "attenuation_distance": 16,
+        "volume": 0.72
+      },
+      {
+        "name": "sbw_helldiver:vehicles/frv_supply_refill_222761611",
+        "attenuation_distance": 16,
+        "volume": 0.72
+      },
+      {
+        "name": "sbw_helldiver:vehicles/frv_supply_refill_286586775",
+        "attenuation_distance": 16,
+        "volume": 0.72
+      },
+      {
+        "name": "sbw_helldiver:vehicles/frv_supply_refill_858664476",
+        "attenuation_distance": 16,
+        "volume": 0.72
+      }
+    ]
+  },
+  "frv_supply_horn": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:vehicles/frv_supply_horn_761194215",
+        "attenuation_distance": 42,
+        "volume": 0.55
+      }
     ]
   }
 }

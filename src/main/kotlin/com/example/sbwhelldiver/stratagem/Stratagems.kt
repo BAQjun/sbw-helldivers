@@ -29,6 +29,10 @@ object Stratagems {
     const val LEFT = 3
     val definitions = listOf(
         StratagemDefinition("fast_recon_vehicle", listOf(LEFT, DOWN, RIGHT, DOWN, RIGHT, DOWN, UP), StratagemCategory.BLUE),
+        StratagemDefinition("frv_supply", listOf(LEFT, DOWN, LEFT, LEFT, DOWN, UP, RIGHT), StratagemCategory.BLUE),
+        StratagemDefinition("frv_flamer", listOf(LEFT, DOWN, RIGHT, UP, DOWN, RIGHT, LEFT), StratagemCategory.BLUE),
+        StratagemDefinition("bastion", listOf(LEFT, DOWN, RIGHT, DOWN, LEFT, DOWN, UP, DOWN), StratagemCategory.BLUE),
+        StratagemDefinition("storm", listOf(LEFT, DOWN, RIGHT, DOWN, LEFT, DOWN, UP, LEFT, RIGHT), StratagemCategory.BLUE),
         StratagemDefinition("mini_missile_silo", listOf(DOWN, UP, RIGHT, DOWN, DOWN), StratagemCategory.BLUE),
         StratagemDefinition("orbital_gas_strike",listOf(RIGHT,RIGHT,DOWN,RIGHT),StratagemCategory.RED),
         StratagemDefinition("orbital_ems_strike",listOf(RIGHT,RIGHT,LEFT,DOWN),StratagemCategory.RED),

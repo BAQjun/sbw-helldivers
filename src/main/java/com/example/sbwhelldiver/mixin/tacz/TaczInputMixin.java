@@ -16,6 +16,6 @@ public abstract class TaczInputMixin {
     @Inject(method = "isInGame", at = @At("HEAD"), cancellable = true)
     private static void helldivers$mountedInput(CallbackInfoReturnable<Boolean> cir) {
         var player = Minecraft.getInstance().player;
-        if (player != null && (FrvEntity.isDriving(player) || player.getVehicle() instanceof HmgEmplacementEntity || player.getVehicle() instanceof PlayerHellpodEntity)) cir.setReturnValue(false);
+        if (player != null && (FrvEntity.blocksHeldItems(player) || player.getVehicle() instanceof HmgEmplacementEntity || player.getVehicle() instanceof PlayerHellpodEntity)) cir.setReturnValue(false);
     }
 }

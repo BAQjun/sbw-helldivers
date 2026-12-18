@@ -13,6 +13,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 abstract class FrvDriverGunInputMixin {
     @Inject(method = {"handleWeaponFirePress", "handleWeaponZoomPress"}, at = @At("HEAD"), cancellable = true)
     private void helldivers$restrictHandheldInput(Player player, ItemStack stack, CallbackInfo ci) {
-        if (FrvEntity.isDriving(player)) ci.cancel();
+        if (!FrvEntity.blocksHeldItems(player)) return;
+
+        // SBW handles the FRV machine gun through its mounted weapon input.
+        if (FrvEntity.isOperatingMountedWeapon(player) && player.getVehicle() instanceof FrvEntity vehicle
+            && vehicle.hasWeapon(vehicle.getSeatIndex(player)) && vehicle.banHand(player)) return;
+
+        ci.cancel();
     }
 }

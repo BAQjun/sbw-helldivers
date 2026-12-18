@@ -84,11 +84,13 @@ object SentryExplosion {
     }
 
     fun soloSilo(level: ServerLevel, missile: SiloMissileEntity, owner: ServerPlayer?, origin: Vec3) {
-        applyDamage(level, missile, owner, level.damageSources().explosion(missile, owner), origin, 400f, 3.0, 6.0, BlastClass.STANDARD, confirmHit = true)
+        val radius = if (missile.stormRound) 5f else 6f
+        val damage = if (missile.stormRound) 320f else 400f
+        applyDamage(level, missile, owner, level.damageSources().explosion(missile, owner), origin, damage, 3.0, radius.toDouble(), BlastClass.STANDARD, confirmHit = true)
         sendBlastVisual(level, missile, origin, Variant.SOLO_SILO)
         SoloSiloAudio.impact(level, origin)
         HellbombAudio.withCustomBlast(level, origin) {
-            CustomExplosion.Builder(missile).attacker(owner).damage(0f).radius(6f).position(origin)
+            CustomExplosion.Builder(missile).attacker(owner).damage(0f).radius(radius).position(origin)
                 .destroyBlock(HelldiversConfig.stratagemExplosionBlockDamage.get()).explode()
         }
     }
@@ -118,6 +120,27 @@ object SentryExplosion {
         sendBlastVisual(level, charge, origin, Variant.C4)
         HellbombAudio.withCustomBlast(level, origin) {
             CustomExplosion.Builder(charge).attacker(owner).damage(0f).radius(7f).position(origin)
+                .destroyBlock(HelldiversConfig.stratagemExplosionBlockDamage.get()).explode()
+        }
+    }
+
+    fun frvTank(level: ServerLevel, vehicle: FrvEntity, fuel: Int) {
+        val owner = vehicle.lastAttacker
+        if (fuel <= 0) {
+            CustomExplosion.Builder(vehicle).attacker(owner).damage(20f).radius(3f).explode()
+            return
+        }
+        val origin = vehicle.boundingBox.center
+        val giant = fuel >= FrvEntity.FUEL_CAPACITY / 2
+        // ExplosionSettings 277/278 share damage 453. Row 278 lacks the giant flag.
+        val outer = if (giant) 25.0 else 20.0
+        val inner = if (giant) 10.0 else 6.7
+        applyDamage(level, vehicle, owner, level.damageSources().explosion(vehicle, owner), origin,
+            240f, inner, outer, if (giant) BlastClass.GIANT_INNER else BlastClass.STANDARD)
+        sendBlastVisual(level, vehicle, origin, Variant.EAGLE_500KG)
+        HellbombAudio.withCustomBlast(level, origin, replaceSound = false) {
+            CustomExplosion.Builder(vehicle).attacker(owner).damage(0f).radius(outer.toFloat())
+                .position(origin).withParticleType(ParticleTool.ParticleType.HUGE)
                 .destroyBlock(HelldiversConfig.stratagemExplosionBlockDamage.get()).explode()
         }
     }

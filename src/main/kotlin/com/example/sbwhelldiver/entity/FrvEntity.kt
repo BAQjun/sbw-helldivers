@@ -119,6 +119,18 @@ class FrvEntity(type: EntityType<*>, level: Level) : VehicleEntity(type, level) 
     private var nextShot = 0.0
     private var freeGunReload = false
 
+    val isFlamer get() = type === ModEntities.FRV_FLAMER.get()
+    private val gunnerSeat get() = if (isFlamer) 2 else GUNNER_SEAT
+    private val fuelCapacity get() = if (isFlamer) FUEL_CAPACITY else if (isSupply) SUPPLY_CAPACITY else BELT_CAPACITY
+    private val flameClock by lazy { FlameClock() }
+    val flameState get() = FlameClock.State.entries[entityData.get(FLAME_STATE)]
+    private var tankSpent = false
+    val isSupply get() = type === ModEntities.FRV_SUPPLY.get()
+    val cases get() = entityData.get(CASES)
+    val refillAt get() = entityData.get(REFILL_AT)
+    private var autoTarget: LivingEntity? = null
+    private var fireCredit = 1200
+
     val gunAmmo get() = entityData.get(GUN_AMMO)
     val gunReserve get() = entityData.get(GUN_RESERVE)
     val gunRateLevel get() = entityData.get(GUN_RATE) + 1
@@ -289,7 +301,7 @@ class FrvEntity(type: EntityType<*>, level: Level) : VehicleEntity(type, level) 
         return if (seconds in 0f..<.08f) seconds else -1f
     }
 
-    fun isGunner(entity: Entity) = getNthEntity(GUNNER_SEAT) === entity
+    fun isGunner(entity: Entity) = !isSupply && getNthEntity(gunnerSeat) === entity
 
     override fun defineSynchedData(builder: SynchedEntityData.Builder) {
         super.defineSynchedData(builder)
@@ -297,10 +309,18 @@ class FrvEntity(type: EntityType<*>, level: Level) : VehicleEntity(type, level) 
         builder.define(GUN_PITCH, 0f)
         builder.define(GUN_RECOIL_YAW, 0f)
         builder.define(GUN_RECOIL_PITCH, 0f)
-        builder.define(GUN_AMMO, BELT_CAPACITY)
-        builder.define(GUN_RESERVE, SPARE_BELTS)
+        builder.define(FLAME_STATE, 0)
+        builder.define(SELECTOR, 2)
+        builder.define(GEAR, 2)
+        builder.define(DRIVE_RATIO, 0f)
+        builder.define(DRIVE_FUEL, 60f)
+        builder.define(GUN_AMMO, fuelCapacity)
+        builder.define(CASES, 8)
+        builder.define(GUN_RESERVE, if (isSupply || isFlamer) 0 else SPARE_BELTS)
         builder.define(GUN_RATE, DEFAULT_RATE)
         builder.define(RELOAD_AT, -1L)
+        builder.define(REFILL_AT, -1L)
+        builder.define(ROOF_RELEASE, -1L)
         builder.define(LAST_GUN_SHOT, -1L)
         builder.define(LIGHTS_ON, false)
         builder.define(GUN_IMPACT, CompoundTag())
@@ -309,7 +329,7 @@ class FrvEntity(type: EntityType<*>, level: Level) : VehicleEntity(type, level) 
     }
 
     private fun windowSeat(entity: Entity): Int =
-        getSeatIndex(entity).takeIf { it in 1 until GUNNER_SEAT } ?: -1
+        getSeatIndex(entity).takeIf { it in 1 until gunnerSeat } ?: -1
 
     fun windowSide(entity: Entity): Int = when (windowSeat(entity)) {
         2 -> 1
@@ -352,7 +372,7 @@ class FrvEntity(type: EntityType<*>, level: Level) : VehicleEntity(type, level) 
         val client = level().isClientSide
         val synced = entityData.get(WINDOW_AIM_SEATS)
         var aimingSeats = 0
-        for (index in 1 until GUNNER_SEAT) {
+        for (index in 1 until gunnerSeat) {
             val player = getNthEntity(index) as? Player
             val id = player?.id ?: -1
             if (windowRider[index] != id) {
@@ -412,13 +432,22 @@ class FrvEntity(type: EntityType<*>, level: Level) : VehicleEntity(type, level) 
         passengerPos(passenger, callback, seat.position.add(windowOffset(passenger, lean)), seat.transform)
     }
 
+    override fun interact(player: Player, hand: InteractionHand): InteractionResult {
+        if (isSupply) supplyInteraction(player, hand)?.let { return it }
+        return super.interact(player, hand)
+    }
+
     override fun interactAt(player: Player, hitPos: Vec3, hand: InteractionHand): InteractionResult {
+        if (isSupply) {
+            val action = supplyInteraction(player, hand)
+            return action ?: super.interactAt(player, hitPos, hand)
+        }
         val hit = getVehicleTransform(1f).invert().point(position().add(hitPos))
-        if (hit.z > -.94 || getNthEntity(GUNNER_SEAT) != null || player.vehicle === this) {
+        if (hit.z > -.94 || getNthEntity(gunnerSeat) != null || player.vehicle === this) {
             return super.interactAt(player, hitPos, hand)
         }
         val previous = entityIndexOverride
-        entityIndexOverride = Function { if (it === player) GUNNER_SEAT else previous?.apply(it) ?: -1 }
+        entityIndexOverride = Function { if (it === player) gunnerSeat else previous?.apply(it) ?: -1 }
         return try {
             interact(player, hand)
         } finally {
@@ -457,6 +486,15 @@ class FrvEntity(type: EntityType<*>, level: Level) : VehicleEntity(type, level) 
         when {
             isGunner(entity) -> limitGunnerView(entity)
             usingWindowView(entity) -> limitWindowView(entity)
+            level().isClientSide && entity is Player && entity.isLocalPlayer && getSeatIndex(entity) == 0 &&
+                !net.minecraft.client.Minecraft.getInstance().options.cameraType.isFirstPerson -> {
+                // Keep the seat's pitch limits but let the chase camera orbit freely.
+                val yaw = entity.yRot
+                val previousYaw = entity.yRotO
+                super.onPassengerTurned(entity)
+                entity.yRot = yaw
+                entity.yRotO = previousYaw
+            }
             else -> super.onPassengerTurned(entity)
         }
     }
@@ -500,21 +538,23 @@ class FrvEntity(type: EntityType<*>, level: Level) : VehicleEntity(type, level) 
     }
 
     override fun getGunData(name: String): GunData? {
-        if (name != GUN_NAME) return super.getGunData(name)
+        if (isFlamer) return null
+        if (isSupply || name != GUN_NAME) return super.getGunData(name)
         return mountedGunData.also { if (it.ammo.get() != gunAmmo) it.ammo.set(gunAmmo) }
     }
 
     override fun getSelectedWeapon(seatIndex: Int) =
-        if (seatIndex == GUNNER_SEAT) 0 else super.getSelectedWeapon(seatIndex)
+        if (seatIndex == gunnerSeat) 0 else super.getSelectedWeapon(seatIndex)
 
     override fun getGunData(seatIndex: Int): GunData? = getGunData(seatIndex, getSelectedWeapon(seatIndex))
 
     override fun vehicleWeaponRpm(living: LivingEntity?) =
         if (living != null && isGunner(living)) gunRate else super.vehicleWeaponRpm(living)
 
-    fun canFireMountedGun() = !isWreck && !gunReloading && gunAmmo > 0
+    fun canFireMountedGun() = !isFlamer && !isWreck && !gunReloading && gunAmmo > 0
 
     fun requestGunReload(player: Player) {
+        if (isFlamer) return
         if (level().isClientSide || !isGunner(player) || !player.isAlive || player.isSpectator ||
             isWreck || gunReloading || gunAmmo >= BELT_CAPACITY || (gunReserve <= 0 && !player.isCreative)) return
         freeGunReload = player.isCreative
@@ -538,7 +578,7 @@ class FrvEntity(type: EntityType<*>, level: Level) : VehicleEntity(type, level) 
         if (weaponName == GUN_NAME) vehicleShoot(living, uuid, targetPos)
     }
 
-    fun acceptGunInput(player: Player, yaw: Float, pitch: Float, vehicleDirection: Vec3, changeRate: Boolean, optic: Boolean) {
+    fun acceptGunInput(player: Player, yaw: Float, pitch: Float, vehicleDirection: Vec3, changeRate: Boolean, optic: Boolean, trigger: Boolean = false) {
         if (isWreck || !isGunner(player) || !yaw.isFinite() || !pitch.isFinite()) return
         if (!vehicleDirection.x.isFinite() || !vehicleDirection.y.isFinite() || !vehicleDirection.z.isFinite()) return
         gunnerRequest = player
@@ -550,7 +590,10 @@ class FrvEntity(type: EntityType<*>, level: Level) : VehicleEntity(type, level) 
             localGunAim(EmplacementAimMath.direction(Mth.wrapDegrees(yaw), pitch.coerceIn(-90f, 90f)), 1f)
         }
         wantsOptic = optic
-        if (changeRate) entityData.set(GUN_RATE, (entityData.get(GUN_RATE) + 1) % FIRE_RATES.size)
+        if (isFlamer) {
+            fireRequester = player.takeIf { trigger && it.isAlive && !it.isSpectator }
+            lastFireRequest = level().gameTime
+        } else if (changeRate) entityData.set(GUN_RATE, (entityData.get(GUN_RATE) + 1) % FIRE_RATES.size)
     }
 
     private fun localGunAim(direction: Vec3, partial: Float): Vec2 {
@@ -573,7 +616,8 @@ class FrvEntity(type: EntityType<*>, level: Level) : VehicleEntity(type, level) 
 
     private fun gunAimAngles(partial: Float): Vec2 = when {
         !level().isClientSide -> Vec2(entityData.get(GUN_YAW), entityData.get(GUN_PITCH))
-        else -> Vec2(Mth.lerp(partial, previousGunAngles.x, currentGunAngles.x),
+        else -> Vec2(if (isSupply) Mth.rotLerp(partial, previousGunAngles.x, currentGunAngles.x)
+            else Mth.lerp(partial, previousGunAngles.x, currentGunAngles.x),
             Mth.lerp(partial, previousGunAngles.y, currentGunAngles.y))
     }
 
@@ -596,7 +640,7 @@ class FrvEntity(type: EntityType<*>, level: Level) : VehicleEntity(type, level) 
     private fun Matrix4d.point(value: Vec3): Vec3 =
         transformPosition(Vector3d(value.x, value.y, value.z)).let { Vec3(it.x, it.y, it.z) }
 
-    fun gunMuzzle(partial: Float): Vec3 = gunTransform(partial).point(MUZZLE.subtract(PITCH_PIVOT))
+    fun gunMuzzle(partial: Float): Vec3 = gunTransform(partial).point((if (isFlamer) Vec3(0.0, 40.0 / 16, 8.2 / 16) else MUZZLE).subtract(PITCH_PIVOT))
 
     @OnlyIn(Dist.CLIENT)
     override fun getCameraPosition(partialTicks: Float, player: Player, zoom: Boolean, isFirstPerson: Boolean): Vec3? {
@@ -619,7 +663,7 @@ class FrvEntity(type: EntityType<*>, level: Level) : VehicleEntity(type, level) 
     }
 
     private fun cabinSeat(player: Player) =
-        getSeatIndex(player).takeIf { it in 0 until GUNNER_SEAT }?.let { computed().seats().getOrNull(it) }
+        getSeatIndex(player).takeIf { it in 0 until gunnerSeat }?.let { computed().seats().getOrNull(it) }
 
     private fun gunnerEye(partial: Float, player: Player, angles: Vec2): Vec3 {
         val frame = gunYawTransform(partial, angles.x)
@@ -690,6 +734,11 @@ class FrvEntity(type: EntityType<*>, level: Level) : VehicleEntity(type, level) 
     }
 
     internal fun gunReticlePoint(player: Player, partial: Float, camera: Vec3): Vec3 {
+        if (isFlamer) {
+            val start = gunMuzzle(partial)
+            return level().clip(net.minecraft.world.level.ClipContext(start, start.add(gunDirection(partial).scale(FlameClock.RANGE)),
+                net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, this)).location
+        }
         val firedAt = entityData.get(LAST_GUN_SHOT)
         val shotAge = level().gameTime - firedAt
         val holdTicks = ceil(1200.0 / gunRate).toLong() + 1L
@@ -738,9 +787,148 @@ class FrvEntity(type: EntityType<*>, level: Level) : VehicleEntity(type, level) 
         return if (velocity.lengthSqr() <= 9.0) velocity else Vec3.ZERO
     }
 
+    // The vehicle hit box extends beyond the rack. Intersect the actual hand ray in chassis space.
+    private fun supplyInteraction(player: Player, hand: InteractionHand): InteractionResult? {
+        if (player.vehicle != null || player.isSpectator || isWreck) return null
+        val inv = getVehicleTransform(1f).translate(0.0, heave(1f).toDouble(), 0.0).invert()
+        val eye = inv.point(player.eyePosition)
+        val end = inv.point(player.eyePosition.add(player.lookAngle.scale(5.0)))
+        val rear = eye.z < -1.88 && net.minecraft.world.phys.AABB(
+            -.32, 1.49, -2.02, .32, 1.91, -1.77).clip(eye, end).isPresent
+        // Include the recessed emblem panel and the lower locker, but leave the doors usable.
+        val sideEnd = Vec3(if (eye.x < 0) -end.x else end.x, end.y, end.z)
+        val sideEye = Vec3(abs(eye.x), eye.y, eye.z)
+        val side = !rear && sideEye.x > .7 && sideEnd.x < sideEye.x && (
+            net.minecraft.world.phys.AABB(.60, 1.69, -2.06, 1.04, 2.21, -.69).clip(sideEye, sideEnd).isPresent ||
+            net.minecraft.world.phys.AABB(.70, 1.27, -2.07, 1.04, 1.70, -.99).clip(sideEye, sideEnd).isPresent)
+        if (!rear && !side) return null
+        if (hand != InteractionHand.MAIN_HAND || cases == 0 || refillAt > level().gameTime ||
+            (side && gunAmmo >= SUPPLY_CAPACITY)) return InteractionResult.CONSUME
+        if (player is ServerPlayer) {
+            entityData.set(CASES, cases - 1)
+            entityData.set(REFILL_AT, level().gameTime + 27L)
+            if (rear) {
+                com.example.sbwhelldiver.survival.ResupplyAmmo.collectCase(player)
+            } else {
+                entityData.set(GUN_AMMO, SUPPLY_CAPACITY)
+            }
+            com.example.sbwhelldiver.survival.ResupplyAmmo.playPickupSound(level(), x, y + 1, z)
+        }
+        return InteractionResult.SUCCESS
+    }
+
+    private fun supplySound(name: String) {
+        val sound = ModSounds.EVENTS[name]?.get() ?: return
+        level().playSound(null, x, y + 2, z, sound, SoundSource.NEUTRAL, .85f, 1f)
+    }
+
+    fun beginRoofDeployment() = entityData.set(ROOF_RELEASE, level().gameTime)
+
+    fun roofFold(partial: Float): Float {
+        val start = entityData.get(ROOF_RELEASE)
+        if (start < 0L) return 0f
+        val time = (level().gameTime - start + partial) / 20f
+        if (time <= ROOF_TIMES.first()) return ROOF_FOLD.first()
+        for (i in 1 until ROOF_TIMES.size) if (time <= ROOF_TIMES[i]) {
+            val t = (time - ROOF_TIMES[i-1]) / (ROOF_TIMES[i] - ROOF_TIMES[i-1])
+            return Mth.lerp(t, ROOF_FOLD[i-1], ROOF_FOLD[i])
+        }
+        return 0f
+    }
+
+    // Native elevation clip 0x3ada5be3038a3158. X is reversed by the BB to game conversion.
+    fun roofArmPitch(pitch: Float): Float = when {
+        pitch < 0f -> -pitch / 3f
+        pitch <= 45f -> pitch * (2f / 3f)
+        else -> 30f + (pitch - 45f) * (4f / 3f)
+    }
+
+    private fun tickSupplyTurret(server: ServerLevel) {
+        // The rack advances at 0.33 s, even if the turret ran dry.
+        if (!isWreck && cases > 0 && refillAt - server.gameTime == 20L) supplySound("frv_supply_refill")
+        if (isWreck || !isAlive || gunAmmo <= 0) {
+            autoTarget = null
+            return
+        }
+        if (roofFold(0f) > 0f) return
+        val frame = getVehicleTransform(1f).translate(0.0, 2.25341125 + heave(1f), -.909)
+        // Same three parent transforms as the exported vehicle mesh, ending at the GLB muzzle marker.
+        fun roofPoint(yaw: Float, pitch: Float): Vec3 {
+            val arm = roofArmPitch(pitch)
+            return Matrix4d(frame).rotateY(-Math.toRadians(yaw.toDouble()))
+                .translate(0.0, 0.0, .25564125).rotateX(Math.toRadians(arm.toDouble()))
+                .translate(0.0, .16527875, -.30647).rotateX(Math.toRadians((pitch - arm).toDouble()))
+                .point(Vec3(0.0, .053319, .378259))
+        }
+        val origin = frame.point(Vec3.ZERO)
+        val inverse = Matrix4d(frame).invert()
+        val driver = getNthEntity(0) as? LivingEntity
+        fun aim(mob: LivingEntity): Vec2? {
+            if (!mob.isAlive || mob.level() !== server || mob.vehicle === this || mob is Player ||
+                mob.distanceToSqr(origin) > 75.0 * 75.0 || !CombatHostility.isHostileTo(mob, driver)) return null
+            val to = mob.boundingBox.center
+            val v = inverse.point(to)
+            val yaw = -Math.toDegrees(kotlin.math.atan2(v.x, v.z)).toFloat()
+            val distance = v.horizontalDistance()
+            var low = -90.0
+            var high = 90.0
+            repeat(14) {
+                val mid = (low + high) * .5
+                val angle = Math.toRadians(mid)
+                val local = angle - Math.toRadians(roofArmPitch(mid.toFloat()).toDouble())
+                val offset = v.y * Math.cos(angle) + (distance - .25564125) * Math.sin(angle) -
+                    .16527875 * Math.cos(local) + .30647 * Math.sin(local) - .053319
+                if (offset > 0) high = mid else low = mid
+            }
+            val pitch = ((low + high) * .5).toFloat()
+            val start = roofPoint(yaw, pitch)
+            if (server.clip(ClipContext(start, to, ClipContext.Block.COLLIDER,
+                    ClipContext.Fluid.NONE, this)).type != HitResult.Type.MISS) return null
+            return Vec2(yaw, pitch)
+        }
+        var angles = autoTarget?.let(::aim)
+        if (angles == null) {
+            autoTarget = null
+            if ((tickCount + id) % 6 == 0) {
+                autoTarget = server.getEntitiesOfClass(net.minecraft.world.entity.Mob::class.java,
+                    boundingBox.inflate(75.0)) { it.isAlive }.sortedBy { it.distanceToSqr(origin) }
+                    .firstOrNull { aim(it) != null }
+                angles = autoTarget?.let(::aim)
+            }
+        }
+        val currentYaw = entityData.get(GUN_YAW)
+        val turn = Mth.wrapDegrees((angles?.x ?: 0f) - currentYaw)
+        val yaw = Mth.wrapDegrees(currentYaw + turn.coerceIn(-6.5f, 6.5f))
+        val pitch = Mth.approach(entityData.get(GUN_PITCH), angles?.y ?: 0f, 4.5f)
+        entityData.set(GUN_YAW, yaw)
+        entityData.set(GUN_PITCH, pitch)
+        // Fractional cadence at 20 TPS. Never bank a burst while idle.
+        if (angles == null || abs(Mth.wrapDegrees(yaw - angles.x)) > .01f || abs(pitch - angles.y) > .01f) {
+            fireCredit = minOf(1200, fireCredit + 640)
+            return
+        }
+        if (fireCredit >= 1200) {
+            val target = autoTarget ?: return
+            val start = roofPoint(yaw, pitch)
+            val dir = target.boundingBox.center.subtract(start).normalize()
+            val bullet = ModEntities.SENTRY_BULLET.get().create(server) as? SentryBulletEntity ?: return
+            bullet.owner = driver ?: this
+            bullet.emitterId = id
+            bullet.setPos(start)
+            bullet.setDamage(10f)
+            bullet.setCustomGravity(0f)
+            bullet.shoot(dir.x, dir.y, dir.z, 10f, 0f)
+            if (!server.addFreshEntity(bullet)) return
+            entityData.set(GUN_AMMO, gunAmmo - 1)
+            supplySound("frv_supply_fire")
+            fireCredit -= 1200
+        }
+        fireCredit += 640
+    }
+
     private fun tickGun(server: ServerLevel) {
         val now = server.gameTime
-        val operator = getNthEntity(GUNNER_SEAT) as? Player
+        val operator = getNthEntity(gunnerSeat) as? Player
         if (gunnerRequest !== operator || now - lastGunInput > 5L) gunnerRequest = null
         if (fireRequester !== operator || now - lastFireRequest > 4L) fireRequester = null
         val controlling = !isWreck && operator != null && operator === gunnerRequest
@@ -755,6 +943,17 @@ class FrvEntity(type: EntityType<*>, level: Level) : VehicleEntity(type, level) 
         }
         if (isWreck) return
 
+        if (isFlamer) {
+            val pressed = controlling && operator != null && operator === fireRequester &&
+                operator.isAlive && !operator.isSpectator && now - lastFireRequest <= 2L
+            if (flameClock.advance(now, pressed, true, gunAmmo)) {
+                entityData.set(GUN_AMMO, gunAmmo - FlameClock.AMMO_PER_JET)
+                FlameJet.spray(server, this, gunMuzzle(1f), gunDirection(1f),
+                    damage = FlameClock.DIRECT_DAMAGE_PER_JET * 3f / 8f, attacker = operator ?: this)
+            }
+            entityData.set(FLAME_STATE, flameClock.state.ordinal)
+            return
+        }
         val reloadAt = entityData.get(RELOAD_AT)
         if (reloadAt >= 0L) {
             if (now >= reloadAt) {
@@ -841,6 +1040,11 @@ class FrvEntity(type: EntityType<*>, level: Level) : VehicleEntity(type, level) 
 
     override fun addAdditionalSaveData(tag: CompoundTag) {
         super.addAdditionalSaveData(tag)
+        drive.save(tag)
+        if (isSupply) {
+            tag.putInt("SupplyCases", cases)
+            tag.putLong("SupplyRefillAt", refillAt)
+        }
         tag.put("FrvTires", CompoundTag().apply {
             for (wheel in Wheel.entries) putFloat(wheel.name, tireHealth(wheel))
         })
@@ -853,6 +1057,11 @@ class FrvEntity(type: EntityType<*>, level: Level) : VehicleEntity(type, level) 
 
     override fun readAdditionalSaveData(tag: CompoundTag) {
         super.readAdditionalSaveData(tag)
+        drive.load(tag)
+        if (isSupply && tag.contains("SupplyCases")) {
+            entityData.set(CASES, tag.getInt("SupplyCases").coerceIn(0, 8))
+            entityData.set(REFILL_AT, tag.getLong("SupplyRefillAt").coerceAtMost(level().gameTime + 27L))
+        }
         val tires = tag.getCompound("FrvTires")
         for (wheel in Wheel.entries) {
             val health = tires.getFloat(wheel.name)
@@ -862,23 +1071,37 @@ class FrvEntity(type: EntityType<*>, level: Level) : VehicleEntity(type, level) 
             tireDrop[wheel.ordinal].reset(if (tireIsFlat(wheel)) FLAT_TIRE_DROP else 0f)
         }
         if (!tag.contains("FrvGunAmmo")) return
-        entityData.set(GUN_AMMO, tag.getInt("FrvGunAmmo").coerceIn(0, BELT_CAPACITY))
+        entityData.set(GUN_AMMO, tag.getInt("FrvGunAmmo").coerceIn(0, fuelCapacity))
         entityData.set(GUN_RESERVE, tag.getInt("FrvGunReserve").coerceIn(0, SPARE_BELTS))
         if (tag.contains("FrvGunRate")) entityData.set(GUN_RATE, tag.getInt("FrvGunRate").coerceIn(FIRE_RATES.indices))
         val reloadAt = if (tag.contains("FrvGunReloadAt")) tag.getLong("FrvGunReloadAt") else -1L
         val savedFreeReload = tag.getBoolean("FrvGunReloadFree")
-        val resumeReload = reloadAt >= 0L && gunAmmo < BELT_CAPACITY && (gunReserve > 0 || savedFreeReload)
+        val resumeReload = !isFlamer && reloadAt >= 0L && gunAmmo < BELT_CAPACITY && (gunReserve > 0 || savedFreeReload)
         freeGunReload = resumeReload && savedFreeReload
         entityData.set(RELOAD_AT, if (resumeReload) reloadAt else -1L)
     }
 
     companion object {
+        private const val SCORCHER_SPEED_REFERENCE_KMH = 68f
+
+        const val FUEL_CAPACITY = 800
         const val GUNNER_SEAT = 4
         @JvmStatic
         fun isDriving(entity: Entity?): Boolean {
+            (entity?.vehicle as? BastionEntity)?.let { return it.getNthEntity(0) === entity }
             val vehicle = entity?.vehicle as? FrvEntity ?: return false
             return vehicle.getNthEntity(0) === entity
         }
+
+        @JvmStatic
+        fun isOperatingMountedWeapon(entity: Entity?): Boolean {
+            (entity?.vehicle as? BastionEntity)?.let { return it.getNthEntity(1) === entity }
+            val vehicle = entity?.vehicle as? FrvEntity ?: return false
+            return vehicle.isGunner(entity)
+        }
+
+        @JvmStatic
+        fun blocksHeldItems(entity: Entity?) = isDriving(entity) || isOperatingMountedWeapon(entity)
 
         private const val WINDOW_LEAN_STEP = .28f
         private const val WINDOW_VIEW_HALF_ARC = 135f
@@ -886,6 +1109,7 @@ class FrvEntity(type: EntityType<*>, level: Level) : VehicleEntity(type, level) 
         const val WINDOW_LEAN_RISE = .10
         private const val CABIN_EYE_ABOVE_SEAT = 1.50
         const val BELT_CAPACITY = 100
+        private const val SUPPLY_CAPACITY = 120
         private const val SPARE_BELTS = 4
         private const val DEFAULT_RATE = 1
         private val FIRE_RATES = intArrayOf(450, 600, 750)
@@ -927,10 +1151,20 @@ class FrvEntity(type: EntityType<*>, level: Level) : VehicleEntity(type, level) 
         private val GUN_RECOIL_YAW = SynchedEntityData.defineId(FrvEntity::class.java, EntityDataSerializers.FLOAT)
         private val GUN_RECOIL_PITCH = SynchedEntityData.defineId(FrvEntity::class.java, EntityDataSerializers.FLOAT)
         private val RECOIL_AXES = arrayOf(GUN_RECOIL_YAW, GUN_RECOIL_PITCH)
+        private val FLAME_STATE = SynchedEntityData.defineId(FrvEntity::class.java, EntityDataSerializers.INT)
+        private val SELECTOR = SynchedEntityData.defineId(FrvEntity::class.java, EntityDataSerializers.INT)
+        private val GEAR = SynchedEntityData.defineId(FrvEntity::class.java, EntityDataSerializers.INT)
+        private val DRIVE_RATIO = SynchedEntityData.defineId(FrvEntity::class.java, EntityDataSerializers.FLOAT)
+        private val DRIVE_FUEL = SynchedEntityData.defineId(FrvEntity::class.java, EntityDataSerializers.FLOAT)
         private val GUN_AMMO = SynchedEntityData.defineId(FrvEntity::class.java, EntityDataSerializers.INT)
+        private val CASES = SynchedEntityData.defineId(FrvEntity::class.java, EntityDataSerializers.INT)
         private val GUN_RESERVE = SynchedEntityData.defineId(FrvEntity::class.java, EntityDataSerializers.INT)
         private val GUN_RATE = SynchedEntityData.defineId(FrvEntity::class.java, EntityDataSerializers.INT)
         private val RELOAD_AT = SynchedEntityData.defineId(FrvEntity::class.java, EntityDataSerializers.LONG)
+        private val ROOF_RELEASE = SynchedEntityData.defineId(FrvEntity::class.java, EntityDataSerializers.LONG)
+        private val ROOF_TIMES = floatArrayOf(.625f, .687f, .749f, .874f, .937f, .968f, 1f)
+        private val ROOF_FOLD = floatArrayOf(16f, 15.7f, 13.5f, 5f, 1.3f, .3f, 0f)
+        private val REFILL_AT = SynchedEntityData.defineId(FrvEntity::class.java, EntityDataSerializers.LONG)
     }
 
     enum class Wheel(val side: String, val front: Boolean, val x: Double) {
@@ -1008,9 +1242,20 @@ class FrvEntity(type: EntityType<*>, level: Level) : VehicleEntity(type, level) 
         lastVerticalSpeed = deltaMovement.y
     }
 
+    // Body masses from frv, frv_supply and frv_flamer.physics.main respectively.
+    internal val drive = VehicleDrive(this,SELECTOR,GEAR,DRIVE_RATIO,DRIVE_FUEL,VehicleDrive.Spec.FRV,
+        when { isSupply -> 2500f; isFlamer -> 7500f; else -> 3000f },
+        forwardLimitKmh = if (isFlamer) SCORCHER_SPEED_REFERENCE_KMH else VehicleDrive.Spec.FRV.forwardLimitKmh)
+
+    override fun travel() {
+        val engine = engineInfo as? com.atsuishio.superbwarfare.data.vehicle.subdata.EngineInfo.Wheel
+            ?: return super.travel()
+        drive.travel(engine) { super.travel() }
+    }
+
     private fun tickSteering() {
         previousSteering = steering
-        val input = (if (leftInputDown) 1 else 0) - (if (rightInputDown) 1 else 0)
+        val input = if (drive.selector == 1) 0 else (if (leftInputDown) 1 else 0) - (if (rightInputDown) 1 else 0)
         val yawChange = Mth.wrapDegrees(getYaw(1f) - getYaw(0f))
         val direction = if (backInputDown) -1f else 1f
         val target = if (input != 0) 24f * input
@@ -1054,15 +1299,16 @@ class FrvEntity(type: EntityType<*>, level: Level) : VehicleEntity(type, level) 
     }
 
     override fun move(movementType: MoverType, movement: Vec3) {
+        val limitedMovement = if (movementType == MoverType.SELF) drive.limitMovement(movement) else movement
         if (movementType != MoverType.SELF || !onGround() || isInWater || isWreck ||
-            movement.horizontalDistanceSqr() < 1.0e-6 || Wheel.entries.none(::tireIsFlat)) {
-            super.move(movementType, movement)
+            limitedMovement.horizontalDistanceSqr() < 1.0e-6 || Wheel.entries.none(::tireIsFlat)) {
+            super.move(movementType, limitedMovement)
             return
         }
         val forward = Vec3.directionFromRotation(0f, getYaw(1f))
         val right = Vec3(forward.z, 0.0, -forward.x)
         val yawChange = radians(Mth.wrapDegrees(getYaw(1f) - getYaw(0f))).toDouble()
-        val lateralSpeed = movement.dot(right)
+        val lateralSpeed = limitedMovement.dot(right)
         var lostGrip = 0.0
         var slide = 0.0
         for (wheel in Wheel.entries) {
@@ -1071,11 +1317,11 @@ class FrvEntity(type: EntityType<*>, level: Level) : VehicleEntity(type, level) 
             lostGrip += loss
             slide += (lateralSpeed - yawChange * wheel.z) * loss
         }
-        val speed = movement.dot(forward)
+        val speed = limitedMovement.dot(forward)
         val previousSpeed = incomingVelocity.dot(forward)
         val braking = !(upInputDown || backInputDown)
         val longitudinal = if (braking) previousSpeed - speed else previousSpeed.coerceIn(-abs(speed), abs(speed)) - speed
-        val adjusted = movement.add(right.scale((slide * .28).coerceIn(-.095, .095)))
+        val adjusted = limitedMovement.add(right.scale((slide * .28).coerceIn(-.095, .095)))
             .add(forward.scale((longitudinal * lostGrip * .12).coerceIn(-.06, .06)))
         deltaMovement = adjusted
         super.move(movementType, adjusted)
@@ -1147,6 +1393,19 @@ class FrvEntity(type: EntityType<*>, level: Level) : VehicleEntity(type, level) 
         return dismount(passenger)
     }
 
+    override fun destroy() {
+        if (!isFlamer) return super.destroy()
+        val server = level() as? ServerLevel ?: return
+        if (tankSpent) return
+        tankSpent = true
+        val fuel = gunAmmo
+        entityData.set(GUN_AMMO, 0)
+        entityData.set(FLAME_STATE, FlameClock.State.OFF.ordinal)
+        passengers.toList().forEach { it.kill() }
+        SentryExplosion.frvTank(server, this, fuel)
+        super.destroy()
+    }
+
     override fun baseTick() {
         for (wheel in Wheel.entries) {
             tireDrop[wheel.ordinal].update(if (tireIsFlat(wheel)) FLAT_TIRE_DROP else 0f, FLAT_TIRE_DROP)
@@ -1173,6 +1432,6 @@ class FrvEntity(type: EntityType<*>, level: Level) : VehicleEntity(type, level) 
             entityData.set(LIGHTS_ON, !isWreck && ambient < threshold)
         }
         if (!isWreck && getNthEntity(0) != null && decoyInputDown) horn()
-        (level() as? ServerLevel)?.let(::tickGun)
+        (level() as? ServerLevel)?.let { if (isSupply) tickSupplyTurret(it) else tickGun(it) }
     }
 }

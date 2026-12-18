@@ -39,8 +39,11 @@ data class HmgInputPacket(val entityId: Int,val yaw: Float,val pitch: Float,val 
                 val mount = player.vehicle ?: return@enqueueWork
                 if (mount.id != packet.entityId) return@enqueueWork
                 when (mount) {
+                    is com.example.sbwhelldiver.entity.BastionEntity -> mount.controls(player, packet.fire, packet.optic, packet.changeRate)
                     is HmgEmplacementEntity -> mount.acceptInput(player,packet.yaw,packet.pitch,packet.fire,packet.aimPoint)
-                    is FrvEntity -> mount.acceptGunInput(player, packet.yaw, packet.pitch, packet.aimPoint, packet.changeRate, packet.optic)
+                    is FrvEntity -> if (mount.getNthEntity(0) === player && player.isAlive && !player.isSpectator) {
+                        mount.drive.select(packet.changeRate,packet.optic)
+                    } else mount.acceptGunInput(player, packet.yaw, packet.pitch, packet.aimPoint, packet.changeRate, packet.optic, packet.fire)
                 }
             };
         }

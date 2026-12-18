@@ -32,6 +32,7 @@ object MachineMesh:ResourceManagerReloadListener {
 
     private class Model(val nodes:List<Node>,meshes:List<List<Primitive>>,val clips:Map<String,List<Channel>>,val textures:List<ResourceLocation>,val nozzles:List<net.minecraft.world.phys.Vec3>, val exhausts: List<Exhaust>, val feedSkin: FrvFeedSkin?) {
         private val independentlyRenderedNodes = setOf(
+            "supply_1", "supply_2", "frame_top", "frame_bottom", "gauge_scale", "gauge_red", "roof_traverse", "roof_elevation_01", "roof_elevation_02", "roof_sensor",
             "horizontal_axis", "vertical_axis", "gun_yaw", "gun_pitch",
             "rack_lift", "front_shield", "rear_shield", "td_arm", "td_cradle", "scope_glass", "scope_shell", "scope_front_rim",
         )
@@ -48,6 +49,8 @@ object MachineMesh:ResourceManagerReloadListener {
             }
             nodes.indices.filterTo(moving) { nodes[it].name == "gun_magazine" || nodes[it].name.matches(spareNode) || nodes[it].name.matches(c4AmmoNode) ||
                 nodes[it].name.endsWith("_armed_light") || nodes[it].name.startsWith("fuel_gauge_") || nodes[it].name in independentlyRenderedNodes || frvMovingNode.matches(nodes[it].name) || nodes[it].name.matches(Regex("case_0[1-4]")) }
+            // Bastion renders hull, running gear and weapon nodes independently.
+            if (nodes.any { it.name == "bastion_track_l" }) moving.addAll(nodes.indices)
             val grouped=linkedMapOf<Triple<Int,Int,Boolean>,MutableList<Float>>()
             for((i,node)in nodes.withIndex())if(node.mesh>=0) {
                 var anchor=i;while(anchor>=0 && anchor !in moving)anchor=nodes[anchor].parent
@@ -178,7 +181,7 @@ object MachineMesh:ResourceManagerReloadListener {
         val dogs = listOf("guard_dog", "laser_guard_dog", "stun_guard_dog", "flame_guard_dog", "gas_guard_dog")
             .flatMap { listOf(it, it + "_backpack") }
         val withLod = listOf("bioprocessor", "refinery", "bioprocessor_container", "refinery_container") + dogs
-        models=(withLod.flatMap { listOf(it, it + "_lod") } + listOf("tactical_terminal", "sample_container", "item_delivery_rack", "resupply_rack", "supply_case", "supply_backpack", "hellbomb", "hellbomb_backpack", "jump_pack", "hover_pack", "warp_pack", "shield_pack", "directional_shield", "ballistic_shield", "c4_backpack", "c4_charge", "c4_remote", "solo_silo", "silo_designator", "solo_silo_missile", "frv", "frv_bare_rims", "pelican_delivery")).associateWith { name ->
+        models=(withLod.flatMap { listOf(it, it + "_lod") } + listOf("tactical_terminal", "sample_container", "item_delivery_rack", "resupply_rack", "supply_case", "supply_backpack", "hellbomb", "hellbomb_backpack", "jump_pack", "hover_pack", "warp_pack", "shield_pack", "directional_shield", "ballistic_shield", "c4_backpack", "c4_charge", "c4_remote", "solo_silo", "silo_designator", "solo_silo_missile", "frv", "frv_bare_rims", "frv_supply", "frv_flamer", "bastion", "storm", "pelican_delivery")).associateWith { name ->
             val json=manager.open(ResourceLocation.fromNamespaceAndPath(MOD_ID,"models/mesh/$name.mesh.json.gz")).use{GZIPInputStream(it).reader().use(JsonParser::parseReader)}.asJsonObject
             fun floats(a:JsonArray)=a.map{it.asFloat}.toFloatArray()
             fun vector(a:JsonArray)=floats(a).let{Vector3f(it[0],it[1],it[2])}
@@ -266,8 +269,9 @@ object MachineMesh:ResourceManagerReloadListener {
 
     fun drawFrv(pose: PoseStack, buffers: MultiBufferSource, light: Int, suspension: Map<String, NodeMotion>,
                 reloadTime: Float, feedTime: Float, rounds: Int, magazinePresent: Boolean, flatWheels: Set<String>, lightsOn: Boolean,
+                flamer: Boolean = false, supply: com.example.sbwhelldiver.entity.FrvEntity? = null, partial: Float = 0f,
                 hands: ((String) -> Matrix4f?) -> Unit) {
-        val model = models["frv"] ?: return
+        val model = models[if (flamer) "frv_flamer" else if (supply == null) "frv" else "frv_supply"] ?: return
         val motion = suspension.toMutableMap()
         val nodes = model.nodesByName
         for (side in listOf("l", "r")) for (axle in listOf("f", "b")) {
@@ -292,7 +296,14 @@ object MachineMesh:ResourceManagerReloadListener {
             motion[lower.name] = strut.copy(translation = Vector3f(lowerEye).sub(lower.t))
             motion[corner + "_spring"] = strut
         }
-        val clip = if (reloadTime >= 0f) "reload" else ""
+        val restockTime = if (supply == null || supply.refillAt < 0L) 2f
+            else ((27L - (supply.refillAt - supply.level().gameTime)).toFloat() + partial) / 20f
+        val clip = when {
+            supply != null && restockTime < 1.317f -> "restock"
+            reloadTime >= 0f -> "reload"
+            else -> ""
+        }
+        val clipTime = if (supply == null) reloadTime else restockTime
         val hiddenParts = model.nodes.indices.filterTo(mutableSetOf()) { index ->
             val name = model.nodes[index].name
             // Nodes 1–6 are cartridges. The remaining nodes deform the sleeve.
@@ -300,9 +311,19 @@ object MachineMesh:ResourceManagerReloadListener {
             name in flatWheels || (name == "attach_mag" || link != null) && !magazinePresent ||
                 (link != null && link in 1..6 && link > rounds)
         }
-        val matrices = model.pose(clip, reloadTime, overlay = "feed".takeIf { reloadTime < 0f && feedTime >= 0f },
+        if (supply != null) {
+            fun hide(name: String) { hiddenParts.add(model.nodeIndices.getValue(name)) }
+            val count = supply.cases
+            if (count == 0) hide("supply_1")
+            if (count < 2 || restockTime < .74f) hide("supply_2")
+            for (bar in listOf("gauge_scale", "gauge_red")) {
+                if (count == 0 || (bar == "gauge_red") != (count < 4)) hide(bar)
+                else motion[bar] = NodeMotion(axialStretch = Matrix4f().scale(count / 8f, 1f, 1f))
+            }
+        }
+        val matrices = model.pose(clip, clipTime, overlay = "feed".takeIf { reloadTime < 0f && feedTime >= 0f },
             overlayTime = feedTime, nodeMotion = motion) { true }
-        draw(model, clip, reloadTime, pose, buffers, light, hiddenNodes = hiddenParts, matrices = matrices,
+        draw(model, clip, clipTime, pose, buffers, light, hiddenNodes = hiddenParts, matrices = matrices,
             armedGlow = lightsOn)
         if (flatWheels.isNotEmpty()) {
             val rims = models.getValue("frv_bare_rims")
@@ -315,11 +336,11 @@ object MachineMesh:ResourceManagerReloadListener {
         hands { name -> model.nodeIndices[name]?.let(matrices::get) }
     }
 
-    fun drawNode(name: String, node: String, pose: PoseStack, buffers: MultiBufferSource, light: Int) {
+    fun drawNode(name: String, node: String, pose: PoseStack, buffers: MultiBufferSource, light: Int, trackU: Float = 0f, armedGlow: Boolean = false) {
         val model = models[name] ?: return
         val index = model.nodes.indexOfFirst { it.name == node }
         if (index < 0) return
-        draw(model, "", 0f, pose, buffers, light, onlyNode = index)
+        draw(model, "", 0f, pose, buffers, light, onlyNode = index, trackU = trackU, armedGlow = armedGlow)
     }
 
     fun applyNodePose(name: String, node: String, animation: String, time: Float, pose: PoseStack) {
@@ -496,7 +517,7 @@ object MachineMesh:ResourceManagerReloadListener {
     }
     private fun draw(model:Model,animation:String,time:Float,p:PoseStack,b:MultiBufferSource,light:Int,nodeYOffsets:Map<String,Float> = emptyMap(),
         matrices: List<Matrix4f> = if (model.batches.any { it.node >= 0 }) model.pose(animation, time) else emptyList(),
-        hiddenNodes: Set<Int> = emptySet(), onlyNode: Int? = null, armedGlow: Boolean = false, blockEntity: Boolean = false) {
+        hiddenNodes: Set<Int> = emptySet(), onlyNode: Int? = null, armedGlow: Boolean = false, blockEntity: Boolean = false, trackU: Float = 0f) {
         val surfaceTypes = if (blockEntity) model.blockEntitySurfaceTypes else model.surfaceTypes
         val position=Vector3f();val normal=Vector3f();val pose=p.last()
         val positions=arrayOfNulls<Matrix4f>(model.nodes.size)
@@ -527,7 +548,7 @@ object MachineMesh:ResourceManagerReloadListener {
                 }
                 val vc=consumer!!;val data=batch.vertices
                 val packedLight=if(batch.glow)LightTexture.FULL_BRIGHT else light
-                if(PlanarMeshQuads.ENABLED) {
+                if(PlanarMeshQuads.ENABLED && trackU == 0f) {
                     batch.geometry.draw(matrix,normals,vc,bulk,packedLight,OverlayTexture.NO_OVERLAY)
                     continue
                 }
@@ -537,8 +558,9 @@ object MachineMesh:ResourceManagerReloadListener {
                     val packedNormal=PackedEntityVertices.packNormal(normal.x,normal.y,normal.z)
                     for(j in 0..3) {
                         val n=k+j*8;position.set(data[n],data[n+1],data[n+2]).mulPosition(matrix)
-                        if(bulk!=null)bulk.vertexPackedNormal(position.x,position.y,position.z,-1,data[n+3],data[n+4],OverlayTexture.NO_OVERLAY,packedLight,packedNormal)
-                        else vc.vertex(position.x,position.y,position.z,1f,1f,1f,1f,data[n+3],data[n+4],OverlayTexture.NO_OVERLAY,packedLight,normal.x,normal.y,normal.z)
+                        val u = data[n+3] + if (data[n+4] > .54f) trackU else 0f
+                        if(bulk!=null)bulk.vertexPackedNormal(position.x,position.y,position.z,-1,u,data[n+4],OverlayTexture.NO_OVERLAY,packedLight,packedNormal)
+                        else vc.vertex(position.x,position.y,position.z,1f,1f,1f,1f,u,data[n+4],OverlayTexture.NO_OVERLAY,packedLight,normal.x,normal.y,normal.z)
                     };k+=32
                 }
         }

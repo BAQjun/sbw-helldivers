@@ -1,5 +1,6 @@
 package com.example.sbwhelldiver.mixin;
 
+import com.example.sbwhelldiver.entity.FrvEntity;
 import com.example.sbwhelldiver.item.DirectionalShieldItem;
 import com.example.sbwhelldiver.item.BallisticShieldItem;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -21,7 +22,9 @@ public abstract class DirectionalShieldItemLayerMixin {
     private void helldivers$skipEquippedShield(LivingEntity entity, ItemStack stack, ItemDisplayContext context,
                                               HumanoidArm arm, PoseStack pose, MultiBufferSource buffers,
                                               int light, CallbackInfo ci) {
-        if (entity instanceof AbstractClientPlayer && (stack.getItem() instanceof DirectionalShieldItem || stack.getItem() instanceof BallisticShieldItem)) {
+        if (FrvEntity.isOperatingMountedWeapon(entity) ||
+            (entity instanceof AbstractClientPlayer &&
+                (stack.getItem() instanceof DirectionalShieldItem || stack.getItem() instanceof BallisticShieldItem))) {
             ci.cancel();
         }
     }

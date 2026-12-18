@@ -207,12 +207,12 @@ def close_wheel_rim(element, pivot):
     return {**element, "vertices": vertices, "faces": faces}
 
 
-def frv(path, rim_source_path=None):
+def frv(path, rim_source_path=None, supply=False, rack_clip=None, flamer=False):
     source = json.loads(path.read_bytes())
     groups = {g["uuid"]: g for g in source["groups"]}
     elements = {e["uuid"]: e for e in source["elements"]}
     textures = source["textures"]
-    model = Model("frv")
+    model = Model("frv_flamer" if flamer else "frv_supply" if supply else "frv")
     meshes, origins, ids = {}, {}, {}
 
     def runtime(point):
@@ -244,6 +244,13 @@ def frv(path, rim_source_path=None):
         **{group["name"]: "frv_ammo_belt" for group in groups.values()
            if group["name"].startswith("frv_belt_link_")},
     }
+    if supply:
+        dynamic = dict.fromkeys(["steering_wheel","supply_1","supply_2","frame_top","frame_bottom","gauge_scale","roof_traverse"],"chassis")
+        dynamic["roof_elevation_01"] = "roof_traverse"
+        dynamic["roof_elevation_02"] = "roof_elevation_01"
+        dynamic["roof_sensor"] = "roof_elevation_02"
+    if flamer:
+        dynamic = {"steering_wheel": "chassis", "horizontal_axis": "chassis", "vertical_axis": "horizontal_axis"}
     wheel_rotations = []
     for side in ("l", "r"):
         for end, axle in (("f", "front"), ("b", "rear")):
@@ -328,7 +335,7 @@ def frv(path, rim_source_path=None):
                 raise ValueError(f"Duplicate outliner element: {entry}")
             visited.add(entry)
             element = elements[entry]
-            if owner in wheel_rotations and element["name"] == "车轮 · 轮毂总成":
+            if not supply and not flamer and owner in wheel_rotations and element["name"] == "车轮 · 轮毂总成":
                 wheel_rims[owner] = close_wheel_rim(element, groups_by_name[owner]["origin"])
             emit(element, owner, meshes[owner])
             return
@@ -344,6 +351,48 @@ def frv(path, rim_source_path=None):
         walk(entry, "chassis")
     if visited != elements.keys():
         raise ValueError("Some FRV elements are absent from the outliner")
+    if flamer:
+        import shutil
+        model.meshes = [list(mesh.parts.values()) for mesh in meshes.values()]
+        for i, texture in enumerate(textures):
+            (TEXTURES / f"frv_flamer_{i}.png").write_bytes(base64.b64decode(texture["source"].split(",", 1)[1]))
+        shutil.copyfile(TEXTURES/"frv_0_glow.png", TEXTURES/"frv_flamer_0_glow.png")
+        model.write()
+        return
+    if supply:
+        import copy, shutil
+        # Folded transport pose from ammo_rack_mounted_turret/deploy, before release.
+        for joint, angle in (("roof_elevation_01", -16.0), ("roof_elevation_02", 16.17)):
+            a = math.radians(angle) / 2
+            model.channel("transport", ids[joint], "rotation", [0, 1], [[math.sin(a), 0, 0, math.cos(a)]] * 2)
+        # Native rack translation channels. Retarget the advancing box to the edited slot spacing.
+        entries = json.loads(rack_clip.read_bytes())["entries"]
+        for bone, name in [(2, "frame_top"), (3, "frame_bottom"), (6, "supply_1"), (8, "supply_2")]:
+            axis = 2 if bone == 8 else 1
+            keys = [(e["header"]["time"], e["position"][axis]) for e in entries
+                    if e["header"]["bone"] == bone and "position" in e]
+            values = []
+            for _, value in keys:
+                point = list(origins[name])
+                if bone == 6:
+                    spacing = origins["supply_2"][2] - origins[name][2]
+                    point[2] += spacing * (value - keys[-1][1]) / (keys[0][1] - keys[-1][1])
+                elif bone == 8:
+                    point[1] += value - keys[-1][1]
+                else:
+                    point[2] += value - keys[0][1]
+                values.append(point)
+            model.channel("restock", ids[name], "translation", [t for t, _ in keys], values)
+        node("gauge_red", origins["gauge_scale"], "chassis")
+        meshes["gauge_red"] = copy.deepcopy(meshes["gauge_scale"])
+        for part in meshes["gauge_red"].parts.values():
+            part["uv"] = [[848/1024,16/1024] for _ in part["uv"]]
+        model.meshes = [list(mesh.parts.values()) for mesh in meshes.values()]
+        for i, texture in enumerate(textures[:5]):
+            (TEXTURES / f"frv_supply_{i}.png").write_bytes(base64.b64decode(texture["source"].split(",", 1)[1]))
+        shutil.copyfile(TEXTURES/"frv_0_glow.png", TEXTURES/"frv_supply_0_glow.png")
+        model.write()
+        return
     bare_rims = Model("frv_bare_rims")
     for wheel in wheel_rotations:
         mesh = Mesh()
@@ -414,7 +463,7 @@ def frv(path, rim_source_path=None):
     png(TEXTURES / "frv_0_glow.png", width, height, glow)
     model.write()
 
-def icon(path):
+def icon(path, identifier="fast_recon_vehicle"):
     src=subprocess.check_output(["ffmpeg","-v","error","-i",str(path),"-vf","scale=64:64:flags=neighbor",
                                  "-frames:v","1","-f","rawvideo","-pix_fmt","rgba","-"])
     reference=ASSETS/"textures/item/mini_missile_silo_stratagem.png"
@@ -434,10 +483,18 @@ def icon(path):
         else:
             item.extend((*rgb,a))
         hud.extend((255,255,255,max(r,g)*a//255))
-    png(ASSETS/"textures/item/fast_recon_vehicle_stratagem.png",64,64,item)
-    png(ASSETS/"textures/gui/stratagem/fast_recon_vehicle.png",64,64,hud)
+    png(ASSETS/f"textures/item/{identifier}_stratagem.png",64,64,item)
+    png(ASSETS/f"textures/gui/stratagem/{identifier}.png",64,64,hud)
 
 if __name__ == "__main__":
+    if sys.argv[1:2] == ["--flamer"]:
+        frv(Path(sys.argv[2]), flamer=True)
+        icon(Path(sys.argv[3]), "frv_flamer")
+        sys.exit(0)
+    if sys.argv[1:2] == ["--supply"]:
+        frv(Path(sys.argv[2]), supply=True, rack_clip=Path(sys.argv[4]))
+        icon(Path(sys.argv[3]),"frv_supply")
+        sys.exit(0)
     if len(sys.argv) in (3, 4) and sys.argv[1] == "--frv-only":
         frv(Path(sys.argv[2]), Path(sys.argv[3]) if len(sys.argv) == 4 else None)
         sys.exit(0)

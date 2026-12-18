@@ -1,0 +1,178 @@
+{
+  "MaxHealth": 1200,
+  "MaxEnergy": 0,
+  "OBB": [
+    {
+      "Part": "Body",
+      "Transform": "Vehicle",
+      "Position": [
+        0,
+        1.07,
+        0
+      ],
+      "Size": [
+        2.33,
+        1.07,
+        4.12
+      ]
+    },
+    {
+      "Part": "Body",
+      "Transform": "Vehicle",
+      "Position": [
+        0,
+        2.66,
+        -2.05
+      ],
+      "Size": [
+        2.08,
+        0.56,
+        2.02
+      ]
+    }
+  ],
+  "Seats": [
+    {
+      "Transform": "Vehicle",
+      "Position": [
+        0.94,
+        0.72,
+        2.4
+      ],
+      "RotateWithVehicle": true,
+      "MinYaw": -85,
+      "MaxYaw": 85,
+      "MinPitch": -75,
+      "MaxPitch": 75,
+      "DismountInfo": {
+        "Transform": "Vehicle",
+        "Position": [
+          3.15,
+          0.2,
+          2.4
+        ]
+      }
+    },
+    {
+      "Transform": "Vehicle",
+      "Position": [
+        0,
+        1.4,
+        -1.3
+      ],
+      "RotateWithVehicle": true,
+      "MinYaw": -20,
+      "MaxYaw": 20,
+      "MinPitch": -3,
+      "MaxPitch": 25,
+      "DismountInfo": {
+        "Transform": "Vehicle",
+        "Position": [
+          -3.15,
+          0.2,
+          -1.3
+        ]
+      }
+    },
+    {
+      "Transform": "Vehicle",
+      "Position": [
+        1.61,
+        1.55,
+        -2.8
+      ],
+      "RotateWithVehicle": true,
+      "CanRotateBody": true,
+      "CanRotateHead": true,
+      "MinYaw": -180,
+      "MaxYaw": 180,
+      "MinPitch": -75,
+      "MaxPitch": 75,
+      "DismountInfo": {
+        "Transform": "Vehicle",
+        "Position": [
+          3.15,
+          0.2,
+          -2.8
+        ]
+      }
+    },
+    {
+      "Transform": "Vehicle",
+      "Position": [
+        -1.61,
+        1.55,
+        -2.8
+      ],
+      "RotateWithVehicle": true,
+      "CanRotateBody": true,
+      "CanRotateHead": true,
+      "MinYaw": -180,
+      "MaxYaw": 180,
+      "MinPitch": -75,
+      "MaxPitch": 75,
+      "DismountInfo": {
+        "Transform": "Vehicle",
+        "Position": [
+          -3.15,
+          0.2,
+          -2.8
+        ]
+      }
+    }
+  ],
+  "EngineType": "Track",
+  "EngineInfo": {
+    "Buoyancy": 0,
+    "EnergyCostRate": 0,
+    "WheelRotSpeed": 1.02,
+    "WheelDifferential": 0.36,
+    "MaxForwardSpeedRate": 1.58,
+    "MaxBackwardSpeedRate": 0.53,
+    "Increment": 0.01,
+    "Decrement": 0.017,
+    "SteeringSpeed": 0.06,
+    "EngineSoundVolume": 0.0
+  },
+  "UpStep": 1.05,
+  "Mass": 16,
+  "RotateOffsetHeight": 1.2,
+  "TerrainCompat": [
+    [
+      1.96,
+      0,
+      2.53
+    ],
+    [
+      1.96,
+      0,
+      -2.87
+    ],
+    [
+      -1.96,
+      0,
+      2.53
+    ],
+    [
+      -1.96,
+      0,
+      -2.87
+    ]
+  ],
+  "TerrainCompatRotateRate": 1.1,
+  "InertiaRotateRate": 0.6,
+  "ThirdPersonCameraPos": [
+    0,
+    1.6,
+    7
+  ],
+  "Type": "Tank",
+  "EngineSound": "sbw_helldiver:bastion_engine",
+  "HornSound": "sbw_helldiver:frv_horn",
+  "VehicleIcon": "sbw_helldiver:textures/gui/stratagem/bastion.png",
+  "ContainerIcon": "superbwarfare:textures/gui/vehicle/type/civilian.png",
+  "DestroyInfo": {
+    "ExplosionDamage": 20,
+    "ExplosionRadius": 3
+  }
+}

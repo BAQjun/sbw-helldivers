@@ -241,6 +241,12 @@ object StratagemClient {
         BeaconNetwork.CHANNEL.sendToServer(BeaconKeyPacket(hand, token, direction))
     }
     @SubscribeEvent fun movement(event: MovementInputUpdateEvent) {
+        val client = Minecraft.getInstance()
+        val driver = client.player
+        if (com.example.sbwhelldiver.entity.FrvEntity.isDriving(driver) &&
+            org.lwjgl.glfw.GLFW.glfwGetKey(client.window.window, org.lwjgl.glfw.GLFW.GLFW_KEY_LEFT_SHIFT) == org.lwjgl.glfw.GLFW.GLFW_PRESS) {
+            event.input.shiftKeyDown = false
+        }
         if (holdingAlt() && held() != null && Minecraft.getInstance().screen == null) {
             event.input.forwardImpulse = 0f; event.input.leftImpulse = 0f
             event.input.up = false; event.input.down = false; event.input.left = false; event.input.right = false
@@ -460,14 +466,15 @@ object StratagemClient {
         }
         gui.pose().pushPose()
         gui.pose().translate(textX.toDouble(), (y + 17).toDouble(), 0.0)
-        val arrowScale=minOf(1.5f,120f/(def.code.size.coerceAtLeast(1)*12));gui.pose().scale(arrowScale,arrowScale,1f)
+        val arrowScale = minOf(1.5f, 120f / (def.code.size.coerceAtLeast(1) * 12))
+        gui.pose().scale(arrowScale, arrowScale, 1f)
         val revealed = if (automatic) StratagemNotifications.revealedArrows(def, partial) ?: def.code.size else def.code.size
         def.code.forEachIndexed { index, direction ->
             if (index >= revealed) return@forEachIndexed
             val color = if (inputError) 0xFFF07668.toInt()
                 else if (selected == def || (def in candidates && index < visiblePrefix.size)) 0xFF82FFD0.toInt()
                 else if (enabled) 0xFFE6ECE6.toInt() else 0xFF56675F.toInt()
-            ArrowGlyph.draw(gui, index * 12, 0, direction, color, 1)
+            ArrowGlyph.drawHud(gui, index * 12, direction, color)
         }
         gui.pose().popPose()
     }

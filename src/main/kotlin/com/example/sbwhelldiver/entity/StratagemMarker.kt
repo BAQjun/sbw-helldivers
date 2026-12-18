@@ -159,7 +159,7 @@ class StratagemMarker(type: EntityType<*>, level: Level) : Entity(type, level) {
     val orbitalImpactAt get()=orbitalFiredAt+orbitalFlightTicks
     fun orbitalProgress(partial:Float=0f)=if(orbitalFiredAt<0)-1.0 else (level().gameTime-orbitalFiredAt+partial.toDouble())/orbitalFlightTicks
     private val isEagle get()=(dropTypeId?.path ?: entityData.get(STRATAGEM)).startsWith("eagle_")
-    private val isFrv get() = (dropTypeId?.path ?: entityData.get(STRATAGEM)) == PelicanDeliveryEntity.STRATAGEM_ID
+    private val isFrv get() = PelicanDeliveryEntity.isVehicle(dropTypeId?.path ?: entityData.get(STRATAGEM))
     private val eagleCallTicks get()=EagleAttack.fromId(dropTypeId?.path).callTicks
     private var descentTicks = AbstractHellpodEntity.FALL_TICKS
 
@@ -231,7 +231,11 @@ class StratagemMarker(type: EntityType<*>, level: Level) : Entity(type, level) {
     private fun tickFrv(world: ServerLevel, age: Int) {
         if (!podSpawned) {
             if (age < duration - PelicanDeliveryEntity.FLIGHT_TO_DROP_TICKS) return
-            val flight = PelicanDeliveryEntity.prepare(world, Vec3(x, surfaceY, z), yRot, ownerUuid)
+            val flight = PelicanDeliveryEntity.prepare(world, Vec3(x, surfaceY, z), yRot, ownerUuid,
+                (dropTypeId?.path ?: entityData.get(STRATAGEM)) == "frv_supply",
+                (dropTypeId?.path ?: entityData.get(STRATAGEM)) == "frv_flamer",
+                (dropTypeId?.path ?: entityData.get(STRATAGEM)) == "bastion",
+                (dropTypeId?.path ?: entityData.get(STRATAGEM)) == "storm")
             if (flight == null || !world.addFreshEntity(flight)) {
                 cancelFrv()
                 return

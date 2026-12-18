@@ -4,11 +4,13 @@ import com.example.sbwhelldiver.MOD_ID
 import com.example.sbwhelldiver.entity.AbstractHellpodEntity
 import com.example.sbwhelldiver.entity.HmgEmplacementEntity
 import com.example.sbwhelldiver.entity.FrvEntity
+import com.example.sbwhelldiver.entity.BastionEntity
 import com.example.sbwhelldiver.entity.EmplacementAimMath
 import com.example.sbwhelldiver.network.BeaconNetwork
 import com.example.sbwhelldiver.network.FrvWindowAimPacket
 import com.example.sbwhelldiver.compat.TaczShieldAim
 import com.atsuishio.superbwarfare.item.gun.GunItem
+import com.atsuishio.superbwarfare.entity.vehicle.base.VehicleEntity
 import net.neoforged.fml.ModList
 import com.example.sbwhelldiver.network.HmgInputPacket
 import com.atsuishio.superbwarfare.client.animation.AnimationPlayType
@@ -62,7 +64,11 @@ object HmgClient {
         return (player.vehicle as? FrvEntity)?.takeIf { !it.isWreck && it.isGunner(player) }
     }
 
-    private fun operating() = mounted() != null || mountedFrv() != null
+    private var pendingUpshift: VehicleEntity? = null
+    private var pendingDownshift: VehicleEntity? = null
+    private fun bastion() = Minecraft.getInstance().player?.vehicle as? BastionEntity
+    private fun tankSeat() = bastion()?.getSeatIndex(Minecraft.getInstance().player) ?: -1
+    private fun operating() = mounted() != null || mountedFrv() != null || tankSeat() in 0..1
 
     fun aiming(): Boolean {
         val mc=Minecraft.getInstance()
@@ -83,29 +89,98 @@ object HmgClient {
     private fun updatePassengerAim() {
         val mc = Minecraft.getInstance()
         val player = mc.player ?: return
-        val frv = player.vehicle as? FrvEntity ?: return
-        if (frv.windowSide(player) == 0) return
+        val frv = player.vehicle as? FrvEntity
+        val tank = bastion()
+        if (tank == null && (frv == null || frv.windowSide(player) == 0)) return
         val stack = player.mainHandItem
         val aiming = mc.screen == null && mc.mouseHandler.isMouseGrabbed && when {
             stack.item is GunItem -> ClientEventHandler.zoom
             ModList.get().isLoaded("tacz") && TaczShieldAim.isGun(stack) -> TaczDirectionalShield.aiming(player)
             else -> false
         }
-        if (frv.setWindowAimInput(player, aiming)) {
+        if (tank != null) {
+            tank.updateCabinView(player, mc.options.cameraType.isFirstPerson)
+            if (tank.hatchInput(player, aiming))
+                BeaconNetwork.CHANNEL.sendToServer(FrvWindowAimPacket(tank.id, aiming))
+        } else if (frv != null && frv.setWindowAimInput(player, aiming)) {
             BeaconNetwork.CHANNEL.sendToServer(FrvWindowAimPacket(frv.id, aiming))
         }
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST, receiveCanceled = true)
-    fun passengerAimMouse(event: InputEvent.MouseButton.Pre) = updatePassengerAim()
+    fun passengerAimMouse(event: InputEvent.MouseButton.Pre) {
+        updatePassengerAim()
+        if (Minecraft.getInstance().options.keyUse.matchesMouse(event.button))
+            stormTrigger(event.action == GLFW.GLFW_PRESS)
+    }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     fun passengerAimMousePost(event: InputEvent.MouseButton.Post) = updatePassengerAim()
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
-    fun passengerAimKey(event: InputEvent.Key) = updatePassengerAim()
+    fun passengerAimKey(event: InputEvent.Key) {
+        updatePassengerAim()
+        val mc = Minecraft.getInstance()
+        if (event.action == GLFW.GLFW_REPEAT) return
+        if (mc.options.keyUse.matches(event.key,event.scanCode))
+            stormTrigger(event.action == GLFW.GLFW_PRESS)
+        if (event.key == GLFW.GLFW_KEY_R && event.action == GLFW.GLFW_PRESS)
+            stormTrigger(physicalKeyDown(mc,mc.options.keyUse), true)
+    }
+
+    // Polling alone would miss a release followed by a press in the same tick.
+    private fun stormTrigger(held: Boolean, reload: Boolean = false) {
+        val tank = bastion()?.takeIf { it.storm && tankSeat() == 1 } ?: return
+        val mc = Minecraft.getInstance()
+        if (mc.screen != null || !mc.mouseHandler.isMouseGrabbed) return
+        BeaconNetwork.CHANNEL.sendToServer(HmgInputPacket(tank.id,0f,0f,
+            physicalKeyDown(mc,mc.options.keyAttack),Vec3.ZERO,reload,held))
+    }
+
+    private var smokeHeld = false
 
     private fun frvOpticActive() = Minecraft.getInstance().options.cameraType.isFirstPerson && aiming()
+
+    private fun gearVehicle(mc: Minecraft): VehicleEntity? {
+        if (mc.screen != null || !mc.mouseHandler.isMouseGrabbed ||
+            GLFW.glfwGetWindowAttrib(mc.window.window, GLFW.GLFW_FOCUSED) != GLFW.GLFW_TRUE
+        ) return null
+        val player = mc.player ?: return null
+        if (!FrvEntity.isDriving(player)) return null
+        return (player.vehicle as? VehicleEntity)?.takeUnless { it.isWreck }
+    }
+
+    @SubscribeEvent
+    fun gearKey(event: InputEvent.Key) {
+        val mc = Minecraft.getInstance()
+        val upshift = event.key == GLFW.GLFW_KEY_LEFT_SHIFT
+        if (!upshift && event.key != GLFW.GLFW_KEY_LEFT_CONTROL) {
+            val vehicle = pendingUpshift ?: return
+            // Superb Warfare uses the hotbar bindings for its numbered seats.
+            if (event.action != GLFW.GLFW_RELEASE &&
+                (0 until minOf(vehicle.maxPassengers, mc.options.keyHotbarSlots.size)).any {
+                    mc.options.keyHotbarSlots[it].matches(event.key, event.scanCode)
+                }
+            ) pendingUpshift = null
+            return
+        }
+
+        when (event.action) {
+            GLFW.GLFW_PRESS -> {
+                val vehicle = gearVehicle(mc)
+                if (upshift) pendingUpshift = vehicle else pendingDownshift = vehicle
+            }
+            GLFW.GLFW_RELEASE -> {
+                val pending = if (upshift) pendingUpshift else pendingDownshift
+                if (upshift) pendingUpshift = null else pendingDownshift = null
+                if (pending != null && pending === gearVehicle(mc)) {
+                    BeaconNetwork.CHANNEL.sendToServer(
+                        HmgInputPacket(pending.id, 0f, 0f, false, Vec3.ZERO, upshift, !upshift)
+                    )
+                }
+            }
+        }
+    }
 
     @SubscribeEvent
     fun fireRateKey(event: InputEvent.Key) {
@@ -138,7 +213,7 @@ object HmgClient {
     @SubscribeEvent fun tick(event: net.neoforged.neoforge.client.event.ClientTickEvent.Post) {
         updatePassengerAim()
         val mc=Minecraft.getInstance();val pod=mounted()
-        if (FrvEntity.isDriving(mc.player)) {
+        if (FrvEntity.blocksHeldItems(mc.player)) {
             ClientEventHandler.zoom = false
             ClientEventHandler.holdingFireKey = false
         }
@@ -146,13 +221,29 @@ object HmgClient {
         val optic = frv != null && !frv.gunReloading && frvOpticActive()
         val fire = mc.screen == null && mc.mouseHandler.isMouseGrabbed &&
             GLFW.glfwGetMouseButton(mc.window.window, GLFW.GLFW_MOUSE_BUTTON_LEFT) == GLFW.GLFW_PRESS
+        val tank = bastion()
+        val driver = (mc.player?.vehicle as? FrvEntity)?.takeIf { FrvEntity.isDriving(mc.player) }
+        val seat = if (driver != null) 0 else tankSeat()
+        if (pendingUpshift != null || pendingDownshift != null) {
+            val vehicle = gearVehicle(mc)
+            if (pendingUpshift !== vehicle) pendingUpshift = null
+            if (pendingDownshift !== vehicle) pendingDownshift = null
+        }
+        val smoke = tank != null && tank.storm && seat == 0 && fire
+        if (tank != null && smoke && !smokeHeld)
+            BeaconNetwork.CHANNEL.sendToServer(HmgInputPacket(tank.id,0f,0f,true,Vec3.ZERO))
+        smokeHeld = smoke
+        if (tank != null && seat == 1) {
+            val secondary = mc.screen == null && mc.mouseHandler.isMouseGrabbed && physicalKeyDown(mc, mc.options.keyUse)
+            BeaconNetwork.CHANNEL.sendToServer(HmgInputPacket(tank.id, 0f, 0f, fire, Vec3.ZERO, false, secondary))
+        }
         if (frv != null) {
             val player = mc.player ?: return
             val nativeFire = mc.screen == null && mc.mouseHandler.isMouseGrabbed && physicalKeyDown(mc, ModKeyMappings.FIRE)
-            ClientEventHandler.holdFireVehicle = nativeFire
+            ClientEventHandler.holdFireVehicle = nativeFire && !frv.isFlamer
             val aim = frv.gunnerViewAngles(player, 1f)
             val vehicleDirection = EmplacementAimMath.direction(aim.x, aim.y)
-            BeaconNetwork.CHANNEL.sendToServer(HmgInputPacket(frv.id, player.yRot, player.xRot, false,
+            BeaconNetwork.CHANNEL.sendToServer(HmgInputPacket(frv.id, player.yRot, player.xRot, frv.isFlamer && nativeFire,
                 vehicleDirection, changeFrvRate, optic))
         } else if(pod!=null) {
             val player=mc.player ?: return
@@ -169,7 +260,7 @@ object HmgClient {
         if (frv == null && wasFrv) ClientEventHandler.holdFireVehicle = false
         wasFrv = frv != null
         changeFrvRate = false
-        val operatingNow = pod != null || frv != null
+        val operatingNow = pod != null || frv != null || seat in 0..1
         if (operatingNow || wasOperating) {
             mc.options.keyAttack.isDown = false
             mc.options.keyUse.isDown = false
@@ -182,8 +273,11 @@ object HmgClient {
         val isItemBar = id == VanillaGuiLayers.HOTBAR || id == VanillaGuiLayers.SELECTED_ITEM_NAME ||
             (id.namespace == MOD_ID && id.path == "beacon_quick_slot")
         val mc = Minecraft.getInstance()
-        if (isItemBar && mc.options.cameraType.isFirstPerson && mc.cameraEntity === mc.player &&
-            FrvEntity.isDriving(mc.player)) {
+        if (isItemBar && tankSeat() in 0..1) {
+            event.isCanceled = true
+            return
+        }
+        if (isItemBar && FrvEntity.isDriving(mc.player)) {
             event.isCanceled = true
             return
         }
@@ -193,10 +287,19 @@ object HmgClient {
     @SubscribeEvent fun hud(event: net.neoforged.neoforge.client.event.RenderGuiEvent.Post) {
         val frv = mountedFrv()
         val pod = mounted()
-        if (frv == null && pod == null) return
+        val tank = bastion()
+        val player = Minecraft.getInstance().player
+        val driver = (player?.vehicle as? FrvEntity)?.takeIf { FrvEntity.isDriving(player) }
+        if (frv == null && pod == null && tank == null && driver == null) return
         val mc=Minecraft.getInstance();if(mc.options.hideGui)return
         val g=event.guiGraphics;val w=mc.window.guiScaledWidth;val h=mc.window.guiScaledHeight
-        if (frv != null) {
+        if (tank != null) {
+            val seat = tankSeat()
+            BastionHud.draw(g,tank.drive,seat,w,h,event.partialTick.getGameTimeDeltaPartialTick(false))
+            if (seat == 1) reticle(g,tank.id,w,h,fixedBrackets = true)
+        } else if (driver != null) {
+            BastionHud.draw(g,driver.drive,0,w,h,0f)
+        } else if (frv != null) {
             frvAmmoHud(g, frv, w, h)
             if (!frv.gunReloading) reticle(g, frv.id, w, h, fixedBrackets = true)
         } else if (pod != null) {
@@ -211,7 +314,7 @@ object HmgClient {
     private fun frvAmmoHud(g: GuiGraphics, vehicle: FrvEntity, width: Int, height: Int) {
         val font = Minecraft.getInstance().font
         val color = 0xfff5f5ee.toInt()
-        val ammo = Component.translatable("hud.sbw_helldiver.frv_gun_ammo", vehicle.gunAmmo, vehicle.gunReserve * FrvEntity.BELT_CAPACITY)
+        val ammo = if (vehicle.isFlamer) Component.literal("${vehicle.gunAmmo}/${FrvEntity.FUEL_CAPACITY}") else Component.translatable("hud.sbw_helldiver.frv_gun_ammo", vehicle.gunAmmo, vehicle.gunReserve * FrvEntity.BELT_CAPACITY)
         val right = width - 12
         val rowY = height - 42
         g.drawString(font, ammo, right - font.width(ammo), rowY, color, true)
@@ -219,6 +322,7 @@ object HmgClient {
             val reload = Component.translatable("hud.sbw_helldiver.frv_gun_reload")
             g.drawString(font, reload, right - font.width(reload), rowY - 11, color, true)
         }
+        if (vehicle.isFlamer) return
         val bullets = vehicle.gunRateLevel
         val iconX = right - (bullets * 6 - 3)
         repeat(bullets) { index ->
@@ -241,7 +345,14 @@ object HmgClient {
         val mc = Minecraft.getInstance()
         val mountId: Int
         val aimPoint: Vec3
-        if (frv != null) {
+        val tank = bastion()
+        val tankGunner = tank != null && tankSeat() == 1
+        val projectBore = tankGunner && mc.options.cameraType.isFirstPerson
+        if (tankGunner) {
+            mountId = tank.id
+            // First person shows barrel alignment without parallax from the offset muzzle.
+            aimPoint = if (projectBore) tank.bore(partial) else BastionHud.aim(tank, partial)
+        } else if (frv != null) {
             if (frv.gunReloading) return
             mountId = frv.id
             aimPoint = frv.gunReticlePoint(mc.player ?: return, partial, event.camera.position)
@@ -251,9 +362,9 @@ object HmgClient {
             mountId = pod.id
             aimPoint = pod.effectiveAimTarget(pod.nextBarrel, partial)
         }
-        val delta = aimPoint.subtract(event.camera.position)
+        val delta = if (projectBore) aimPoint else aimPoint.subtract(event.camera.position)
         val clip = WorldHudProjection.matrix(event)
-            .transform(Vector4f(delta.x.toFloat(), delta.y.toFloat(), delta.z.toFloat(), 1f))
+            .transform(Vector4f(delta.x.toFloat(), delta.y.toFloat(), delta.z.toFloat(), if (projectBore) 0f else 1f))
         // Leave this frame unprojected if the aim point or camera matrix is invalid.
         if (!clip.isFinite) return
         val denominator = maxOf(.00001, abs(clip.w.toDouble()))
