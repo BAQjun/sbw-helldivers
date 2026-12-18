@@ -43,7 +43,6 @@ object FrvEngineSounds {
         var speed = 0f
         var rpm = IDLE_RPM
         var poweredTicks = 0
-        var gear = 1
         var load = 0f
         val layers = arrayOfNulls<EngineLoop>(cues.size)
         val levels = FloatArray(cues.size)
@@ -57,24 +56,9 @@ object FrvEngineSounds {
             if (traveled < 3.0) speed = Mth.lerp(.25f, speed, (traveled * 72.0).toFloat())
             poweredTicks = if (driving) poweredTicks + 1 else 0
 
-            val shiftUp = when (gear) { 1 -> 25f; 2 -> 35f; 3 -> 54f; else -> Float.MAX_VALUE }
-            val shiftDown = when (gear) { 2 -> 19f; 3 -> 31f; 4 -> 49f; else -> 0f }
-            if (speed >= shiftUp) gear++
-            else if (speed < shiftDown) gear--
-
-            val underLoad = vehicle.forwardInputDown || vehicle.backInputDown || abs(vehicle.power) > .07f
+            val underLoad = vehicle.drive.selector != 1 && abs(vehicle.power) > .01f
             load = Mth.lerp(.37f, load, if (driving && underLoad) 1f else 0f)
-            val fromSpeed = when (gear) {
-                1 -> Mth.lerp(fraction(speed, 0f, 5f), 1850f, 2400f + 76f * speed)
-                2 -> 800f + 69f * speed
-                3 -> 350f + 60f * speed
-                else -> -810f + 56.5f * speed
-            }
-            val targetRpm = when {
-                !driving -> IDLE_RPM
-                underLoad -> fromSpeed
-                else -> Mth.lerp(fraction(speed, 0f, 46f), IDLE_RPM, fromSpeed * .72f)
-            }
+            val targetRpm = if (driving) vehicle.drive.rpmAt(speed / 72f) else IDLE_RPM
             rpm = Mth.lerp(if (targetRpm < rpm) .36f else .28f, rpm, targetRpm.coerceIn(IDLE_RPM, 5500f))
         }
 
@@ -145,9 +129,14 @@ object FrvEngineSounds {
             if (stale) mix.layers.forEach { it?.let(manager::stop) }
             stale
         }
+        BastionSounds.prune(client)
         if (level == null || client.isPaused) return
         val checkChannels = level.gameTime % 20L == 0L
         for (vehicle in level.entitiesForRendering()) {
+            if (vehicle is com.example.sbwhelldiver.entity.BastionEntity) {
+                BastionSounds.update(client, vehicle, checkChannels)
+                continue
+            }
             if (vehicle !is FrvEntity || vehicle.isWreck ||
                 vehicle.position().distanceToSqr(camera) > AUDIO_DISTANCE * AUDIO_DISTANCE) continue
             val driving = vehicle.getNthEntity(0) != null

@@ -50,15 +50,22 @@ class FrvRenderer(context: EntityRendererProvider.Context) : EntityRenderer<FrvE
         val steering = entity.steer(partial) * Mth.DEG_TO_RAD
         val flatWheels = mutableSetOf<String>()
         val suspension = buildMap {
-            // The original steering wheel turns 270 degrees per side, around its tilted column.
+            // Map full steering input to 90 degrees of steering wheel travel per side.
             val columnTilt = Mth.SQRT_OF_TWO * .5f
             put("steering_wheel", MachineMesh.NodeMotion(rotation =
-                Quaternionf().rotationAxis(steering * (270f / 24f), 0f, columnTilt, -columnTilt)))
+                Quaternionf().rotationAxis(steering * (90f / 24f), 0f, columnTilt, -columnTilt)))
             val gun = entity.gunAngles(partial)
-            put("horizontal_axis", MachineMesh.NodeMotion(rotation = Quaternionf().rotationY(-gun.x * Mth.DEG_TO_RAD)))
+            put(if (entity.isSupply) "roof_traverse" else "horizontal_axis", MachineMesh.NodeMotion(rotation = Quaternionf().rotationY(-gun.x * Mth.DEG_TO_RAD)))
             // The clip supplies the vertical reload pitch. Fade the live gun pitch out as it rises.
             val livePitch = gun.y * (1f - (reload?.lift ?: 0f))
-            put("vertical_axis", MachineMesh.NodeMotion(rotation = Quaternionf().rotationX(livePitch * Mth.DEG_TO_RAD)))
+            if (entity.isSupply) {
+                val fold = entity.roofFold(partial)
+                val lower = entity.roofArmPitch(livePitch) - fold
+                put("roof_elevation_01", MachineMesh.NodeMotion(rotation = Quaternionf().rotationX(lower * Mth.DEG_TO_RAD)))
+                put("roof_elevation_02", MachineMesh.NodeMotion(rotation = Quaternionf().rotationX((livePitch - lower + fold * (.17f / 16f)) * Mth.DEG_TO_RAD)))
+                val spin = if (fold > 0f || entity.isWreck) 0f else ((entity.tickCount % 20) + partial) * -18f
+                put("roof_sensor", MachineMesh.NodeMotion(rotation = Quaternionf().rotationY(spin * Mth.DEG_TO_RAD)))
+            } else put("vertical_axis", MachineMesh.NodeMotion(rotation = Quaternionf().rotationX(livePitch * Mth.DEG_TO_RAD)))
             for (wheel in FrvEntity.Wheel.entries) {
                 val side = wheel.side
                 val lift = entity.suspension(wheel, partial) - heave
@@ -90,7 +97,8 @@ class FrvRenderer(context: EntityRendererProvider.Context) : EntityRenderer<FrvE
             mc.options.cameraType.isFirstPerson && !ShaderPackCompat.shadowPass() }
         MachineMesh.drawFrv(pose, buffers, light, suspension, reloadTime, feedTime, visibleRounds,
             magazinePresent = reload?.magazine != FrvGunHands.Magazine.EMPTY, flatWheels = flatWheels,
-            lightsOn = entity.lightsOn && !ShaderPackCompat.shadowPass()) { nodes ->
+            lightsOn = entity.lightsOn && !ShaderPackCompat.shadowPass(),
+            flamer = entity.isFlamer, supply = entity.takeIf { it.isSupply }, partial = partial) { nodes ->
             if (gunner != null) handProfile?.draw(gunner, reloadTime, pose, buffers, light, nodes)
         }
         pose.popPose()
@@ -117,8 +125,9 @@ class PelicanDeliveryRenderer(context: EntityRendererProvider.Context) : EntityR
         pose.mulPose(Axis.ZP.rotationDegrees(entity.flightRoll(partial)))
         if (entity.hasCargo) {
             pose.pushPose()
-            pose.translate(0.0, -PelicanDeliveryEntity.CARGO_DROP, 0.0)
-            MachineMesh.draw("frv", "", 0f, pose, buffers, light)
+            pose.translate(0.0, -entity.cargoDrop, 0.0)
+            MachineMesh.draw(if (entity.stormCargo) "storm" else if (entity.bastionCargo) "bastion" else if (entity.flamerCargo) "frv_flamer" else if (entity.supplyCargo) "frv_supply" else "frv", if (entity.supplyCargo) "transport" else "", 0f, pose, buffers, light,
+                hiddenNodeNames = setOf("gauge_red"))
             pose.popPose()
         }
         pose.mulPose(Axis.YP.rotationDegrees(180f))

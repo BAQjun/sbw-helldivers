@@ -504,6 +504,15 @@ object SiloDesignatorVisual {
         val buffers = minecraft.renderBuffers().bufferSource()
         val pose = event.poseStack.last()
         var drawn = false
+        for (missile in missiles) {
+            if (missile.guidingTankId == 0 || missile.isRemoved || missile.level() !== level) continue
+            val tank = level.getEntity(missile.guidingTankId) as? com.example.sbwhelldiver.entity.BastionEntity ?: continue
+            if (!tank.storm || tank.isWreck) continue
+            val start = tank.designator(partial).subtract(eye)
+            val end = missile.designatorPoint.subtract(eye)
+            drawLaserTrace(pose, buffers, start, end, Vec3(0.0, 1.0, 0.0))
+            drawn = true
+        }
         for (player in level.players()) {
             if (!projectingLaser(player) || player.distanceToSqr(eye) > 128.0 * 128.0) continue
             val local = player === minecraft.player && minecraft.options.cameraType.isFirstPerson
@@ -688,6 +697,8 @@ class SiloMissileRenderer(context: EntityRendererProvider.Context) : EntityRende
         val direction = entity.renderDirection(partial)
         pose.pushPose()
         pose.mulPose(Quaternionf().rotationTo(0f, 1f, 0f, direction.x.toFloat(), direction.y.toFloat(), direction.z.toFloat()))
+        val scale = entity.missileScale
+        pose.scale(scale, scale, scale)
         pose.translate(0.0, -SiloMissileEntity.MODEL_ORIGIN_Y, 0.0)
         MachineMesh.draw("solo_silo_missile", "", 0f, pose, buffers, light)
         if (!ShaderPackCompat.shadowPass()) {

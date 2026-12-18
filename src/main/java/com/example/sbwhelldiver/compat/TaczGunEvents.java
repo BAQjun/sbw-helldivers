@@ -17,7 +17,7 @@ public final class TaczGunEvents {
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void melee(GunMeleeEvent event) {
-        if (FrvEntity.isDriving(event.getShooter())) {
+        if (FrvEntity.blocksHeldItems(event.getShooter())) {
             event.setCanceled(true);
             return;
         }
@@ -28,16 +28,16 @@ public final class TaczGunEvents {
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void reload(GunReloadEvent event) {
-        if (FrvEntity.isDriving(event.getEntity())) event.setCanceled(true);
+        if (FrvEntity.blocksHeldItems(event.getEntity())) event.setCanceled(true);
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void shoot(GunShootEvent event) {
-        if ((FrvEntity.isDriving(event.getShooter()) || event.getShooter().getVehicle() instanceof HmgEmplacementEntity || event.getShooter().getVehicle() instanceof PlayerHellpodEntity)) event.setCanceled(true);
+        if ((FrvEntity.blocksHeldItems(event.getShooter()) || event.getShooter().getVehicle() instanceof HmgEmplacementEntity || event.getShooter().getVehicle() instanceof PlayerHellpodEntity)) event.setCanceled(true);
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void fire(GunFireEvent event) {
-        if ((FrvEntity.isDriving(event.getShooter()) || event.getShooter().getVehicle() instanceof HmgEmplacementEntity || event.getShooter().getVehicle() instanceof PlayerHellpodEntity)) event.setCanceled(true);
+        if ((FrvEntity.blocksHeldItems(event.getShooter()) || event.getShooter().getVehicle() instanceof HmgEmplacementEntity || event.getShooter().getVehicle() instanceof PlayerHellpodEntity)) event.setCanceled(true);
     }
 }

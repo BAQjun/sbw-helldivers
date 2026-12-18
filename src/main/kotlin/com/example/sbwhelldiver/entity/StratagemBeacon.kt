@@ -160,7 +160,7 @@ class StratagemBeacon(type: EntityType<StratagemBeacon>, level: Level) :
                         launchOrigin ?: position(), result.location, launchYaw, authoredScreenYaw = 180f)
                     selected == com.example.sbwhelldiver.stratagem.Stratagems.equipmentDeployment ->
                         com.example.sbwhelldiver.survival.EquipmentBeaconGeometry.deploymentYaw(launchOrigin ?: position(), result.location, launchYaw)
-                    selected.id == PelicanDeliveryEntity.STRATAGEM_ID -> launchYaw
+                    PelicanDeliveryEntity.isVehicle(selected.id) -> launchYaw
                     selected.dropId.path=="grenadier_battlement" || selected.category==com.example.sbwhelldiver.stratagem.StratagemCategory.RED->wallDeploymentYaw(result.location)
                     else->yRot
                 }

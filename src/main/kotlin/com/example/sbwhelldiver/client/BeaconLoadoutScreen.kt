@@ -38,6 +38,40 @@ class BeaconLoadoutScreen(menu: BeaconLoadoutMenu, inventory: Inventory, title: 
 }
 
 object ArrowGlyph {
+    // The menu is translated and scaled, even during its slide-in. Round only
+    // in framebuffer space and reflect boundaries around a shared center pixel.
+    fun drawHud(gui: GuiGraphics, x: Int, direction: Int, color: Int) {
+        val stack = gui.pose()
+        stack.pushPose()
+        val m = stack.last().pose()
+        val pixelsPerUnit = net.minecraft.client.Minecraft.getInstance().window.guiScale.toFloat()
+        val width = 7f * m.m00() * pixelsPerUnit
+        val size = (2 * kotlin.math.floor(width / 2f).toInt() + 1).coerceAtLeast(5)
+        val left = Math.round((m.m30() + x * m.m00()) * pixelsPerUnit + (width - size) * .5f)
+        val top = Math.round(m.m31() * pixelsPerUnit + (width - size) * .5f)
+        m.m00(1f / pixelsPerUnit).m11(1f / pixelsPerUnit)
+            .m30(left / pixelsPerUnit).m31(top / pixelsPerUnit)
+        fun edge(i: Int): Int {
+            val half = (minOf(i, 7-i) * size + 3) / 7
+            return if (i <= 3) half else size - half
+        }
+        forEachPixel(direction) { dx, dy ->
+            if (size == 5) {
+                // Retain the tip and a one-pixel stem when seven rows no longer fit.
+                val col = when (direction) { 1, 3 -> dy; else -> dx }
+                val row = when (direction) { 1 -> 6-dx; 2 -> 6-dy; 3 -> dx; else -> dy }
+                if (row == 1 || row == 5 || col == 1 || col == 5 || (row >= 4 && col != 3)) return@forEachPixel
+                fun compact(i: Int) = i - (if (i > 1) 1 else 0) - (if (i > 5) 1 else 0)
+                val px = compact(dx)
+                val py = compact(dy)
+                gui.fill(px, py, px+1, py+1, color)
+            } else {
+                gui.fill(edge(dx), edge(dy), edge(dx+1), edge(dy+1), color)
+            }
+        }
+        stack.popPose()
+    }
+
     private val pixels = listOf("...#...", "..###..", ".#####.", "#######", "..###..", "..###..", "..###..")
     fun draw(gui: GuiGraphics, x: Int, y: Int, direction: Int, color: Int, scale: Int = 1) {
         forEachPixel(direction) { dx, dy ->

@@ -24,6 +24,22 @@ object ModEntities {
         EntityType.Builder.of({ t, l -> com.example.sbwhelldiver.entity.FrvEntity(t, l) }, MobCategory.MISC)
             .sized(2.4f, 2.1f).clientTrackingRange(12).updateInterval(1).build("frv")
     }
+    val FRV_SUPPLY = ENTITIES.register("frv_supply") {
+        EntityType.Builder.of({ t, l -> com.example.sbwhelldiver.entity.FrvEntity(t, l) }, MobCategory.MISC)
+            .sized(2.4f, 2.1f).clientTrackingRange(12).updateInterval(1).build("frv_supply")
+    }
+    val FRV_FLAMER = ENTITIES.register("frv_flamer") {
+        EntityType.Builder.of({ t, l -> com.example.sbwhelldiver.entity.FrvEntity(t, l) }, MobCategory.MISC)
+            .sized(2.4f, 2.1f).clientTrackingRange(12).updateInterval(1).build("frv_flamer")
+    }
+    val BASTION = ENTITIES.register("bastion") {
+        EntityType.Builder.of({ t, l -> com.example.sbwhelldiver.entity.BastionEntity(t, l) }, MobCategory.MISC)
+            .sized(4.7f, 3.2f).clientTrackingRange(12).updateInterval(1).build("bastion")
+    }
+    val STORM = ENTITIES.register("storm") {
+        EntityType.Builder.of({ t, l -> com.example.sbwhelldiver.entity.BastionEntity(t, l, true) }, MobCategory.MISC)
+            .sized(4.7f, 3.2f).clientTrackingRange(12).updateInterval(1).build("storm")
+    }
     val PELICAN_DELIVERY = ENTITIES.register("pelican_delivery") {
         EntityType.Builder.of({ t, l -> com.example.sbwhelldiver.entity.PelicanDeliveryEntity(t, l) }, MobCategory.MISC)
             .sized(10f, 4f).clientTrackingRange(24).updateInterval(1).build("pelican_delivery")
@@ -103,6 +119,10 @@ object ModEntities {
     val ANTI_TANK_EMPLACEMENT_SHELL = ENTITIES.register("anti_tank_emplacement_shell") {
         EntityType.Builder.of({ type,level -> com.example.sbwhelldiver.entity.AntiTankEmplacementShellEntity(type,level) },MobCategory.MISC)
             .sized(.12f,.12f).clientTrackingRange(12).updateInterval(1).build("anti_tank_emplacement_shell")
+    }
+    val BASTION_SHELL = ENTITIES.register("bastion_shell") {
+        EntityType.Builder.of({ type,level -> com.example.sbwhelldiver.entity.BastionShellEntity(type,level) },MobCategory.MISC)
+            .sized(.12f,.12f).clientTrackingRange(12).updateInterval(1).build("bastion_shell")
     }
 
     val SHIELD_GENERATOR = ENTITIES.register("shield_generator") {

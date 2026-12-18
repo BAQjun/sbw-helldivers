@@ -18,6 +18,7 @@ internal data class FrvWindowAimPacket(val vehicleId: Int, val aiming: Boolean) 
             val context = supplier.get()
             context.enqueueWork {
                 val player = context.sender ?: return@enqueueWork
+                (player.vehicle as? com.example.sbwhelldiver.entity.BastionEntity)?.takeIf { it.id == message.vehicleId }?.hatchInput(player, message.aiming)
                 val frv = player.vehicle as? FrvEntity ?: return@enqueueWork
                 if (frv.id == message.vehicleId) frv.setWindowAimInput(player, message.aiming)
             }

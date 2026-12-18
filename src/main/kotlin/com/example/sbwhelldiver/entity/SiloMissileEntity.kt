@@ -33,6 +33,33 @@ import kotlin.math.sqrt
 
 class SiloMissileEntity(type: EntityType<*>, level: Level) : Entity(type, level) {
     private var operator: UUID? = null
+    var stormRound: Boolean
+        get() = entityData.get(STORM_ROUND)
+        private set(value) { entityData.set(STORM_ROUND, value) }
+
+    // Fit the 0.355 m silo body inside the 0.179 m VLS opening.
+    val missileScale get() = if (stormRound) .48f else 1f
+    val guidingTankId get() = entityData.get(GUIDING_TANK)
+
+    fun configureStorm(player: ServerPlayer, start: Vec3, target: Vec3, tankId: Int) {
+        moveTo(start.x, start.y, start.z, 0f, -90f)
+        climbRemaining = LAUNCH_CLIMB_BLOCKS
+        operator = player.uuid
+        stormRound = true
+        entityData.set(GUIDING_TANK, tankId)
+        guideStorm(tankId, target)
+    }
+
+    fun guideStorm(tankId: Int, target: Vec3) {
+        if (!stormRound || guidingTankId == 0 || guidingTankId != tankId) return
+        aim = target
+        entityData.set(AIM, vectorTag(aim))
+    }
+
+    fun finishStormGuide() {
+        entityData.set(GUIDING_TANK, 0)
+    }
+
     private var guidance = false
     private var age = 0
     private var waitingForChunks = 0
@@ -94,6 +121,7 @@ class SiloMissileEntity(type: EntityType<*>, level: Level) : Entity(type, level)
             tickVisual()
             return
         }
+        if (guidingTankId != 0 && ((server.getEntity(guidingTankId) as? BastionEntity)?.guiding(this) != true)) finishStormGuide()
         val flightAge = age + 1
         val player = operator?.let { server.getPlayerByUUID(it) } as? ServerPlayer
         if (guidance) {
@@ -105,7 +133,8 @@ class SiloMissileEntity(type: EntityType<*>, level: Level) : Entity(type, level)
         }
 
         val from = position()
-        if (flightAge > MAX_FLIGHT_TICKS) {
+        val lifetime = if (stormRound) STORM_FLIGHT_TICKS else MAX_FLIGHT_TICKS
+        if (flightAge > lifetime) {
             // A lost target or a continuously moved beam cannot leave a missile flying forever.
             lockTarget()
             discard()
@@ -113,29 +142,34 @@ class SiloMissileEntity(type: EntityType<*>, level: Level) : Entity(type, level)
         }
         val toward = aim.subtract(from)
         val distance = toward.length()
-        val speed = (STARTING_SPEED + ACCELERATION * age / TICKS_PER_SECOND)
+        val acceleration = if (stormRound) STORM_ACCELERATION else ACCELERATION
+        val speed = (STARTING_SPEED + acceleration * age / TICKS_PER_SECOND)
             .coerceAtMost(PREFERRED_SPEED) / TICKS_PER_SECOND
         val leavingWell = climbRemaining > 1e-6
         val forward = if (leavingWell) UP else Vec3.directionFromRotation(xRot, yRot)
         val target = if (distance < 1e-6) forward else toward.scale(1.0 / distance)
         val angle = if (leavingWell) 0.0 else acos(forward.dot(target).coerceIn(-1.0, 1.0))
-        val arriving = !leavingWell && angle <= TURN_PER_TICK && distance <= speed
+        val turn = if (stormRound) {
+            val fraction = (angle / Math.toRadians(45.0)).coerceIn(0.0, 1.0)
+            (6.0 + 4.0 * fraction) / TICKS_PER_SECOND
+        } else TURN_PER_TICK
+        val arriving = !leavingWell && angle <= turn && distance <= speed
         val direction = when {
             leavingWell -> forward
-            angle <= TURN_PER_TICK -> target
+            angle <= turn -> target
             else -> {
                 val tangent = target.subtract(forward.scale(cos(angle))).normalize().let {
                     if (it.lengthSqr() > .5) it
                     else if (abs(forward.y) > .9) forward.cross(Vec3(1.0, 0.0, 0.0)).normalize()
                     else forward.cross(Vec3(0.0, 1.0, 0.0)).normalize()
                 }
-                forward.scale(cos(TURN_PER_TICK)).add(tangent.scale(sin(TURN_PER_TICK))).normalize()
+                forward.scale(cos(turn)).add(tangent.scale(sin(turn))).normalize()
             }
         }
         // While turning, cap movement so the aim direction cannot change faster than the missile can turn.
         val step = when {
             leavingWell -> minOf(speed, climbRemaining)
-            angle <= TURN_PER_TICK -> speed
+            angle <= turn -> speed
             else -> minOf(speed, distance * .16)
         }
         val next = if (arriving) aim else from.add(direction.scale(step))
@@ -204,7 +238,7 @@ class SiloMissileEntity(type: EntityType<*>, level: Level) : Entity(type, level)
         val angles = entityData.get(FLIGHT_ANGLES)
         flightDirection = Vec3.directionFromRotation(angles.toShort() * .01f, (angles shr 16) * .01f)
         val exhaust = flightDirection.scale(-1.0)
-        val tail = position().add(exhaust.scale(MODEL_ORIGIN_Y + .10))
+        val tail = position().add(exhaust.scale((MODEL_ORIGIN_Y + .10) * missileScale))
         level().addParticle(ParticleTypes.FLAME, tail.x, tail.y, tail.z,
             exhaust.x * .24, exhaust.y * .24, exhaust.z * .24)
         if (tickCount % 2 == 0) level().addParticle(ParticleTypes.CAMPFIRE_COSY_SMOKE,
@@ -221,6 +255,8 @@ class SiloMissileEntity(type: EntityType<*>, level: Level) : Entity(type, level)
     override fun getAddEntityPacket(): Packet<ClientGamePacketListener> = NetworkHooks.getEntitySpawningPacket(this)
 
     override fun defineSynchedData() {
+        entityData.define(STORM_ROUND, false)
+        entityData.define(GUIDING_TANK, 0)
         entityData.define(OPERATOR_ID, 0)
         entityData.define(AIM, CompoundTag())
         entityData.define(FLIGHT_ANGLES, encodeAngles(0f, -90f))
@@ -228,6 +264,7 @@ class SiloMissileEntity(type: EntityType<*>, level: Level) : Entity(type, level)
 
     override fun addAdditionalSaveData(tag: CompoundTag) {
         operator?.let { tag.putUUID("Operator", it) }
+        tag.putBoolean("StormRound",stormRound)
         tag.put("Aim", vectorTag(aim))
         tag.putInt("FlightAge", age)
         tag.putDouble("ClimbRemaining", climbRemaining)
@@ -235,6 +272,7 @@ class SiloMissileEntity(type: EntityType<*>, level: Level) : Entity(type, level)
 
     override fun readAdditionalSaveData(tag: CompoundTag) {
         operator = if (tag.hasUUID("Operator")) tag.getUUID("Operator") else null
+        stormRound = tag.getBoolean("StormRound")
         aim = vector(tag.getCompound("Aim"))
         age = tag.getInt("FlightAge")
         climbRemaining = tag.getDouble("ClimbRemaining").coerceIn(0.0, LAUNCH_CLIMB_BLOCKS)
@@ -253,12 +291,17 @@ class SiloMissileEntity(type: EntityType<*>, level: Level) : Entity(type, level)
         private const val LAUNCH_CLIMB_BLOCKS = 32.0
         private const val TURN_PER_TICK = .30
         const val MODEL_ORIGIN_Y = 28.35 / 16.0
+        // SeekingMissileComponentData 15150485993766777854, separate from the portable silo.
+        private const val STORM_ACCELERATION = 200.0
+        private const val STORM_FLIGHT_TICKS = 8 * 20
         private const val MAX_FLIGHT_TICKS = 210
         private const val MAX_CHUNK_WAIT_TICKS = 200
         private const val CHUNK_LOOKAHEAD = 32.0
         private val FLIGHT_TICKET = TicketType.create("helldivers_silo_missile", Comparator.naturalOrder<UUID>(), 420)
         private val UP = Vec3(0.0, 1.0, 0.0)
         private val FLIGHT_ANGLES = SynchedEntityData.defineId(SiloMissileEntity::class.java, EntityDataSerializers.INT)
+        private val STORM_ROUND = SynchedEntityData.defineId(SiloMissileEntity::class.java, EntityDataSerializers.BOOLEAN)
+        private val GUIDING_TANK = SynchedEntityData.defineId(SiloMissileEntity::class.java, EntityDataSerializers.INT)
         private val OPERATOR_ID = SynchedEntityData.defineId(SiloMissileEntity::class.java, EntityDataSerializers.INT)
         private val AIM = SynchedEntityData.defineId(SiloMissileEntity::class.java, EntityDataSerializers.COMPOUND_TAG)
 
@@ -306,16 +349,16 @@ class SiloMissileEntity(type: EntityType<*>, level: Level) : Entity(type, level)
             return to
         }
 
-        fun aimPoint(player: ServerPlayer): Vec3 {
+        fun aimPoint(player: ServerPlayer, eye: Vec3 = player.eyePosition,
+                     ray: Vec3 = player.lookAngle, vehicle: Entity? = null): Vec3 {
             val level = player.serverLevel()
-            val eye = player.eyePosition
-            val ray = player.lookAngle
             val end = loadedEnd(level, eye, eye.add(ray.scale(TARGET_RANGE)))
             val block = level.clip(ClipContext(eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player))
             val stop = block.location
             val entity = ProjectileUtil.getEntityHitResult(level, player, eye, stop,
-                player.boundingBox.expandTowards(stop.subtract(eye)).inflate(.5)) {
-                it.isAlive && it.isPickable && it !is SiloMissileEntity
+                if (vehicle == null) player.boundingBox.expandTowards(stop.subtract(eye)).inflate(.5)
+                else net.minecraft.world.phys.AABB(eye, stop).inflate(1.0)) {
+                it.isAlive && it.isPickable && it !is SiloMissileEntity && (vehicle == null || it.rootVehicle !== vehicle)
             }
             if (entity != null) return entity.location
             if (block.type == HitResult.Type.BLOCK) return stop

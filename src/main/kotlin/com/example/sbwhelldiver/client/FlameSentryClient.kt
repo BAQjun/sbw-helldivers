@@ -21,9 +21,16 @@ object FlameSentryClient {
         private set
     private fun cue(emitter: Entity, event: String) {
         val animation = "animation.flame.$event"
-        val cues = if (emitter is GuardDogEntity) SoundTimeline.cues("flame_hellpod_v1", animation)
+        val cues = if (emitter is GuardDogEntity || emitter is com.example.sbwhelldiver.entity.FrvEntity) SoundTimeline.cues("flame_hellpod_v1", animation)
             else SoundTimeline.cues(emitter, animation)
         SoundTimeline.schedule(emitter, cues, group = "flame_$event")
+    }
+    fun tick(vehicle: com.example.sbwhelldiver.entity.FrvEntity) {
+        val state = if (vehicle.isWreck) FlameClock.State.OFF else vehicle.flameState
+        updateAudio(vehicle, state)
+        SoundTimeline.tick(vehicle)
+        if (state != FlameClock.State.OFF)
+            FlameJetVisual.tick(vehicle, state, vehicle.gunMuzzle(1f), vehicle.gunDirection(1f), FlameClock.RANGE)
     }
     fun tick(dog: GuardDogEntity) {
         updateAudio(dog,dog.flameState)

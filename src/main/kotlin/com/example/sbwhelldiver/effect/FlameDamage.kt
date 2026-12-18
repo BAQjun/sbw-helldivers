@@ -1,5 +1,6 @@
 package com.example.sbwhelldiver.effect
 
+import com.atsuishio.superbwarfare.entity.vehicle.base.VehicleEntity
 import com.example.sbwhelldiver.MOD_ID
 import com.example.sbwhelldiver.entity.FlameClock
 import com.example.sbwhelldiver.init.ModEffects
@@ -19,6 +20,7 @@ object FlameDamage {
         return DamageSource(target.level().registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(key),attacker)
     }
     fun ignite(target: LivingEntity, attacker: Entity? = null) {
+        if (target.vehicle is VehicleEntity) return
         if (target.fireImmune() || target.hasEffect(net.minecraft.world.effect.MobEffects.FIRE_RESISTANCE)) return
         attacker?.let { target.persistentData.putUUID(OWNER,it.uuid) }
         target.addEffect(MobEffectInstance(ModEffects.BURNING.get(),60,0,false,true,true))
@@ -31,6 +33,7 @@ object FlameDamage {
         if (target !is Player) target.addEffect(MobEffectInstance(ModEffects.PANIC.get(),20,0,false,true,true))
     }
     fun igniteHeavy(target: LivingEntity, attacker: Entity? = null) {
+        if (target.vehicle is VehicleEntity) return
         ignite(target,attacker)
         if (target.fireImmune() || target.hasEffect(net.minecraft.world.effect.MobEffects.FIRE_RESISTANCE)) return
         target.addEffect(MobEffectInstance(ModEffects.HEAVY_BURNING.get(),20,0,false,true,true))

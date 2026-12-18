@@ -18,7 +18,11 @@ import org.joml.Vector3f
 class EagleRenderer(context:EntityRendererProvider.Context):EntityRenderer<EagleEntity>(context) {
  private val aircraftBuffers=MultiBufferSource.immediate(com.mojang.blaze3d.vertex.BufferBuilder(262144))
  override fun shouldRender(e:EagleEntity,f:net.minecraft.client.renderer.culling.Frustum,x:Double,y:Double,z:Double):Boolean {
-  val p=e.positionAt(e.age);return e.age<EagleFlight.end(e.attack)&&f.isVisible(net.minecraft.world.phys.AABB(p.x-10,p.y-9,p.z-10,p.x+10,p.y+9,p.z+10))
+  if (e.age >= EagleFlight.end(e.attack)) return false
+  val current = e.positionAt(e.age)
+  val next = e.positionAt(e.age + 1)
+  val bounds = net.minecraft.world.phys.AABB(current, next).inflate(10.0, 9.0, 10.0)
+  return f.isVisible(bounds)
  }
  override fun getTextureLocation(entity:EagleEntity)=Model.textures[0]
  override fun render(e:EagleEntity,yaw:Float,partial:Float,p:PoseStack,sharedBuffers:MultiBufferSource,light:Int) {

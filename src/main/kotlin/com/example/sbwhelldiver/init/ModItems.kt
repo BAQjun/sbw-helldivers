@@ -109,6 +109,18 @@ object ModItems {
     val FRV_STRATAGEM = ITEMS.register("fast_recon_vehicle_stratagem") {
         StratagemItem(Item.Properties().stacksTo(16), dropId("fast_recon_vehicle"))
     }
+    val FRV_SUPPLY_STRATAGEM = ITEMS.register("frv_supply_stratagem") {
+        StratagemItem(Item.Properties().stacksTo(16), dropId("frv_supply"))
+    }
+    val FRV_FLAMER_STRATAGEM = ITEMS.register("frv_flamer_stratagem") {
+        StratagemItem(Item.Properties().stacksTo(16), dropId("frv_flamer"))
+    }
+    val BASTION_STRATAGEM = ITEMS.register("bastion_stratagem") {
+        StratagemItem(Item.Properties().stacksTo(16), dropId("bastion"))
+    }
+    val STORM_STRATAGEM = ITEMS.register("storm_stratagem") {
+        StratagemItem(Item.Properties().stacksTo(16), dropId("storm"))
+    }
     val FRV_MOUNTED_HMG = ITEMS.register("frv_mounted_hmg") {
         com.example.sbwhelldiver.item.FrvMountedGunItem(Item.Properties().stacksTo(1))
     }

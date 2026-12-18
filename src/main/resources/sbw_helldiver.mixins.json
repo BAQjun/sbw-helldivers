@@ -50,6 +50,7 @@
     "tacz.TaczReloadAnimationMixin",
     "DirectionalShieldBlockPoseMixin",
     "DirectionalShieldItemLayerMixin",
+    "AircraftSectionVisibilityMixin",
     "EagleProjectileRenderMixin",
     "HellpodMeshRenderMixin",
     "tacz.TaczInputMixin",
