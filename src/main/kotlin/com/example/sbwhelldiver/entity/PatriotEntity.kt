@@ -170,16 +170,16 @@ class PatriotEntity(type: EntityType<*>, level: Level) : VehicleEntity(type, lev
         }
     }
 
-    private data class Shot(val tip: Vec3, val direction: Vec3, val zero: Vec3)
+    private data class Shot(val tip: Vec3, val direction: Vec3, val zero: Vec3, val flightTicks: Double)
 
     // Aim from the stable cockpit axis, independent of client-only walking bob.
     private fun zero(t: Float, rear: Boolean): Vec3 {
         val start = if (rear) shoulder(t,getYaw(t)) else point(t, 0.0, 3.27, .28)
         val axis = Vec3.directionFromRotation(pitchAt(t), getYaw(t)).normalize()
-        val range = 96.0
-        val distance = start.distanceTo(EmplacementAimTrace.trace(this, start, axis, range))
-        // Do not turn either arm backwards when the cockpit touches a wall.
-        return start.add(axis.scale(if (distance >= range - .0001) (if (emancipator) 20.0 else 24.0) else maxOf(3.0, distance)))
+        // A miss stays at the trace limit. A short fallback crosses the two
+        // bore lines in front of distant targets and reverses their parallax.
+        val target = EmplacementAimTrace.trace(this, start, axis, 220.0)
+        return if (start.distanceToSqr(target) < 9.0) start.add(axis.scale(3.0)) else target
     }
 
     private fun shot(arm: Arm, t: Float, target: Vec3): Shot {
@@ -194,7 +194,7 @@ class PatriotEntity(type: EntityType<*>, level: Level) : VehicleEntity(type, lev
             val drop = .01f.toDouble() * whole * (ticks - (whole + 1.0) * .5)
             corrected = delta.add(0.0,drop,0.0)
         }
-        return Shot(tip,corrected.normalize(),target)
+        return Shot(tip,corrected.normalize(),target,corrected.length() / arm.speed)
     }
 
     fun reticlePoint(t: Float, rocketRequested: Boolean): Vec3 {
@@ -203,9 +203,12 @@ class PatriotEntity(type: EntityType<*>, level: Level) : VehicleEntity(type, lev
         val shot = shot(arm,t,zero(t,rearCamera()))
         var pos = shot.tip
         var velocity = shot.direction.scale(arm.speed.toDouble())
-        repeat(kotlin.math.ceil(100.0 / arm.speed).toInt()) {
-            val end = pos.add(velocity)
-            val hit = EmplacementAimTrace.trace(this,pos,velocity,velocity.length())
+        // Stop at the zero point, including a partial final tick. Only a real
+        // obstruction between the muzzle and that point can move the ring.
+        repeat(kotlin.math.ceil(shot.flightTicks).toInt()) { tick ->
+            val step = velocity.scale(minOf(1.0, shot.flightTicks - tick))
+            val end = pos.add(step)
+            val hit = EmplacementAimTrace.trace(this,pos,step,step.length())
             if (hit.distanceToSqr(end) > 1e-10) return hit
             pos = end
             velocity = velocity.add(0.0,-.01f.toDouble(),0.0)
@@ -336,6 +339,18 @@ class PatriotEntity(type: EntityType<*>, level: Level) : VehicleEntity(type, lev
     }
 
     private var shoulderAim = false
+    private var weaponsReadyAt = 0L
+    private var releaseMountButton = false
+
+    override fun addPassenger(passenger: Entity) {
+        super.addPassenger(passenger)
+        if (level().isClientSide || passenger !is Player) return
+        weaponsReadyAt = level().gameTime + 10L
+        releaseMountButton = true
+        trigger = null
+        launch = false
+        fire = false
+    }
 
     fun controls(player: Player, primary: Boolean, secondary: Boolean, rear: Boolean, stomp: Boolean) {
         if (player !== getNthEntity(0) || !player.isAlive || player.isSpectator || isWreck) return
@@ -346,8 +361,11 @@ class PatriotEntity(type: EntityType<*>, level: Level) : VehicleEntity(type, lev
         shoulderAim = rear
         trigger = player
         expiry = level().gameTime + 4
-        launch = primary
-        fire = secondary
+        // Discard locked inputs. Holding the mount click must not fire on unlock.
+        if (!secondary) releaseMountButton = false
+        val armed = level().gameTime >= weaponsReadyAt
+        launch = armed && primary
+        fire = armed && !releaseMountButton && secondary
     }
 
     override fun baseTick() {
