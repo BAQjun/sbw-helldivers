@@ -36,6 +36,12 @@ class PelicanDeliveryEntity(type: EntityType<*>, level: Level) : Entity(type, le
     private var landed = false
     private var interpolationTarget = Vec3.ZERO
     private var interpolationTicks = 0
+    private var lastNetworkTick = -1
+
+    init {
+        // Also applies to client replicas, which never execute prepare().
+        noCulling = true
+    }
     private val flightChunks = mutableSetOf<ChunkPos>()
     private val cannon = PelicanCannon(this)
     private var previousCannonAngles = Vec2.ZERO
@@ -283,7 +289,17 @@ class PelicanDeliveryEntity(type: EntityType<*>, level: Level) : Entity(type, le
 
     override fun lerpTo(x: Double, y: Double, z: Double, yaw: Float, pitch: Float, steps: Int) {
         interpolationTarget = Vec3(x, y, z)
-        interpolationTicks = 2
+        // A client outside the ticking range can still receive movement packets.
+        // Never leave the aircraft stuck at its ingress position waiting for a tick.
+        if (tickCount == lastNetworkTick || position().distanceToSqr(interpolationTarget) > 32.0 * 32.0) {
+            setPos(x, y, z)
+            xo = x; yo = y; zo = z
+            xOld = x; yOld = y; zOld = z
+            interpolationTicks = 0
+        } else {
+            interpolationTicks = 2
+        }
+        lastNetworkTick = tickCount
         yRot = yaw
     }
 
