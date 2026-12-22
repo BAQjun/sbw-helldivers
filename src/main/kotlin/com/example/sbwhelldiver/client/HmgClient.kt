@@ -85,9 +85,9 @@ object HmgClient {
     private fun physicalKeyDown(mc: Minecraft, mapping: KeyMapping): Boolean {
         val key = mapping.key
         if (mapping.isUnbound) return false
-        return when (key.type) {
-            InputConstants.Type.MOUSE -> GLFW.glfwGetMouseButton(mc.window.window, key.value) == GLFW.GLFW_PRESS
-            InputConstants.Type.KEYSYM -> InputConstants.isKeyDown(mc.window.window, key.value)
+        return when {
+            key.type == InputConstants.Type.MOUSE -> GLFW.glfwGetMouseButton(mc.window.window, key.value) == GLFW.GLFW_PRESS
+            key.type == InputConstants.Type.KEYSYM -> InputConstants.isKeyDown(mc.window.window, key.value)
             else -> mapping.isDown
         }
     }
@@ -111,6 +111,49 @@ object HmgClient {
         } else if (frv != null && frv.setWindowAimInput(player, aiming)) {
             BeaconNetwork.CHANNEL.sendToServer(FrvWindowAimPacket(frv.id, aiming))
         }
+    }
+
+    // Only a new gameplay press can start a weapon. Polling can only stop it.
+    private var inputSuit: PatriotEntity? = null
+    private var readyTick = 0
+    private var leftHeld = false
+    private var rightHeld = false
+
+    private fun clearTriggers() {
+        leftHeld = false
+        rightHeld = false
+        pendingStomp = null
+    }
+
+    private fun canControl(mc: Minecraft) = mc.screen == null && mc.overlay == null &&
+        !mc.isPaused && mc.isWindowActive && mc.mouseHandler.isMouseGrabbed &&
+        mc.player?.let { it.isAlive && !it.isSpectator } == true
+
+    @SubscribeEvent
+    fun onScreenOpening(event: net.minecraftforge.client.event.ScreenEvent.Opening) = clearTriggers()
+
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    fun mechMouse(event: InputEvent.MouseButton.Pre) {
+        val suit = walker() ?: return
+        val down = event.action == GLFW.GLFW_PRESS && inputSuit === suit &&
+            suit.tickCount >= readyTick && canControl(Minecraft.getInstance())
+        when (event.button) {
+            GLFW.GLFW_MOUSE_BUTTON_LEFT -> leftHeld = down
+            GLFW.GLFW_MOUSE_BUTTON_RIGHT -> rightHeld = down
+        }
+    }
+
+    private fun updateTriggers(mc: Minecraft) {
+        val suit = walker()
+        if (inputSuit !== suit) {
+            clearTriggers()
+            inputSuit = suit
+            readyTick = (suit?.tickCount ?: 0) + 10
+        }
+        if (suit == null || !canControl(mc)) return clearTriggers()
+        val window = mc.window.window
+        if (GLFW.glfwGetMouseButton(window, GLFW.GLFW_MOUSE_BUTTON_LEFT) == GLFW.GLFW_RELEASE) leftHeld = false
+        if (GLFW.glfwGetMouseButton(window, GLFW.GLFW_MOUSE_BUTTON_RIGHT) == GLFW.GLFW_RELEASE) rightHeld = false
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST, receiveCanceled = true)
@@ -244,11 +287,10 @@ object HmgClient {
             if (pendingUpshift !== vehicle) pendingUpshift = null
             if (pendingDownshift !== vehicle) pendingDownshift = null
         }
+        updateTriggers(mc)
         walker()?.let {
-            val gun = mc.screen == null && mc.mouseHandler.isMouseGrabbed &&
-                GLFW.glfwGetMouseButton(mc.window.window, GLFW.GLFW_MOUSE_BUTTON_RIGHT) == GLFW.GLFW_PRESS
-            BeaconNetwork.CHANNEL.sendToServer(HmgInputPacket(it.id,0f,0f,fire,Vec3.ZERO,
-                mc.options.cameraType == net.minecraft.client.CameraType.THIRD_PERSON_BACK,gun,
+            BeaconNetwork.CHANNEL.sendToServer(HmgInputPacket(it.id,0f,0f,leftHeld,Vec3.ZERO,
+                mc.options.cameraType == net.minecraft.client.CameraType.THIRD_PERSON_BACK,rightHeld,
                 stomp = pendingStomp === it && mc.screen == null))
         }
         pendingStomp = null
@@ -379,8 +421,7 @@ object HmgClient {
         val projectBore = tankGunner && mc.options.cameraType.isFirstPerson
         if (suit != null) {
             mountId = suit.id
-            val rocket = mc.screen == null && mc.mouseHandler.isMouseGrabbed &&
-                GLFW.glfwGetMouseButton(mc.window.window, GLFW.GLFW_MOUSE_BUTTON_LEFT) == GLFW.GLFW_PRESS
+            val rocket = leftHeld && inputSuit === suit
             aimPoint = suit.reticlePoint(partial, rocket)
         } else if (tankGunner) {
             mountId = tank.id

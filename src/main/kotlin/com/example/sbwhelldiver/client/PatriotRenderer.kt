@@ -24,7 +24,8 @@ class PatriotRenderer(context: EntityRendererProvider.Context) : EntityRenderer<
         pose.translate(0.0,bob,lean)
         // The closed exterior shell has no interior viewing port.
         val mc = net.minecraft.client.Minecraft.getInstance()
-        if (mc.player?.vehicle !== entity || !mc.options.cameraType.isFirstPerson || ShaderPackCompat.shadowPass()) {
+        val cockpit = mc.player?.vehicle === entity && mc.options.cameraType.isFirstPerson && !ShaderPackCompat.shadowPass()
+        if (!cockpit) {
             draw("hull")
             MachineMesh.drawNode(mesh,"patriot_lamps_armed_light",pose,buffers,light,
                 armedGlow = !entity.isWreck && !ShaderPackCompat.shadowPass())
@@ -34,9 +35,15 @@ class PatriotRenderer(context: EntityRendererProvider.Context) : EntityRenderer<
         pose.translate(0.0,-3.28,.43)
         fun barrels(first: Int) {
             for (i in first..first+1) {
+                // One shot drives both ends of the same tube, including in the shadow pass.
+                val travel = entity.barrelTravel(i, t)
                 pose.pushPose()
-                pose.translate(0.0, 0.0, -entity.barrelTravel(i, t))
+                pose.translate(0.0, 0.0, -travel * (if (cockpit) 1.0 else 1.5))
                 draw("cannon_$i")
+                pose.popPose()
+                pose.pushPose()
+                pose.translate(0.0, 0.0, -travel * .75)
+                draw("breech_$i")
                 pose.popPose()
             }
         }
