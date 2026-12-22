@@ -75,8 +75,16 @@ class PatriotEntity(type: EntityType<*>, level: Level) : VehicleEntity(type, lev
     override fun hidePassenger(index: Int) = true
     override fun supportEntities() = Unit
 
+    override fun getCameraRotation(partialTicks: Float, player: Player, zoom: Boolean, isFirstPerson: Boolean): net.minecraft.world.phys.Vec2? =
+        if (isFirstPerson && !isWreck) net.minecraft.world.phys.Vec2(player.getViewYRot(partialTicks), player.getViewXRot(partialTicks))
+        else super.getCameraRotation(partialTicks, player, zoom, isFirstPerson)
+
+    private fun cockpit(t: Float) = point(t, 0.0, 3.27 + gait.sample(0,t), .28)
+    fun bore(t: Float) = Vec3.directionFromRotation(pitchAt(t), getYaw(t))
+    fun aimPoint(t: Float) = cockpit(t).add(bore(t).scale(80.0))
+
     override fun getCameraPosition(partialTicks: Float, player: Player, zoom: Boolean, isFirstPerson: Boolean): Vec3? =
-        if (isFirstPerson) point(partialTicks,0.0,3.27 + gait.sample(0,partialTicks),1.13)
+        if (isFirstPerson) cockpit(partialTicks)
         else super.getCameraPosition(partialTicks,player,zoom,false)
 
     override fun travel() {
@@ -162,11 +170,14 @@ class PatriotEntity(type: EntityType<*>, level: Level) : VehicleEntity(type, lev
         val spinning = fire && player != null && rounds > 0 && limb(1)>0
         val spin = (before + if (spinning) 1 else -1).coerceIn(0,20)
         entityData.set(SPIN,spin)
-        if (spin == 1 && before == 0) sound(server,position(),"patriot_up",.45f)
+        if (spinning && spin < 20) {
+            if (before == 0) sound(server,position(),"patriot_up",.35f)
+            sound(server,position(),"patriot_spin",.14f)
+        }
         if (spin == 19 && before == 20) sound(server,position(),"patriot_down",.4f)
         if (player == null) return
         val dir = Vec3.directionFromRotation(entityData.get(PITCH)/100f,yRot)
-        val target = point(1f,0.0,3.27,1.13).add(dir.scale(80.0))
+        val target = cockpit(1f).add(dir.scale(80.0))
         if (launch && rockets > 0 && limb(0)>0 && cooldown<=0) {
             val shell = ModEntities.PATRIOT_ROCKET.get().create(server) ?: return
             val tip = muzzle(1.38,3.28,1.13)
@@ -194,7 +205,12 @@ class PatriotEntity(type: EntityType<*>, level: Level) : VehicleEntity(type, lev
             bullet.shoot(d.x,d.y,d.z,14f,0f)
             if (server.addFreshEntity(bullet)) {
                 entityData.set(AMMO,rounds-1)
-                for (i in 1..3) sound(server,tip,"patriot_gun$i",.26f)
+                // Keep multi-second reports separate from the 20 Hz mechanical layers.
+                if (before < 20) {
+                    sound(server,tip,"patriot_report",.38f)
+                    sound(server,tip,"patriot_tail",.30f)
+                }
+                for (i in 1..4) sound(server,tip,"patriot_gun$i",.22f)
                 server.sendParticles(ParticleTypes.FLAME,tip.x,tip.y,tip.z,2,.04,.04,.04,.04)
             }
         }

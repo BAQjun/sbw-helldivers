@@ -13,7 +13,8 @@ internal object BastionHud {
     private const val INK = 0xff14171b.toInt()
     private const val SILVER = 0xbdd7dadc.toInt()
 
-    fun draw(g: GuiGraphics, drive: com.example.sbwhelldiver.entity.VehicleDrive, seat: Int, w: Int, h: Int, partial: Float) {
+    fun draw(g: GuiGraphics, drive: com.example.sbwhelldiver.entity.VehicleDrive?, seat: Int, w: Int, h: Int, partial: Float,
+             walker: com.example.sbwhelldiver.entity.PatriotEntity? = null) {
         if (seat !in 0..1) return
         val font = Minecraft.getInstance().font
         val pose = g.pose()
@@ -38,6 +39,13 @@ internal object BastionHud {
             for (y in intArrayOf(-55,53)) g.fill(x-7,y,x+7,y+2,color)
             if (fill>0f) g.fill(x-3,50-(100*fill).roundToInt(),x+3,50,color)
             text(value,x,59,1.02f,color)
+            if (count == -1) {
+                val cx = x - 21
+                g.fill(cx-1,-8,cx+1,-6,color)
+                g.fill(cx-2,-6,cx+2,8,color)
+                g.fill(cx-4,3,cx-2,8,color)
+                g.fill(cx+2,3,cx+4,8,color)
+            }
             if (count == 0) {
                 for (j in -2..2) {
                     val half = 7 - 2 * kotlin.math.abs(j)
@@ -51,6 +59,15 @@ internal object BastionHud {
                 g.fill(bx-2,8,bx+2,9,color)
             }
         }
+        if (walker != null) {
+            val missiles = if (walker.limb(0)>0) walker.rockets else 0
+            val rounds = if (walker.limb(1)>0) walker.rounds else 0
+            vertical(-1, missiles/14f, missiles*4 < 14, if (walker.limb(0)>0) missiles.toString() else "×", -1)
+            vertical(1, rounds/1350f, rounds*4 < 1350, if (walker.limb(1)>0) "%,d".format(java.util.Locale.ROOT, rounds) else "×", 3)
+            pose.popPose()
+            return
+        }
+        requireNotNull(drive)
         if (seat == 0) {
             val tank = drive.vehicle as? BastionEntity
             if (tank != null && tank.storm) {

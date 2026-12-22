@@ -305,10 +305,8 @@ object HmgClient {
         val mc=Minecraft.getInstance();if(mc.options.hideGui)return
         val g=event.guiGraphics;val w=mc.window.guiScaledWidth;val h=mc.window.guiScaledHeight
         walker()?.let {
-            val font = mc.font
-            ring(g,w/2,h/2,-1)
-            g.drawCenteredString(font, if (it.limb(0)>0) it.rockets.toString() else "×",w/2-64,h/2+20,if(it.rockets>0) -1 else 0xffff5555.toInt())
-            g.drawCenteredString(font, if (it.limb(1)>0) it.rounds.toString() else "×",w/2+64,h/2+20,if(it.rounds>0) -1 else 0xffff5555.toInt())
+            BastionHud.draw(g,null,1,w,h,0f,it)
+            reticle(g,it.id,w,h,fixedBrackets = true)
             return
         }
         if (tank != null) {
@@ -365,8 +363,12 @@ object HmgClient {
         val aimPoint: Vec3
         val tank = bastion()
         val tankGunner = tank != null && tankSeat() == 1
-        val projectBore = tankGunner && mc.options.cameraType.isFirstPerson
-        if (tankGunner) {
+        val suit = walker()
+        val projectBore = (tankGunner || suit != null) && mc.options.cameraType.isFirstPerson
+        if (suit != null) {
+            mountId = suit.id
+            aimPoint = if (projectBore) suit.bore(partial) else suit.aimPoint(partial)
+        } else if (tankGunner) {
             mountId = tank.id
             // First person shows barrel alignment without parallax from the offset muzzle.
             aimPoint = if (projectBore) tank.bore(partial) else BastionHud.aim(tank, partial)
