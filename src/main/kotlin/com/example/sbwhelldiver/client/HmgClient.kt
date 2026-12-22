@@ -5,6 +5,7 @@ import com.example.sbwhelldiver.entity.AbstractHellpodEntity
 import com.example.sbwhelldiver.entity.HmgEmplacementEntity
 import com.example.sbwhelldiver.entity.FrvEntity
 import com.example.sbwhelldiver.entity.BastionEntity
+import com.example.sbwhelldiver.entity.PatriotEntity
 import com.example.sbwhelldiver.entity.EmplacementAimMath
 import com.example.sbwhelldiver.network.BeaconNetwork
 import com.example.sbwhelldiver.network.FrvWindowAimPacket
@@ -69,7 +70,8 @@ object HmgClient {
     private var pendingDownshift: VehicleEntity? = null
     private fun bastion() = Minecraft.getInstance().player?.vehicle as? BastionEntity
     private fun tankSeat() = bastion()?.getSeatIndex(Minecraft.getInstance().player) ?: -1
-    private fun operating() = mounted() != null || mountedFrv() != null || tankSeat() in 0..1
+    private fun walker() = Minecraft.getInstance().player?.vehicle as? PatriotEntity
+    private fun operating() = walker() != null || mounted() != null || mountedFrv() != null || tankSeat() in 0..1
 
     fun aiming(): Boolean {
         val mc=Minecraft.getInstance()
@@ -233,6 +235,11 @@ object HmgClient {
             if (pendingUpshift !== vehicle) pendingUpshift = null
             if (pendingDownshift !== vehicle) pendingDownshift = null
         }
+        walker()?.let {
+            val gun = mc.screen == null && mc.mouseHandler.isMouseGrabbed &&
+                GLFW.glfwGetMouseButton(mc.window.window, GLFW.GLFW_MOUSE_BUTTON_RIGHT) == GLFW.GLFW_PRESS
+            BeaconNetwork.CHANNEL.sendToServer(HmgInputPacket(it.id,0f,0f,fire,Vec3.ZERO,false,gun))
+        }
         val smoke = tank != null && tank.storm && seat == 0 && fire
         if (tank != null && smoke && !smokeHeld)
             BeaconNetwork.CHANNEL.sendToServer(HmgInputPacket(tank.id,0f,0f,true,Vec3.ZERO))
@@ -277,7 +284,7 @@ object HmgClient {
         val isItemBar = id == VanillaGuiOverlay.HOTBAR.id() || id == VanillaGuiOverlay.ITEM_NAME.id() ||
             (id.namespace == MOD_ID && id.path == "beacon_quick_slot")
         val mc = Minecraft.getInstance()
-        if (isItemBar && tankSeat() in 0..1) {
+        if (isItemBar && (walker() != null || tankSeat() in 0..1)) {
             event.isCanceled = true
             return
         }
@@ -294,9 +301,16 @@ object HmgClient {
         val tank = bastion()
         val player = Minecraft.getInstance().player
         val driver = (player?.vehicle as? FrvEntity)?.takeIf { FrvEntity.isDriving(player) }
-        if (frv == null && pod == null && tank == null && driver == null) return
+        if (frv == null && pod == null && tank == null && driver == null && walker() == null) return
         val mc=Minecraft.getInstance();if(mc.options.hideGui)return
         val g=event.guiGraphics;val w=mc.window.guiScaledWidth;val h=mc.window.guiScaledHeight
+        walker()?.let {
+            val font = mc.font
+            ring(g,w/2,h/2,-1)
+            g.drawCenteredString(font, if (it.limb(0)>0) it.rockets.toString() else "×",w/2-64,h/2+20,if(it.rockets>0) -1 else 0xffff5555.toInt())
+            g.drawCenteredString(font, if (it.limb(1)>0) it.rounds.toString() else "×",w/2+64,h/2+20,if(it.rounds>0) -1 else 0xffff5555.toInt())
+            return
+        }
         if (tank != null) {
             val seat = tankSeat()
             BastionHud.draw(g,tank.drive,seat,w,h,event.partialTick)

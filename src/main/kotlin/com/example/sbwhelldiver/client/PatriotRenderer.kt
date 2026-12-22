@@ -1,0 +1,77 @@
+package com.example.sbwhelldiver.client
+
+import com.example.sbwhelldiver.entity.PatriotEntity
+import com.mojang.blaze3d.vertex.PoseStack
+import com.mojang.math.Axis
+import net.minecraft.client.renderer.MultiBufferSource
+import net.minecraft.client.renderer.entity.EntityRenderer
+import net.minecraft.client.renderer.entity.EntityRendererProvider
+import net.minecraft.world.phys.Vec3
+import org.joml.Quaternionf
+import kotlin.math.*
+
+class PatriotRenderer(context: EntityRendererProvider.Context) : EntityRenderer<PatriotEntity>(context) {
+    override fun getTextureLocation(entity: PatriotEntity) = BeaconModel.WHITE
+    override fun render(entity: PatriotEntity, yaw: Float, t: Float, pose: PoseStack, buffers: MultiBufferSource, light: Int) {
+        fun draw(name: String) = MachineMesh.drawNode("patriot",name,pose,buffers,light)
+        val gait = entity.gait
+        val bob = gait.sample(0,t)
+        pose.pushPose()
+        pose.mulPose(Axis.YP.rotationDegrees(-entity.getYaw(t)))
+        pose.pushPose()
+        pose.translate(0.0,bob,0.0)
+        draw("hull")
+        pose.translate(0.0,3.28,-.43)
+        pose.mulPose(Axis.XP.rotationDegrees(entity.pitchAt(t)))
+        pose.translate(0.0,-3.28,.43)
+        if (entity.limb(0)>0) {
+            draw("launcher")
+            for (i in 1..entity.rockets) draw("muzzle_"+i.toString().padStart(2,'0')+"_scale")
+        }
+        if (entity.limb(1)>0) {
+            draw("gun")
+            pose.translate(-1.38,2.75,0.0)
+            pose.mulPose(Axis.ZP.rotationDegrees(entity.rotor(t)))
+            pose.translate(1.38,-2.75,0.0)
+            draw("spin")
+        }
+        pose.popPose()
+
+        fun segment(node: String, a: Vec3, b: Vec3, start: Vec3, end: Vec3) {
+            val base = b.subtract(a)
+            val dir = end.subtract(start)
+            pose.pushPose()
+            pose.translate(start.x,start.y,start.z)
+            pose.mulPose(Quaternionf().rotationTo(base.toVector3f(),dir.toVector3f()))
+            pose.translate(-a.x,-a.y,-a.z)
+            draw(node)
+            pose.popPose()
+        }
+        for (side in 0..1) {
+            if (entity.limb(2+side)<=0) continue
+            val name = if (side==0) "L" else "R"
+            val x = if (side==0) .867 else -.867
+            val j = 1+3*side
+            val hip = Vec3(x,2.126,-.619)
+            val joint = Vec3(x,1.34,-.03)
+            val ankle = Vec3(x,.22,0.0)
+            val start = hip.add(0.0,bob,0.0)
+            val end = Vec3(gait.sample(j,t),.22+gait.sample(j+1,t),gait.sample(j+2,t))
+            val axis = end.subtract(start).normalize()
+            val bend = Vec3(0.0,axis.z,-axis.y).normalize()
+            val a = hip.distanceTo(joint)
+            val b = joint.distanceTo(ankle)
+            val length = start.distanceTo(end).coerceIn(abs(a-b)+.001,a+b-.001)
+            val along = (a*a-b*b+length*length)/(2*length)
+            val knee = start.add(axis.scale(along)).add(bend.scale(sqrt(max(0.0,a*a-along*along))))
+            val foot = start.add(axis.scale(length))
+            segment(name+"thigh",hip,joint,start,knee)
+            segment(name+"shin",joint,ankle,knee,foot)
+            pose.pushPose()
+            pose.translate(foot.x-x,foot.y-.22,foot.z)
+            draw(name+"foot")
+            pose.popPose()
+        }
+        pose.popPose()
+    }
+}

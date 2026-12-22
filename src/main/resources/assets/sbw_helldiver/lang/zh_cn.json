@@ -444,5 +444,8 @@
   "message.sbw_helldiver.frv_no_landing_site": "鹈鹕未找到安全的投放位置。",
   "hud.sbw_helldiver.frv_gun_ammo": "%s/%s",
   "hud.sbw_helldiver.frv_gun_reload": "换弹中",
-  "key.sbw_helldiver.frv_fire_rate": "切换 FRV 重机枪射速"
+  "key.sbw_helldiver.frv_fire_rate": "切换 FRV 重机枪射速",
+  "entity.sbw_helldiver.patriot": "“爱国者”外骨骼装甲",
+  "item.sbw_helldiver.patriot_stratagem": "“爱国者”外骨骼装甲",
+  "stratagem.sbw_helldiver.patriot": "“爱国者”外骨骼装甲"
 }

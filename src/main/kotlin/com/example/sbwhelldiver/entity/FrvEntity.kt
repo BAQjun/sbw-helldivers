@@ -1101,7 +1101,7 @@ class FrvEntity(type: EntityType<*>, level: Level) : VehicleEntity(type, level) 
         }
 
         @JvmStatic
-        fun blocksHeldItems(entity: Entity?) = isDriving(entity) || isOperatingMountedWeapon(entity)
+        fun blocksHeldItems(entity: Entity?) = entity?.vehicle is PatriotEntity || isDriving(entity) || isOperatingMountedWeapon(entity)
 
         private const val WINDOW_LEAN_STEP = .28f
         private const val WINDOW_VIEW_HALF_ARC = 135f

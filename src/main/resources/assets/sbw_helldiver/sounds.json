@@ -8539,5 +8539,181 @@
         "volume": 0.55
       }
     ]
+  },
+  "patriot_servo_start": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:vehicles/patriot/117565778",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "sbw_helldiver:vehicles/patriot/757664360",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "sbw_helldiver:vehicles/patriot/163218694",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "patriot_servo_stop": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:vehicles/patriot/565499401",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "sbw_helldiver:vehicles/patriot/999727124",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "sbw_helldiver:vehicles/patriot/475873722",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "patriot_gun1": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:vehicles/patriot/256688324",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "sbw_helldiver:vehicles/patriot/123533526",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "sbw_helldiver:vehicles/patriot/721802853",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "patriot_gun2": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:vehicles/patriot/937643273",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "sbw_helldiver:vehicles/patriot/432432785",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "sbw_helldiver:vehicles/patriot/330951759",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "patriot_gun3": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:vehicles/patriot/32541924",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "sbw_helldiver:vehicles/patriot/586001683",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "sbw_helldiver:vehicles/patriot/1066591405",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "patriot_rocket1": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:vehicles/patriot/235979619",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "sbw_helldiver:vehicles/patriot/573018790",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "sbw_helldiver:vehicles/patriot/305206551",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "patriot_rocket2": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:vehicles/patriot/117992017",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "sbw_helldiver:vehicles/patriot/873144599",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "sbw_helldiver:vehicles/patriot/531608733",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "patriot_rocket3": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:vehicles/patriot/360131814",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "sbw_helldiver:vehicles/patriot/761112312",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "sbw_helldiver:vehicles/patriot/472036427",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "patriot_rocket4": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:vehicles/patriot/23448456",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "sbw_helldiver:vehicles/patriot/276879638",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "sbw_helldiver:vehicles/patriot/538278769",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "patriot_up": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:vehicles/patriot/486248932",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "sbw_helldiver:vehicles/patriot/1025409361",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "sbw_helldiver:vehicles/patriot/676231917",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "patriot_down": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:vehicles/patriot/688247347",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "sbw_helldiver:vehicles/patriot/558291359",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "sbw_helldiver:vehicles/patriot/806754188",
+        "attenuation_distance": 64
+      }
+    ]
   }
 }

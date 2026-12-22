@@ -121,6 +121,9 @@ object ModItems {
     val STORM_STRATAGEM = ITEMS.register("storm_stratagem") {
         StratagemItem(Item.Properties().stacksTo(16), dropId("storm"))
     }
+    val PATRIOT_STRATAGEM = ITEMS.register("patriot_stratagem") {
+        StratagemItem(Item.Properties().stacksTo(16), dropId("patriot"))
+    }
     val FRV_MOUNTED_HMG = ITEMS.register("frv_mounted_hmg") {
         com.example.sbwhelldiver.item.FrvMountedGunItem(Item.Properties().stacksTo(1))
     }
