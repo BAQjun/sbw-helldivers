@@ -444,5 +444,8 @@
   "message.sbw_helldiver.frv_no_landing_site": "Pelican could not find a clear landing site.",
   "hud.sbw_helldiver.frv_gun_ammo": "%s/%s",
   "hud.sbw_helldiver.frv_gun_reload": "Reloading",
-  "key.sbw_helldiver.frv_fire_rate": "Cycle FRV machine gun fire rate"
+  "key.sbw_helldiver.frv_fire_rate": "Cycle FRV machine gun fire rate",
+  "entity.sbw_helldiver.patriot": "“Patriot” Exosuit",
+  "item.sbw_helldiver.patriot_stratagem": "“Patriot” Exosuit",
+  "stratagem.sbw_helldiver.patriot": "“Patriot” Exosuit"
 }

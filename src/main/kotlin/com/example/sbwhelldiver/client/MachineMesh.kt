@@ -50,7 +50,7 @@ object MachineMesh:ResourceManagerReloadListener {
             nodes.indices.filterTo(moving) { nodes[it].name == "gun_magazine" || nodes[it].name.matches(spareNode) || nodes[it].name.matches(c4AmmoNode) ||
                 nodes[it].name.endsWith("_armed_light") || nodes[it].name.startsWith("fuel_gauge_") || nodes[it].name in independentlyRenderedNodes || frvMovingNode.matches(nodes[it].name) || nodes[it].name.matches(Regex("case_0[1-4]")) }
             // Bastion renders hull, running gear and weapon nodes independently.
-            if (nodes.any { it.name == "bastion_track_l" }) moving.addAll(nodes.indices)
+            if (nodes.any { it.name == "bastion_track_l" || it.name == "Lthigh" }) moving.addAll(nodes.indices)
             val grouped=linkedMapOf<Triple<Int,Int,Boolean>,MutableList<Float>>()
             for((i,node)in nodes.withIndex())if(node.mesh>=0) {
                 var anchor=i;while(anchor>=0 && anchor !in moving)anchor=nodes[anchor].parent
@@ -181,7 +181,7 @@ object MachineMesh:ResourceManagerReloadListener {
         val dogs = listOf("guard_dog", "laser_guard_dog", "stun_guard_dog", "flame_guard_dog", "gas_guard_dog")
             .flatMap { listOf(it, it + "_backpack") }
         val withLod = listOf("bioprocessor", "refinery", "bioprocessor_container", "refinery_container") + dogs
-        models=(withLod.flatMap { listOf(it, it + "_lod") } + listOf("tactical_terminal", "sample_container", "item_delivery_rack", "resupply_rack", "supply_case", "supply_backpack", "hellbomb", "hellbomb_backpack", "jump_pack", "hover_pack", "warp_pack", "shield_pack", "directional_shield", "ballistic_shield", "c4_backpack", "c4_charge", "c4_remote", "solo_silo", "silo_designator", "solo_silo_missile", "frv", "frv_bare_rims", "frv_supply", "frv_flamer", "bastion", "storm", "pelican_delivery")).associateWith { name ->
+        models=(withLod.flatMap { listOf(it, it + "_lod") } + listOf("tactical_terminal", "sample_container", "item_delivery_rack", "resupply_rack", "supply_case", "supply_backpack", "hellbomb", "hellbomb_backpack", "jump_pack", "hover_pack", "warp_pack", "shield_pack", "directional_shield", "ballistic_shield", "c4_backpack", "c4_charge", "c4_remote", "solo_silo", "silo_designator", "solo_silo_missile", "frv", "frv_bare_rims", "frv_supply", "frv_flamer", "bastion", "storm", "patriot", "pelican_delivery")).associateWith { name ->
             val json=manager.open(ResourceLocation.fromNamespaceAndPath(MOD_ID,"models/mesh/$name.mesh.json.gz")).use{GZIPInputStream(it).reader().use(JsonParser::parseReader)}.asJsonObject
             fun floats(a:JsonArray)=a.map{it.asFloat}.toFloatArray()
             fun vector(a:JsonArray)=floats(a).let{Vector3f(it[0],it[1],it[2])}

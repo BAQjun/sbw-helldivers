@@ -106,7 +106,7 @@ class StratagemCooldownState {
             changed(); return true
         }
         if (e.phase == CallPhase.THROWN) {
-            if (StratagemCooldownConfig.hasPurchasedUses(id) || (id.startsWith("eagle_") || id=="orbital_laser") && enabled) e.remaining = (e.remaining - 1).coerceAtLeast(0)
+            if (StratagemCooldownConfig.hasPurchasedUses(id) || (id.startsWith("eagle_") || id=="orbital_laser" || id=="patriot") && enabled) e.remaining = (e.remaining - 1).coerceAtLeast(0)
             e.phase = CallPhase.ARRIVING; e.start = now; e.end = arrival; changed()
         } else if (e.end != arrival) { e.end = arrival; changed() }
         return true
@@ -137,7 +137,7 @@ class StratagemCooldownState {
             e.activityStart = -1; e.activityEnd = -1; e.activityFinished = -1; e.activityToken = null; changed()
         }
         if (e.request != token || e.phase !in listOf(CallPhase.THROWN, CallPhase.ARRIVING)) return
-        if (e.phase == CallPhase.ARRIVING && (id.startsWith("eagle_") || id=="orbital_laser" || StratagemCooldownConfig.hasPurchasedUses(id))) e.remaining = (e.remaining + 1).coerceAtMost(StratagemCooldownConfig.maxUses(id))
+        if (e.phase == CallPhase.ARRIVING && (id.startsWith("eagle_") || id=="orbital_laser" || id=="patriot" || StratagemCooldownConfig.hasPurchasedUses(id))) e.remaining = (e.remaining + 1).coerceAtMost(StratagemCooldownConfig.maxUses(id))
         e.phase = CallPhase.READY; e.request = null; changed()
     }
     private fun startRearm(now: Long, hasOrdnance: Boolean) {

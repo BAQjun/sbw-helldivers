@@ -40,6 +40,10 @@ object ModEntities {
         EntityType.Builder.of({ t, l -> com.example.sbwhelldiver.entity.BastionEntity(t, l, true) }, MobCategory.MISC)
             .sized(4.7f, 3.2f).clientTrackingRange(12).updateInterval(1).build("storm")
     }
+    val PATRIOT = ENTITIES.register("patriot") { _ ->
+        EntityType.Builder.of({ t, l -> com.example.sbwhelldiver.entity.PatriotEntity(t, l) }, MobCategory.MISC)
+            .sized(3.55f, 3.9f).clientTrackingRange(12).updateInterval(1).build("patriot")
+    }
     val PELICAN_DELIVERY = ENTITIES.register("pelican_delivery") { _ ->
         EntityType.Builder.of({ t, l -> com.example.sbwhelldiver.entity.PelicanDeliveryEntity(t, l) }, MobCategory.MISC)
             .sized(10f, 4f).clientTrackingRange(24).updateInterval(1).build("pelican_delivery")
@@ -123,6 +127,10 @@ object ModEntities {
     val BASTION_SHELL = ENTITIES.register("bastion_shell") { _ ->
         EntityType.Builder.of({ type,level -> com.example.sbwhelldiver.entity.BastionShellEntity(type,level) },MobCategory.MISC)
             .sized(.12f,.12f).clientTrackingRange(12).updateInterval(1).build("bastion_shell")
+    }
+    val PATRIOT_ROCKET = ENTITIES.register("patriot_rocket") { _ ->
+        EntityType.Builder.of({ type,level -> com.example.sbwhelldiver.entity.PatriotRocketEntity(type,level) },MobCategory.MISC)
+            .sized(.12f,.12f).clientTrackingRange(12).updateInterval(1).build("patriot_rocket")
     }
 
     val SHIELD_GENERATOR = ENTITIES.register("shield_generator") { _ ->

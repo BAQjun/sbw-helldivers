@@ -1,0 +1,129 @@
+{
+  "MaxHealth": 300,
+  "MaxEnergy": 0,
+  "OBB": [
+    {
+      "Part": "Body",
+      "Transform": "Vehicle",
+      "Position": [
+        1.4,
+        3.18,
+        -0.4
+      ],
+      "Size": [
+        0.39,
+        0.61,
+        0.84
+      ]
+    },
+    {
+      "Part": "Body",
+      "Transform": "Vehicle",
+      "Position": [
+        -1.4,
+        3,
+        -0.1
+      ],
+      "Size": [
+        0.39,
+        0.54,
+        1.2
+      ]
+    },
+    {
+      "Part": "Body",
+      "Transform": "Vehicle",
+      "Position": [
+        0.86,
+        1.05,
+        -0.22
+      ],
+      "Size": [
+        0.43,
+        1.05,
+        0.86
+      ]
+    },
+    {
+      "Part": "Body",
+      "Transform": "Vehicle",
+      "Position": [
+        -0.86,
+        1.05,
+        -0.22
+      ],
+      "Size": [
+        0.43,
+        1.05,
+        0.86
+      ]
+    },
+    {
+      "Part": "Body",
+      "Transform": "Vehicle",
+      "Position": [
+        0,
+        2.98,
+        -0.26
+      ],
+      "Size": [
+        1.02,
+        0.95,
+        1.08
+      ]
+    }
+  ],
+  "Seats": [
+    {
+      "Transform": "Vehicle",
+      "Position": [
+        0,
+        1.65,
+        0
+      ],
+      "RotateWithVehicle": false,
+      "MinYaw": -180,
+      "MaxYaw": 180,
+      "MinPitch": -75,
+      "MaxPitch": 75,
+      "DismountInfo": {
+        "Transform": "Vehicle",
+        "Position": [
+          0,
+          0,
+          -2
+        ]
+      }
+    }
+  ],
+  "EngineType": "Track",
+  "EngineInfo": {
+    "Buoyancy": 0,
+    "EnergyCostRate": 0,
+    "WheelRotSpeed": 1.02,
+    "WheelDifferential": 0.36,
+    "MaxForwardSpeedRate": 1.58,
+    "MaxBackwardSpeedRate": 0.53,
+    "Increment": 0.01,
+    "Decrement": 0.017,
+    "SteeringSpeed": 0.06,
+    "EngineSoundVolume": 0.0
+  },
+  "UpStep": 1.05,
+  "Mass": 16,
+  "RotateOffsetHeight": 1.2,
+  "TerrainCompatRotateRate": 1.1,
+  "InertiaRotateRate": 0.6,
+  "ThirdPersonCameraPos": [
+    0,
+    2.4,
+    6
+  ],
+  "Type": "Tank",
+  "VehicleIcon": "sbw_helldiver:textures/gui/stratagem/patriot.png",
+  "ContainerIcon": "superbwarfare:textures/gui/vehicle/type/civilian.png",
+  "DestroyInfo": {
+    "ExplosionDamage": 20,
+    "ExplosionRadius": 3
+  }
+}

@@ -121,6 +121,9 @@ object ModItems {
     val STORM_STRATAGEM = ITEMS.register("storm_stratagem") { _ ->
         StratagemItem(Item.Properties().stacksTo(16), dropId("storm"))
     }
+    val PATRIOT_STRATAGEM = ITEMS.register("patriot_stratagem") { _ ->
+        StratagemItem(Item.Properties().stacksTo(16), dropId("patriot"))
+    }
     val SOLO_SILO_STRATAGEM = ITEMS.register("mini_missile_silo_stratagem") { _ ->
         StratagemItem(Item.Properties().stacksTo(16), dropId("mini_missile_silo"))
     }
