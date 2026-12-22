@@ -16,12 +16,18 @@ class PatriotRenderer(context: EntityRendererProvider.Context) : EntityRenderer<
         val mesh = if (entity.emancipator) "emancipator" else "patriot"
         fun draw(name: String) = MachineMesh.drawNode(mesh,name,pose,buffers,light)
         val gait = entity.gait
-        val bob = gait.sample(0,t)
-        val lean = gait.lean(t)
+        val seat = entity.seatMotion
+        val sway = seat.sample(0,t)
+        val bob = gait.sample(0,t) + seat.sample(1,t)
+        val lean = gait.lean(t) + seat.sample(2,t)
+        val tilt = seat.sample(3,t).toFloat()
         pose.pushPose()
         pose.mulPose(Axis.YP.rotationDegrees(-entity.getYaw(t)))
         pose.pushPose()
-        pose.translate(0.0,bob,lean)
+        pose.translate(sway,bob,lean)
+        pose.translate(0.0,2.126,-.619)
+        pose.mulPose(Axis.XP.rotationDegrees(tilt))
+        pose.translate(0.0,-2.126,.619)
         // The closed exterior shell has no interior viewing port.
         val mc = net.minecraft.client.Minecraft.getInstance()
         val cockpit = mc.player?.vehicle === entity && mc.options.cameraType.isFirstPerson && !ShaderPackCompat.shadowPass()
@@ -31,7 +37,7 @@ class PatriotRenderer(context: EntityRendererProvider.Context) : EntityRenderer<
                 armedGlow = !entity.isWreck && !ShaderPackCompat.shadowPass())
         }
         pose.translate(0.0,3.28,-.43)
-        pose.mulPose(Axis.XP.rotationDegrees(entity.pitchAt(t)))
+        pose.mulPose(Axis.XP.rotationDegrees(entity.pitchAt(t) * (1f - tilt / 16.17f).coerceIn(0f,1f)))
         pose.translate(0.0,-3.28,.43)
         fun barrels(first: Int) {
             for (i in first..first+1) {
@@ -80,8 +86,10 @@ class PatriotRenderer(context: EntityRendererProvider.Context) : EntityRenderer<
             val hip = Vec3(x,2.126,-.619)
             val joint = Vec3(x,1.34,-.03)
             val ankle = Vec3(x,.22,0.0)
-            val start = hip.add(0.0,bob,lean)
-            val end = Vec3(gait.sample(j,t),.22+gait.sample(j+1,t),gait.sample(j+2,t))
+            val start = hip.add(sway,bob,lean)
+            val end = Vec3(gait.sample(j,t) + seat.sample(j+3,t),
+                .22 + gait.sample(j+1,t) + seat.sample(j+4,t),
+                gait.sample(j+2,t) + seat.sample(j+5,t))
             val axis = end.subtract(start).normalize()
             val bend = Vec3(0.0,axis.z,-axis.y).normalize()
             val a = hip.distanceTo(joint)
