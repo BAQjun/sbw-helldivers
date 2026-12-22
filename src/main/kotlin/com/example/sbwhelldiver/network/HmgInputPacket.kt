@@ -40,7 +40,8 @@ data class HmgInputPacket(val entityId: Int,val yaw: Float,val pitch: Float,val 
                 if (mount.id != packet.entityId) return@enqueueWork
                 when (mount) {
                     is com.example.sbwhelldiver.entity.BastionEntity -> mount.controls(player, packet.fire, packet.optic, packet.changeRate)
-                    is com.example.sbwhelldiver.entity.PatriotEntity -> mount.controls(player, packet.fire, packet.optic)
+                    // Patriot uses the otherwise unused rate flag for the right-shoulder sight.
+                    is com.example.sbwhelldiver.entity.PatriotEntity -> mount.controls(player, packet.fire, packet.optic, packet.changeRate)
                     is HmgEmplacementEntity -> mount.acceptInput(player,packet.yaw,packet.pitch,packet.fire,packet.aimPoint)
                     is FrvEntity -> if (mount.getNthEntity(0) === player && player.isAlive && !player.isSpectator) {
                         mount.drive.select(packet.changeRate,packet.optic)

@@ -234,7 +234,8 @@ object HmgClient {
         walker()?.let {
             val gun = mc.screen == null && mc.mouseHandler.isMouseGrabbed &&
                 GLFW.glfwGetMouseButton(mc.window.window, GLFW.GLFW_MOUSE_BUTTON_RIGHT) == GLFW.GLFW_PRESS
-            BeaconNetwork.CHANNEL.sendToServer(HmgInputPacket(it.id,0f,0f,fire,Vec3.ZERO,false,gun))
+            BeaconNetwork.CHANNEL.sendToServer(HmgInputPacket(it.id,0f,0f,fire,Vec3.ZERO,
+                mc.options.cameraType == net.minecraft.client.CameraType.THIRD_PERSON_BACK,gun))
         }
         val smoke = tank != null && tank.storm && seat == 0 && fire
         if (tank != null && smoke && !smokeHeld)
@@ -360,10 +361,12 @@ object HmgClient {
         val tank = bastion()
         val tankGunner = tank != null && tankSeat() == 1
         val suit = walker()
-        val projectBore = (tankGunner || suit != null) && mc.options.cameraType.isFirstPerson
+        val projectBore = tankGunner && mc.options.cameraType.isFirstPerson
         if (suit != null) {
             mountId = suit.id
-            aimPoint = if (projectBore) suit.bore(partial) else suit.aimPoint(partial)
+            val rocket = mc.screen == null && mc.mouseHandler.isMouseGrabbed &&
+                GLFW.glfwGetMouseButton(mc.window.window, GLFW.GLFW_MOUSE_BUTTON_LEFT) == GLFW.GLFW_PRESS
+            aimPoint = suit.reticlePoint(partial, rocket)
         } else if (tankGunner) {
             mountId = tank.id
             // First person shows barrel alignment without parallax from the offset muzzle.

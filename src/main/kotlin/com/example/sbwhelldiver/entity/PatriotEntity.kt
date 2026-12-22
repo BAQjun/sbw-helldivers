@@ -76,16 +76,84 @@ class PatriotEntity(type: EntityType<*>, level: Level) : VehicleEntity(type, lev
     override fun supportEntities() = Unit
 
     override fun getCameraRotation(partialTicks: Float, player: Player, zoom: Boolean, isFirstPerson: Boolean): net.minecraft.world.phys.Vec2? =
-        if (isFirstPerson && !isWreck) net.minecraft.world.phys.Vec2(player.getViewYRot(partialTicks), player.getViewXRot(partialTicks))
+        if ((isFirstPerson || rearCamera()) && !isWreck) net.minecraft.world.phys.Vec2(player.getViewYRot(partialTicks), player.getViewXRot(partialTicks))
         else super.getCameraRotation(partialTicks, player, zoom, isFirstPerson)
 
+    private fun rearCamera() = net.minecraft.client.Minecraft.getInstance().options.cameraType ==
+        net.minecraft.client.CameraType.THIRD_PERSON_BACK
+
+    private fun clearPath(start: Vec3, offset: Vec3): Vec3 {
+        val hit = level().clip(net.minecraft.world.level.ClipContext(start, start.add(offset),
+            net.minecraft.world.level.ClipContext.Block.VISUAL, net.minecraft.world.level.ClipContext.Fluid.NONE, this))
+        if (hit.type == net.minecraft.world.phys.HitResult.Type.MISS) return start.add(offset)
+        return start.add(offset.normalize().scale((start.distanceTo(hit.location)-.22).coerceAtLeast(0.0)))
+    }
+
+    private fun shoulder(t: Float, yaw: Float): Vec3 {
+        val pivot = point(t,0.0,3.68,-.43)
+        val right = Vec3.directionFromRotation(0f,yaw+90f)
+        return clearPath(pivot,right.scale(2.1))
+    }
+
     private fun cockpit(t: Float) = point(t, 0.0, 3.27 + gait.sample(0,t), .28)
-    fun bore(t: Float) = Vec3.directionFromRotation(pitchAt(t), getYaw(t))
-    fun aimPoint(t: Float) = cockpit(t).add(bore(t).scale(80.0))
+    private enum class Arm(val speed: Float, val offset: Vec3) {
+        ROCKET(5f, Vec3(1.38, 0.0, 1.13)),
+        GUN(14f, Vec3(-1.38, -.53, 1.9))
+    }
+
+    private data class Shot(val tip: Vec3, val direction: Vec3, val zero: Vec3)
+
+    // Aim from the stable cockpit axis, independent of client-only walking bob.
+    private fun zero(t: Float, rear: Boolean): Vec3 {
+        val start = if (rear) shoulder(t,getYaw(t)) else point(t, 0.0, 3.27, .28)
+        val axis = Vec3.directionFromRotation(pitchAt(t), getYaw(t)).normalize()
+        val range = 96.0
+        val distance = start.distanceTo(EmplacementAimTrace.trace(this, start, axis, range))
+        // Do not turn either arm backwards when the cockpit touches a wall.
+        return start.add(axis.scale(if (distance >= range - .0001) 24.0 else maxOf(3.0, distance)))
+    }
+
+    private fun shot(arm: Arm, t: Float, target: Vec3): Shot {
+        val v = arm.offset.xRot(-pitchAt(t)*Mth.DEG_TO_RAD)
+        val tip = point(t,v.x,v.y+3.28,v.z-.43)
+        val delta = target.subtract(tip)
+        var corrected = delta
+        // Both projectiles move first, then lose vertical speed once per tick.
+        repeat(4) {
+            val ticks = corrected.length() / arm.speed
+            val whole = kotlin.math.floor(ticks)
+            val drop = .01f.toDouble() * whole * (ticks - (whole + 1.0) * .5)
+            corrected = delta.add(0.0,drop,0.0)
+        }
+        return Shot(tip,corrected.normalize(),target)
+    }
+
+    fun reticlePoint(t: Float, rocketRequested: Boolean): Vec3 {
+        val rocket = rockets > 0 && limb(0) > 0
+        val arm = if (rocket && (rocketRequested || rounds == 0 || limb(1) <= 0)) Arm.ROCKET else Arm.GUN
+        val shot = shot(arm,t,zero(t,rearCamera()))
+        var pos = shot.tip
+        var velocity = shot.direction.scale(arm.speed.toDouble())
+        repeat(kotlin.math.ceil(100.0 / arm.speed).toInt()) {
+            val end = pos.add(velocity)
+            val hit = EmplacementAimTrace.trace(this,pos,velocity,velocity.length())
+            if (hit.distanceToSqr(end) > 1e-10) return hit
+            pos = end
+            velocity = velocity.add(0.0,-.01f.toDouble(),0.0)
+        }
+        return shot.zero
+    }
 
     override fun getCameraPosition(partialTicks: Float, player: Player, zoom: Boolean, isFirstPerson: Boolean): Vec3? =
-        if (isFirstPerson) cockpit(partialTicks)
-        else super.getCameraPosition(partialTicks,player,zoom,false)
+        when {
+            isFirstPerson -> cockpit(partialTicks)
+            rearCamera() && !isWreck -> {
+                val yaw = player.getViewYRot(partialTicks)
+                val look = Vec3.directionFromRotation(player.getViewXRot(partialTicks),yaw)
+                clearPath(shoulder(partialTicks,yaw),look.scale(-4.95))
+            }
+            else -> super.getCameraPosition(partialTicks,player,zoom,false)
+        }
 
     override fun travel() {
         val driver = getNthEntity(0) as? Player
@@ -137,8 +205,11 @@ class PatriotEntity(type: EntityType<*>, level: Level) : VehicleEntity(type, lev
         }
     }
 
-    fun controls(player: Player, primary: Boolean, secondary: Boolean) {
+    private var shoulderAim = false
+
+    fun controls(player: Player, primary: Boolean, secondary: Boolean, rear: Boolean) {
         if (player !== getNthEntity(0) || !player.isAlive || player.isSpectator || isWreck) return
+        shoulderAim = rear
         trigger = player
         expiry = level().gameTime + 4
         launch = primary
@@ -176,16 +247,17 @@ class PatriotEntity(type: EntityType<*>, level: Level) : VehicleEntity(type, lev
         }
         if (spin == 19 && before == 20) sound(server,position(),"patriot_down",.4f)
         if (player == null) return
-        val dir = Vec3.directionFromRotation(entityData.get(PITCH)/100f,yRot)
-        val target = cockpit(1f).add(dir.scale(80.0))
-        if (launch && rockets > 0 && limb(0)>0 && cooldown<=0) {
+        val rocketReady = launch && rockets > 0 && limb(0)>0 && cooldown<=0
+        val gunReady = spin == 20 && spinning
+        if (!rocketReady && !gunReady) return
+        val target = zero(1f,shoulderAim)
+        if (rocketReady) {
             val shell = ModEntities.PATRIOT_ROCKET.get().create(server) ?: return
-            val tip = muzzle(1.38,3.28,1.13)
-            val d = target.subtract(tip).normalize()
+            val (tip,d) = shot(Arm.ROCKET,1f,target)
             shell.owner = player
             shell.setPos(tip)
             shell.setCustomGravity(.01f)
-            shell.shoot(d.x,d.y,d.z,5f,0f)
+            shell.shoot(d.x,d.y,d.z,Arm.ROCKET.speed,0f)
             if (server.addFreshEntity(shell)) {
                 entityData.set(ROCKETS,rockets-1)
                 cooldown += 40
@@ -193,16 +265,15 @@ class PatriotEntity(type: EntityType<*>, level: Level) : VehicleEntity(type, lev
                 server.sendParticles(ParticleTypes.FLAME,tip.x,tip.y,tip.z,9,.09,.09,.09,.07)
             }
         }
-        if (spin == 20 && spinning) {
+        if (gunReady) {
             val bullet = ModEntities.SENTRY_BULLET.get().create(server) as? SentryBulletEntity ?: return
-            val tip = muzzle(-1.38,2.75,1.9)
-            val d = target.subtract(tip).normalize()
+            val (tip,d) = shot(Arm.GUN,1f,target)
             bullet.owner = player
             bullet.emitterId = id
             bullet.setPos(tip)
             bullet.setDamage(15f)
             bullet.setCustomGravity(.01f)
-            bullet.shoot(d.x,d.y,d.z,14f,0f)
+            bullet.shoot(d.x,d.y,d.z,Arm.GUN.speed,0f)
             if (server.addFreshEntity(bullet)) {
                 entityData.set(AMMO,rounds-1)
                 // Keep multi-second reports separate from the 20 Hz mechanical layers.
@@ -214,11 +285,6 @@ class PatriotEntity(type: EntityType<*>, level: Level) : VehicleEntity(type, lev
                 server.sendParticles(ParticleTypes.FLAME,tip.x,tip.y,tip.z,2,.04,.04,.04,.04)
             }
         }
-    }
-
-    private fun muzzle(x: Double, y: Double, reach: Double): Vec3 {
-        val v = Vec3(x,y-3.28,reach).xRot(-entityData.get(PITCH)/100f*Mth.DEG_TO_RAD)
-        return point(1f,v.x,v.y+3.28,v.z-.43)
     }
 
     override fun addAdditionalSaveData(tag: CompoundTag) {
