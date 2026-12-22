@@ -49,7 +49,7 @@ class EagleEntity(type:EntityType<*>,level:Level):Entity(type,level),IEntityAddi
  private var gunPlayed=false
  private val heldChunks=mutableSetOf<ChunkPos>()
  val age get()=(level().gameTime-startedAt).coerceAtLeast(0).toDouble()
- init {isNoGravity=true;noPhysics=true}
+ init {isNoGravity=true;noPhysics=true;noCulling=true}
  fun configure(point:Vec3,direction:Vec3,bombing:Boolean,owner:UUID?,launchTime:Long=level().gameTime)=configure(point,direction,EagleAttack.legacy(bombing),owner,launchTime)
  fun configure(point:Vec3,direction:Vec3,mode:EagleAttack,owner:UUID?,launchTime:Long=level().gameTime) {
   target=point;runDirection=direction.normalize();attack=mode;flightHeight=mode.height;ownerUuid=owner;startedAt=launchTime
@@ -175,6 +175,9 @@ class EagleEntity(type:EntityType<*>,level:Level):Entity(type,level),IEntityAddi
   heldChunks.clear();heldChunks.addAll(desired)
  }
  override fun remove(reason:RemovalReason) {if(java.lang.Boolean.getBoolean("sbw_helldiver.eagleSmokeTest"))com.example.sbwhelldiver.LOGGER.info("EAGLE_REMOVE reason={} age={} fired={} at={}",reason,age,fired,position());val s=level() as? ServerLevel;if(s!=null)for(c in heldChunks)s.chunkSource.removeRegionTicket(TICKET,c,2,id,true);heldChunks.clear();super.remove(reason)}
+ // The network entity stays at the target. Visibility queries need the actual aircraft.
+ override fun getBoundingBoxForCulling(): net.minecraft.world.phys.AABB =
+  net.minecraft.world.phys.AABB(positionAt(age), positionAt(age + 1)).inflate(12.0)
  override fun shouldRenderAtSqrDistance(distance:Double)=distance<1024.0*1024.0
  override fun getAddEntityPacket():Packet<ClientGamePacketListener> =NetworkHooks.getEntitySpawningPacket(this)
  override fun writeSpawnData(b:FriendlyByteBuf){b.writeDouble(target.x);b.writeDouble(target.y);b.writeDouble(target.z);b.writeDouble(runDirection.x);b.writeDouble(runDirection.z);b.writeEnum(attack);b.writeLong(startedAt);b.writeDouble(flightHeight)}

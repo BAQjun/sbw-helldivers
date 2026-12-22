@@ -32,13 +32,21 @@ class PatriotRenderer(context: EntityRendererProvider.Context) : EntityRenderer<
         pose.translate(0.0,3.28,-.43)
         pose.mulPose(Axis.XP.rotationDegrees(entity.pitchAt(t)))
         pose.translate(0.0,-3.28,.43)
+        fun barrels(first: Int) {
+            for (i in first..first+1) {
+                pose.pushPose()
+                pose.translate(0.0, 0.0, -entity.barrelTravel(i, t))
+                draw("cannon_$i")
+                pose.popPose()
+            }
+        }
         if (entity.limb(0)>0) {
             draw("launcher")
-            if (!entity.emancipator) for (i in 1..entity.rockets) draw("muzzle_"+i.toString().padStart(2,'0')+"_scale")
+            if (entity.emancipator) barrels(0) else for (i in 1..entity.rockets) draw("muzzle_"+i.toString().padStart(2,'0')+"_scale")
         }
         if (entity.limb(1)>0) {
             draw("gun")
-            if (!entity.emancipator) {
+            if (entity.emancipator) barrels(2) else {
                 pose.translate(-1.38,2.75,0.0)
                 pose.mulPose(Axis.ZP.rotationDegrees(entity.rotor(t)))
                 pose.translate(1.38,-2.75,0.0)

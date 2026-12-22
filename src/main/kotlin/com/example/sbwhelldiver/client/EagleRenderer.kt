@@ -19,10 +19,8 @@ class EagleRenderer(context:EntityRendererProvider.Context):EntityRenderer<Eagle
  private val aircraftBuffers=MultiBufferSource.immediate(com.mojang.blaze3d.vertex.BufferBuilder(262144))
  override fun shouldRender(e:EagleEntity,f:net.minecraft.client.renderer.culling.Frustum,x:Double,y:Double,z:Double):Boolean {
   if (e.age >= EagleFlight.end(e.attack)) return false
-  val current = e.positionAt(e.age)
-  val next = e.positionAt(e.age + 1)
-  val bounds = net.minecraft.world.phys.AABB(current, next).inflate(10.0, 9.0, 10.0)
-  return f.isVisible(bounds)
+  // Do not depend on a previous visible frame or the target's terrain section.
+  return e.shouldRenderAtSqrDistance(e.positionAt(e.age).distanceToSqr(x,y,z))
  }
  override fun getTextureLocation(entity:EagleEntity)=Model.textures[0]
  override fun render(e:EagleEntity,yaw:Float,partial:Float,p:PoseStack,sharedBuffers:MultiBufferSource,light:Int) {

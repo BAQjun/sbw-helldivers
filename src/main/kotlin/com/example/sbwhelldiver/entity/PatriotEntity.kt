@@ -38,6 +38,7 @@ class PatriotEntity(type: EntityType<*>, level: Level) : VehicleEntity(type, lev
         private fun intField() = SynchedEntityData.defineId(PatriotEntity::class.java, EntityDataSerializers.INT)
         private val ROCKETS = intField()
         private val AMMO = intField()
+        private const val FIRST_RECOIL = 114
         private val CANNON_LAYERS = arrayOf("emancipator_report", "emancipator_kick", "emancipator_mech", "emancipator_supersonic", "emancipator_transient_close")
         private val SPIN = intField()
         private val PITCH = intField()
@@ -125,6 +126,23 @@ class PatriotEntity(type: EntityType<*>, level: Level) : VehicleEntity(type, lev
 
     // 175 RPM = 48/7 ticks per shot. Carry the remainder only while held.
     private val cannonDelay = IntArray(2)
+    private val recoilStart = IntArray(4) { -100 }
+
+    override fun handleEntityEvent(id: Byte) {
+        val barrel = id.toInt() - FIRST_RECOIL
+        if (emancipator && barrel in recoilStart.indices) recoilStart[barrel] = tickCount
+        else super.handleEntityEvent(id)
+    }
+
+    fun barrelTravel(barrel: Int, partial: Float): Double {
+        val age = tickCount - recoilStart[barrel] + partial.toDouble()
+        if (age !in 0.0..5.0) return 0.0
+        // Fast kick, then a damped return along the local bore axis.
+        if (age < 1.0) return .16 * age * (2.0 - age)
+        val t = (age - 1.0) / 4.0
+        return .16 * (1.0 - t*t*(3.0 - 2.0*t))
+    }
+
     private fun fireCannons(server: ServerLevel, player: Player?) {
         var target: Vec3? = null
         for (side in 0..1) {
@@ -144,6 +162,7 @@ class PatriotEntity(type: EntityType<*>, level: Level) : VehicleEntity(type, lev
             shell.setCustomGravity(.01f)
             shell.shoot(d.x, d.y, d.z, arm.speed, 0f)
             if (!server.addFreshEntity(shell)) continue
+            server.broadcastEntityEvent(this, (FIRST_RECOIL + side * 2 + remaining % 2).toByte())
             cannonDelay[side] = 48 + cannonDelay[side]
             entityData.set(if (left) ROCKETS else AMMO, remaining - 1)
             for (layer in CANNON_LAYERS) sound(server, tip, layer, .31f)

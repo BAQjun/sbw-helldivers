@@ -115,6 +115,10 @@ class PelicanDeliveryRenderer(context: EntityRendererProvider.Context) : EntityR
     // Left half of the atlas is the side profile, right half is the end-on glow.
     private val exhaustRender = RenderType.entityTranslucentEmissive(warpTexture("pelican_exhaust"))
 
+    override fun shouldRender(entity: PelicanDeliveryEntity, frustum: net.minecraft.client.renderer.culling.Frustum,
+                              x: Double, y: Double, z: Double): Boolean =
+        entity.shouldRenderAtSqrDistance(entity.distanceToSqr(x, y, z))
+
     override fun getTextureLocation(entity: PelicanDeliveryEntity) = BeaconModel.WHITE
 
     override fun render(entity: PelicanDeliveryEntity, yaw: Float, partial: Float, pose: PoseStack,
