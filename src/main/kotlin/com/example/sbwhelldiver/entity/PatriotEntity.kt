@@ -43,6 +43,7 @@ class PatriotEntity(type: EntityType<*>, level: Level) : VehicleEntity(type, lev
         private val SPIN = intField()
         private val PITCH = intField()
         private val STOMP = intField()
+        private val SEAT_CHANGE = intField()
         // Same order as the four limb boxes in patriot.json.
         private val LIMBS = Array(4) { SynchedEntityData.defineId(PatriotEntity::class.java, EntityDataSerializers.FLOAT) }
         private val KEYS = arrayOf("LauncherHP","GunHP","LeftLegHP","RightLegHP")
@@ -55,6 +56,7 @@ class PatriotEntity(type: EntityType<*>, level: Level) : VehicleEntity(type, lev
         entityData.define(SPIN,0)
         entityData.define(PITCH,0)
         entityData.define(STOMP,0)
+        entityData.define(SEAT_CHANGE,0)
         for (i in LIMBS.indices) entityData.define(LIMBS[i], if (i < 2) 120f else 90f)
     }
 
@@ -76,6 +78,27 @@ class PatriotEntity(type: EntityType<*>, level: Level) : VehicleEntity(type, lev
     private var spinAngle = 0f
     private var spinStep = 0f
     val gait = PatriotGait()
+    internal val seatMotion = WalkerSeat()
+
+    private fun updateSeat() {
+        val stamp = entityData.get(SEAT_CHANGE)
+        val server = level() as? ServerLevel
+        if (server == null) {
+            seatMotion.tick(stamp, level().gameTime)
+            return
+        }
+        val occupied = !isWreck && getNthEntity(0) is Player
+        if (occupied != (stamp > 0)) {
+            val now = server.gameTime.toInt().coerceAtLeast(1)
+            entityData.set(SEAT_CHANGE, if (occupied) now else -now)
+            if (!isWreck) sound(server, position(),
+                if (occupied) "patriot_engine_start" else "patriot_engine_stop", .55f)
+        } else if (occupied && stamp != WalkerSeat.READY &&
+            (server.gameTime - stamp >= 40 || stompAge >= 0 ||
+                deltaMovement.horizontalDistanceSqr() > .0004 || (trigger != null && (launch || fire)))) {
+            entityData.set(SEAT_CHANGE, WalkerSeat.READY)
+        }
+    }
     private var stomper: Player? = null
     val stompAge: Int get() {
         val start = entityData.get(STOMP)
@@ -381,6 +404,7 @@ class PatriotEntity(type: EntityType<*>, level: Level) : VehicleEntity(type, lev
             stomper = null
             entityData.set(STOMP,0)
         }
+        updateSeat()
         gait.tick(this)
         if (level().isClientSide) {
             spinAngle = (spinAngle + spinStep) % 360f
