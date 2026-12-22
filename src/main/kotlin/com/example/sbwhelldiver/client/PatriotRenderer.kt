@@ -25,6 +25,8 @@ class PatriotRenderer(context: EntityRendererProvider.Context) : EntityRenderer<
         val mc = net.minecraft.client.Minecraft.getInstance()
         if (mc.player?.vehicle !== entity || !mc.options.cameraType.isFirstPerson || ShaderPackCompat.shadowPass()) {
             draw("hull")
+            MachineMesh.drawNode("patriot","patriot_lamps_armed_light",pose,buffers,light,
+                armedGlow = !entity.isWreck && !ShaderPackCompat.shadowPass())
         }
         pose.translate(0.0,3.28,-.43)
         pose.mulPose(Axis.XP.rotationDegrees(entity.pitchAt(t)))
