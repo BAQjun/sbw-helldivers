@@ -15,14 +15,18 @@ import net.minecraft.world.entity.ai.attributes.Attributes
 import net.minecraft.world.entity.player.Player
 
 class GasEffect : MobEffect(MobEffectCategory.HARMFUL,0x8CA644) {
+    companion object {
+        const val DAMAGE = 4f
+        const val INTERVAL = 20
+    }
     init { addAttributeModifier(Attributes.MOVEMENT_SPEED,"45da23bf-0ca2-49ae-9024-8f47bfc7a421",-.25,AttributeModifier.Operation.MULTIPLY_TOTAL) }
     override fun isDurationEffectTick(duration: Int,amplifier: Int) = true
     override fun applyEffectTick(entity: LivingEntity,amplifier: Int) {
         // Area refreshes duration every tick; use the unit's clock, not the remaining duration.
-        if (entity.level().isClientSide || entity.tickCount % 20 != 0) return
+        if (entity.level().isClientSide || entity.vehicle is com.example.sbwhelldiver.entity.PatriotEntity || entity.tickCount % INTERVAL != 0) return
         val key = ResourceKey.create(Registries.DAMAGE_TYPE,ResourceLocation(MOD_ID,"gas"))
         val source = DamageSource(entity.level().registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(key))
-        entity.hurt(source,4f)
+        entity.hurt(source,DAMAGE)
     }
 }
 class ConfusionEffect : MobEffect(MobEffectCategory.HARMFUL,0xBACD68)

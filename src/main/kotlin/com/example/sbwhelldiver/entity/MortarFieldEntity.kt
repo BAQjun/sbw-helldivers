@@ -65,10 +65,16 @@ class MortarFieldEntity(type: EntityType<out MortarFieldEntity>,level: Level) : 
                 entityData.set(REMAINING,remainingTicks-1);return
             }
             val box=AABB(x-radius,y-.25,z-radius,x+radius,y+fieldHeight,z+radius)
+            if (kind == Kind.GAS) {
+                level().getEntitiesOfClass(PatriotEntity::class.java,box) {
+                    (it.x-x)*(it.x-x)+(it.z-z)*(it.z-z) <= radius*radius
+                }.forEach { it.exposeToGas() }
+            }
             level().getEntitiesOfClass(LivingEntity::class.java,box) {
                 it.isAlive && !it.isSpectator && (it.x-x)*(it.x-x)+(it.z-z)*(it.z-z) <= radius*radius
             }.forEach { target ->
                 if (kind == Kind.GAS) {
+                    if (target.vehicle is PatriotEntity) return@forEach
                     target.addEffect(MobEffectInstance(ModEffects.GAS.get(),effectTicks,0,false,true,true))
                     if (target !is Player) target.addEffect(MobEffectInstance(ModEffects.CONFUSION.get(),effectTicks,0,false,true,true))
                 } else target.addEffect(MobEffectInstance(ModEffects.STUN.get(),effectTicks,0,false,true,true))

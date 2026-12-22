@@ -906,10 +906,17 @@ class GuardDogEntity(type: EntityType<*>, level: Level) : Entity(type, level) {
         for (cloud in gasClouds) {
 
             val box = AABB.ofSize(cloud.center, 4.0, 3.6, 4.0)
+            for (suit in server.getEntitiesOfClass(PatriotEntity::class.java, box)) {
+                val bounds = suit.boundingBox
+                val contact = Vec3(cloud.center.x.coerceIn(bounds.minX,bounds.maxX),
+                    cloud.center.y.coerceIn(bounds.minY,bounds.maxY),
+                    cloud.center.z.coerceIn(bounds.minZ,bounds.maxZ))
+                if (cloud.center.distanceToSqr(contact) <= 4.0 && clear(cloud.center,contact)) suit.exposeToGas()
+            }
 
             for (candidate in server.getEntitiesOfClass(LivingEntity::class.java, box) {
 
-                it.isAlive && !it.isSpectator && !it.hasEffect(com.example.sbwhelldiver.init.ModEffects.GAS.get())
+                it.isAlive && !it.isSpectator && it.vehicle !is PatriotEntity && !it.hasEffect(com.example.sbwhelldiver.init.ModEffects.GAS.get())
 
             }) {
 

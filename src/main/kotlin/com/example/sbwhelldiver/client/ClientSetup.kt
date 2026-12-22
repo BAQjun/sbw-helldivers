@@ -149,7 +149,7 @@ object ClientSetup {
         event.registerEntityRenderer<AutoAimableEntity>(ModEntities.ANTI_TANK_EMPLACEMENT.get(),::HellpodRenderer)
         event.registerEntityRenderer<com.atsuishio.superbwarfare.entity.projectile.SmallCannonShellEntity>(ModEntities.ANTI_TANK_EMPLACEMENT_SHELL.get(),::SentryCannonShellRenderer)
         event.registerEntityRenderer<com.atsuishio.superbwarfare.entity.projectile.SmallCannonShellEntity>(ModEntities.BASTION_SHELL.get(),::SentryCannonShellRenderer)
-        event.registerEntityRenderer<com.atsuishio.superbwarfare.entity.projectile.SmallCannonShellEntity>(ModEntities.PATRIOT_ROCKET.get(),::SentryCannonShellRenderer)
+        event.registerEntityRenderer(ModEntities.PATRIOT_ROCKET.get(), ::SentryRocketRenderer)
         event.registerEntityRenderer<AutoAimableEntity>(ModEntities.HMG_EMPLACEMENT.get(),::HellpodRenderer)
         // 显式写出类型参数 `AutoAimableEntity`：渲染器的泛型参数是
         // `GeoVehicleRenderer<AutoAimableEntity>`，不写的话 Kotlin 会从渲染器那边
