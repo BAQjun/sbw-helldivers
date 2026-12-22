@@ -16,10 +16,11 @@ class PatriotRenderer(context: EntityRendererProvider.Context) : EntityRenderer<
         fun draw(name: String) = MachineMesh.drawNode("patriot",name,pose,buffers,light)
         val gait = entity.gait
         val bob = gait.sample(0,t)
+        val lean = gait.lean(t)
         pose.pushPose()
         pose.mulPose(Axis.YP.rotationDegrees(-entity.getYaw(t)))
         pose.pushPose()
-        pose.translate(0.0,bob,0.0)
+        pose.translate(0.0,bob,lean)
         // The closed exterior shell has no interior viewing port.
         val mc = net.minecraft.client.Minecraft.getInstance()
         if (mc.player?.vehicle !== entity || !mc.options.cameraType.isFirstPerson || ShaderPackCompat.shadowPass()) {
@@ -59,7 +60,7 @@ class PatriotRenderer(context: EntityRendererProvider.Context) : EntityRenderer<
             val hip = Vec3(x,2.126,-.619)
             val joint = Vec3(x,1.34,-.03)
             val ankle = Vec3(x,.22,0.0)
-            val start = hip.add(0.0,bob,0.0)
+            val start = hip.add(0.0,bob,lean)
             val end = Vec3(gait.sample(j,t),.22+gait.sample(j+1,t),gait.sample(j+2,t))
             val axis = end.subtract(start).normalize()
             val bend = Vec3(0.0,axis.z,-axis.y).normalize()

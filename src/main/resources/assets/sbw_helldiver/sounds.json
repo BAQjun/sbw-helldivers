@@ -9512,6 +9512,46 @@
       }
     ]
   },
+  "patriot_stomp": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:vehicles/patriot/22114466",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "sbw_helldiver:vehicles/patriot/48464362",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "sbw_helldiver:vehicles/patriot/231114125",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "sbw_helldiver:vehicles/patriot/392543300",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "patriot_stomp_tail": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:vehicles/patriot/67045027",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "sbw_helldiver:vehicles/patriot/115443081",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "sbw_helldiver:vehicles/patriot/334236534",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "sbw_helldiver:vehicles/patriot/1055591064",
+        "attenuation_distance": 64
+      }
+    ]
+  },
   "patriot_step": {
     "sounds": [
       {

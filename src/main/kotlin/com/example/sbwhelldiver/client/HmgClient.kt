@@ -70,6 +70,7 @@ object HmgClient {
     private var pendingDownshift: VehicleEntity? = null
     private fun bastion() = Minecraft.getInstance().player?.vehicle as? BastionEntity
     private fun tankSeat() = bastion()?.getSeatIndex(Minecraft.getInstance().player) ?: -1
+    private var pendingStomp: PatriotEntity? = null
     private fun walker() = Minecraft.getInstance().player?.vehicle as? PatriotEntity
     private fun operating() = walker() != null || mounted() != null || mountedFrv() != null || tankSeat() in 0..1
 
@@ -126,6 +127,14 @@ object HmgClient {
     fun passengerAimKey(event: InputEvent.Key) {
         updatePassengerAim()
         val mc = Minecraft.getInstance()
+        val mech = walker()
+        if (mech != null && mc.screen == null && mc.mouseHandler.isMouseGrabbed &&
+            mc.options.keySwapOffhand.matches(event.key,event.scanCode)) {
+            // Consume vanilla swap clicks, including keyboard repeat, only while piloting.
+            while (mc.options.keySwapOffhand.consumeClick()) { }
+            if (event.action == GLFW.GLFW_PRESS) pendingStomp = mech
+            return
+        }
         if (event.action == GLFW.GLFW_REPEAT) return
         if (mc.options.keyUse.matches(event.key,event.scanCode))
             stormTrigger(event.action == GLFW.GLFW_PRESS)
@@ -239,8 +248,10 @@ object HmgClient {
             val gun = mc.screen == null && mc.mouseHandler.isMouseGrabbed &&
                 GLFW.glfwGetMouseButton(mc.window.window, GLFW.GLFW_MOUSE_BUTTON_RIGHT) == GLFW.GLFW_PRESS
             BeaconNetwork.CHANNEL.sendToServer(HmgInputPacket(it.id,0f,0f,fire,Vec3.ZERO,
-                mc.options.cameraType == net.minecraft.client.CameraType.THIRD_PERSON_BACK,gun))
+                mc.options.cameraType == net.minecraft.client.CameraType.THIRD_PERSON_BACK,gun,
+                stomp = pendingStomp === it && mc.screen == null))
         }
+        pendingStomp = null
         val smoke = tank != null && tank.storm && seat == 0 && fire
         if (tank != null && smoke && !smokeHeld)
             BeaconNetwork.CHANNEL.sendToServer(HmgInputPacket(tank.id,0f,0f,true,Vec3.ZERO))

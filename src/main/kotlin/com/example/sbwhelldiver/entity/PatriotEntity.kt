@@ -40,6 +40,7 @@ class PatriotEntity(type: EntityType<*>, level: Level) : VehicleEntity(type, lev
         private val AMMO = intField()
         private val SPIN = intField()
         private val PITCH = intField()
+        private val STOMP = intField()
         // Same order as the four limb boxes in patriot.json.
         private val LIMBS = Array(4) { SynchedEntityData.defineId(PatriotEntity::class.java, EntityDataSerializers.FLOAT) }
         private val KEYS = arrayOf("LauncherHP","GunHP","LeftLegHP","RightLegHP")
@@ -51,6 +52,7 @@ class PatriotEntity(type: EntityType<*>, level: Level) : VehicleEntity(type, lev
         entityData.define(AMMO,1350)
         entityData.define(SPIN,0)
         entityData.define(PITCH,0)
+        entityData.define(STOMP,0)
         for (i in LIMBS.indices) entityData.define(LIMBS[i], if (i < 2) 120f else 90f)
     }
 
@@ -69,6 +71,11 @@ class PatriotEntity(type: EntityType<*>, level: Level) : VehicleEntity(type, lev
     private var spinAngle = 0f
     private var spinStep = 0f
     val gait = PatriotGait()
+    private var stomper: Player? = null
+    val stompAge: Int get() {
+        val start = entityData.get(STOMP)
+        return if (start == 0) -1 else (level().gameTime.toInt() - start).coerceAtLeast(0)
+    }
     fun rotor(t: Float) = spinAngle + t * spinStep
     fun pitchAt(t: Float) = Mth.lerp(t, oldPitch, entityData.get(PITCH) / 100f)
 
@@ -115,7 +122,7 @@ class PatriotEntity(type: EntityType<*>, level: Level) : VehicleEntity(type, lev
 
     private fun shot(arm: Arm, t: Float, target: Vec3): Shot {
         val v = arm.offset.xRot(-pitchAt(t)*Mth.DEG_TO_RAD)
-        val tip = point(t,v.x,v.y+3.28,v.z-.43)
+        val tip = point(t,v.x,v.y+3.28+gait.stompBob(t),v.z-.43+gait.lean(t))
         val delta = target.subtract(tip)
         var corrected = delta
         // Both projectiles move first, then lose vertical speed once per tick.
@@ -163,6 +170,10 @@ class PatriotEntity(type: EntityType<*>, level: Level) : VehicleEntity(type, lev
         }
         yRot += Mth.wrapDegrees(driver.yRot - yRot).coerceIn(-5f,5f)
         if (!level().isClientSide) entityData.set(PITCH,(driver.xRot.coerceIn(-45f,45f)*100).toInt())
+        if (stompAge in 0..24) {
+            deltaMovement = Vec3(0.0,deltaMovement.y,0.0)
+            return
+        }
         val x = leftInputDown.compareTo(rightInputDown).toDouble()
         val z = forwardInputDown.compareTo(backInputDown).toDouble()
         val speed = if (z == 0.0) 2.0/.98333 else if (x == 0.0) 4.95/1.61667 else 3.96/1.3
@@ -264,8 +275,12 @@ class PatriotEntity(type: EntityType<*>, level: Level) : VehicleEntity(type, lev
 
     private var shoulderAim = false
 
-    fun controls(player: Player, primary: Boolean, secondary: Boolean, rear: Boolean) {
+    fun controls(player: Player, primary: Boolean, secondary: Boolean, rear: Boolean, stomp: Boolean) {
         if (player !== getNthEntity(0) || !player.isAlive || player.isSpectator || isWreck) return
+        if (stomp && stompAge < 0 && onGround() && limb(2)>0 && limb(3)>0) {
+            stomper = player
+            entityData.set(STOMP,level().gameTime.toInt().let { if (it == 0) 1 else it })
+        }
         shoulderAim = rear
         trigger = player
         expiry = level().gameTime + 4
@@ -276,8 +291,13 @@ class PatriotEntity(type: EntityType<*>, level: Level) : VehicleEntity(type, lev
     override fun baseTick() {
         oldPitch = entityData.get(PITCH)/100f
         super.baseTick()
+        if (!level().isClientSide && stomper != null &&
+            (stompAge >= 34 || isWreck || stomper !== getNthEntity(0) || stomper?.isAlive != true)) {
+            stomper = null
+            entityData.set(STOMP,0)
+        }
+        gait.tick(this)
         if (level().isClientSide) {
-            gait.tick(this)
             spinAngle = (spinAngle + spinStep) % 360f
             spinStep = entityData.get(SPIN)*6f
             return
