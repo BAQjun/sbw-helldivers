@@ -241,8 +241,13 @@ class PatriotEntity(type: EntityType<*>, level: Level) : VehicleEntity(type, lev
         }
         val x = leftInputDown.compareTo(rightInputDown).toDouble()
         val z = forwardInputDown.compareTo(backInputDown).toDouble()
-        val speed = if (z == 0.0) 2.0/.98333 else if (x == 0.0) 4.95/1.61667 else 3.96/1.3
-        val velocity = Vec3(x,0.0,z).normalize().scale(speed/20).yRot(-yRot*Mth.DEG_TO_RAD)
+        val target = WalkerMotion.target(x,z).yRot(-yRot*Mth.DEG_TO_RAD)
+        // LocomotionComponentData acceleration/deceleration, converted to blocks/tick².
+        val current = deltaMovement.multiply(1.0,0.0,1.0)
+        val limit = if (target.dot(current) < current.lengthSqr()) 30.0/400 else 10.0/400
+        val change = target.subtract(current)
+        val velocity = if (change.lengthSqr() <= limit*limit) target
+            else current.add(change.normalize().scale(limit))
         deltaMovement = Vec3(velocity.x,deltaMovement.y,velocity.z)
     }
 

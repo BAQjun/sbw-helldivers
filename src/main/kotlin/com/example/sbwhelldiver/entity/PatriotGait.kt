@@ -10,6 +10,32 @@ import net.minecraft.server.level.ServerLevel
 import net.minecraft.world.phys.Vec3
 import kotlin.math.*
 
+// combat_walker root displacement and duration, in PatriotTracks direction order.
+// The walk blend uses move_speed / 4. Use 4 m/s as the forward calibration
+// and preserve the relative speed of each clip at the same playback rate.
+internal object WalkerMotion {
+    private class Clip(val stride: Double, val seconds: Double)
+    private val clips = arrayOf(
+        Clip(4.9488816, 1.6166667), // walk_fwd
+        Clip(3.9596856, 1.3), // walk_fwd_lft
+        Clip(2.0001830, 0.98333335), // walk_lft
+        Clip(3.9599014, 1.3), // walk_bck_lft
+        Clip(4.9491870, 1.6166667), // walk_bck
+        Clip(3.9596856, 1.3), // walk_bck_rgt
+        Clip(1.9998779, 0.98333335), // walk_rgt
+        Clip(3.9594699, 1.3), // walk_fwd_rgt
+    )
+    private val playback = 4.0 * clips[0].seconds / clips[0].stride
+    fun stride(direction: Int) = clips[direction].stride
+    fun direction(x: Double, z: Double) = round(atan2(x,z)*4/PI).toInt() and 7
+
+    fun target(x: Double, z: Double): Vec3 {
+        if (x == 0.0 && z == 0.0) return Vec3.ZERO
+        val clip = clips[direction(x,z)]
+        return Vec3(x,0.0,z).normalize().scale(playback * clip.stride / (20.0 * clip.seconds))
+    }
+}
+
 class PatriotGait {
     private var last: Vec3? = null
     private var yaw = 0f
@@ -192,7 +218,7 @@ class PatriotGait {
         if (slopeTicks>0) slopeTicks--
         val next = when {
             !grounded || attacking -> 10
-            distance > .001 -> round(atan2(local.x,local.z)*4/PI).toInt() and 7
+            distance > .001 -> WalkerMotion.direction(local.x,local.z)
             abs(turn) > .1f -> if (turn < 0) 8 else 9
             else -> 10
         }
@@ -205,9 +231,7 @@ class PatriotGait {
         val advance = when(next) {
             10 -> 0.0
             8,9 -> abs(turn)/90.0
-            0,4 -> distance/4.95
-            2,6 -> distance/2.0
-            else -> distance/3.96
+            else -> distance / WalkerMotion.stride(next)
         }
         phase = (phase + (if (next in 0..7) advance/stride else advance)) % 1.0
         val loop = PatriotTracks.loops[next]
