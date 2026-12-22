@@ -20,7 +20,11 @@ class PatriotRenderer(context: EntityRendererProvider.Context) : EntityRenderer<
         pose.mulPose(Axis.YP.rotationDegrees(-entity.getYaw(t)))
         pose.pushPose()
         pose.translate(0.0,bob,0.0)
-        draw("hull")
+        // The closed exterior shell has no interior viewing port.
+        val mc = net.minecraft.client.Minecraft.getInstance()
+        if (mc.player?.vehicle !== entity || !mc.options.cameraType.isFirstPerson || ShaderPackCompat.shadowPass()) {
+            draw("hull")
+        }
         pose.translate(0.0,3.28,-.43)
         pose.mulPose(Axis.XP.rotationDegrees(entity.pitchAt(t)))
         pose.translate(0.0,-3.28,.43)

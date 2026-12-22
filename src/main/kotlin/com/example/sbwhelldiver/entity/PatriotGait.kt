@@ -16,6 +16,7 @@ class PatriotGait {
     private val from = pose.copyOf()
     private val old = pose.copyOf()
     private val current = pose.copyOf()
+    private val lifted = BooleanArray(2)
     private val ground = DoubleArray(2)
 
     fun sample(i: Int, t: Float) = old[i] + (current[i]-old[i])*t
@@ -27,6 +28,35 @@ class PatriotGait {
         return if (hit.type == HitResult.Type.MISS || hit.isInside) null else hit.location.y
     }
 
+    // Combat walker event 165279848 combines an impact and a surface switch (981733547).
+    private fun step(e: PatriotEntity, at: Vec3) {
+        val world = e.level()
+        val pos = net.minecraft.core.BlockPos.containing(at.x,at.y-.02,at.z)
+        val state = world.getBlockState(pos)
+        val material = when {
+            world.getFluidState(pos.above()).`is`(net.minecraft.tags.FluidTags.WATER) -> "water"
+            state.`is`(net.minecraft.tags.BlockTags.ICE) -> "ice"
+            state.`is`(net.minecraft.tags.BlockTags.PLANKS) || state.`is`(net.minecraft.tags.BlockTags.LOGS) -> "wood"
+            state.`is`(net.minecraft.tags.BlockTags.DIRT) -> "dirt"
+            else -> when (state.soundType) {
+                net.minecraft.world.level.block.SoundType.METAL, net.minecraft.world.level.block.SoundType.CHAIN -> "metal"
+                net.minecraft.world.level.block.SoundType.WOOD -> "wood"
+                net.minecraft.world.level.block.SoundType.GRASS -> "dirt"
+                net.minecraft.world.level.block.SoundType.SNOW -> "snow"
+                net.minecraft.world.level.block.SoundType.SAND -> "sand"
+                net.minecraft.world.level.block.SoundType.GRAVEL, net.minecraft.world.level.block.SoundType.GLASS -> "gravel"
+                net.minecraft.world.level.block.SoundType.SLIME_BLOCK -> "flesh"
+                else -> "stone"
+            }
+        }
+        fun play(key: String, volume: Float) {
+            val sound = com.example.sbwhelldiver.init.ModSounds.EVENTS.getValue(key).get()
+            world.playLocalSound(at.x,at.y,at.z,sound,net.minecraft.sounds.SoundSource.NEUTRAL,volume,1f,false)
+        }
+        play("patriot_step",.65f)
+        play("patriot_step_$material",.42f)
+    }
+
     fun tick(e: PatriotEntity) {
         val p = e.position()
         val prior = last
@@ -34,6 +64,7 @@ class PatriotGait {
         val turn = Mth.wrapDegrees(e.yRot-yaw)
         yaw = e.yRot
         if (prior == null || prior.distanceToSqr(p)>4.0) {
+            lifted.fill(false)
             ground.fill(p.y)
             return
         }
@@ -71,7 +102,17 @@ class PatriotGait {
         for (side in 0..1) {
             val j = 1+side*3
             val foot = Vec3(pose[j],0.0,pose[j+2])
-            val floor = floorAt(e,foot) ?: p.y
+            val surface = floorAt(e,foot)
+            val floor = surface ?: p.y
+            if (next == 10 || e.isWreck || e.limb(side+2) <= 0) {
+                lifted[side] = false
+            } else if (pose[j+1] > .12) {
+                lifted[side] = true
+            } else if (lifted[side] && pose[j+1] <= .045 && surface != null) {
+                lifted[side] = false
+                val at = p.add(foot.yRot(-yaw*Mth.DEG_TO_RAD))
+                step(e, Vec3(at.x, surface, at.z))
+            }
             val lead = local.normalize().scale(.60)
             val toe = floorAt(e,foot.add(lead)) ?: floor
             val landing = if (pose[j+1] > .08) floorAt(e,foot.add(lead.scale(1.65))) else null

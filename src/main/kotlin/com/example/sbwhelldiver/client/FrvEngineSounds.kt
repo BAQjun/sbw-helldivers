@@ -129,9 +129,14 @@ object FrvEngineSounds {
             stale
         }
         BastionSounds.prune(client)
+        PatriotServo.prune(client)
         if (level == null || client.isPaused) return
         val checkChannels = level.gameTime % 20L == 0L
         for (vehicle in level.entitiesForRendering()) {
+            if (vehicle is com.example.sbwhelldiver.entity.PatriotEntity) {
+                PatriotServo.update(client, vehicle)
+                continue
+            }
             if (vehicle is com.example.sbwhelldiver.entity.BastionEntity) {
                 BastionSounds.update(client, vehicle, checkChannels)
                 continue
