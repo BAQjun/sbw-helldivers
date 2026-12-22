@@ -74,8 +74,8 @@ object TacticalTerminalOffers {
         offer(TerminalCategory.VEHICLE, "frv_flamer", 250, 75, 3),
         offer(TerminalCategory.VEHICLE, "bastion", 350, 95, 6),
         offer(TerminalCategory.VEHICLE, "storm", 350, 95, 6),
-        offer(TerminalCategory.VEHICLE, "patriot", 350, 95, 6),
-        offer(TerminalCategory.VEHICLE, "emancipator", 350, 95, 6),
+        offer(TerminalCategory.VEHICLE, "patriot", 450, 130, 12),
+        offer(TerminalCategory.VEHICLE, "emancipator", 450, 130, 12),
     ).sortedWith(compareBy({ it.cost.superSample }, { it.cost.rare }, { it.cost.common }))
     val byId = all.associateBy { it.id }
 }
