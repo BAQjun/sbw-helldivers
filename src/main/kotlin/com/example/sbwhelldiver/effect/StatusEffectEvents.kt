@@ -33,6 +33,10 @@ object StatusEffectEvents {
         (event.entity as? Mob)?.let { mob -> confusedGoals.remove(mob)?.let { mob.goalSelector.removeGoal(it) } }
     }
     @SubscribeEvent fun applicable(event: MobEffectEvent.Applicable) {
+        if (event.entity.vehicle is com.example.sbwhelldiver.entity.PatriotEntity && event.effectInstance?.effect?.`is`(ModEffects.GAS.key!!) == true) {
+            event.result = MobEffectEvent.Applicable.Result.DO_NOT_APPLY
+            return
+        }
         if (event.entity is Player && (event.effectInstance?.effect?.`is`(ModEffects.CONFUSION.key!!) == true || event.effectInstance?.effect?.`is`(ModEffects.PANIC.key!!) == true)) event.result = MobEffectEvent.Applicable.Result.DO_NOT_APPLY
     }
     @SubscribeEvent fun target(event: LivingChangeTargetEvent) {

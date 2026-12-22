@@ -23,8 +23,8 @@ import net.minecraft.tags.DamageTypeTags
 import com.atsuishio.superbwarfare.init.ModDamageTypes
 import com.atsuishio.superbwarfare.tools.OBB
 
-class PatriotRocketEntity(type: EntityType<out com.atsuishio.superbwarfare.entity.projectile.SmallCannonShellEntity>, level: Level) :
-    SentryCannonShellEntity(type, level) {
+class PatriotRocketEntity(type: EntityType<out com.atsuishio.superbwarfare.entity.projectile.SmallRocketEntity>, level: Level) :
+    SentryRocketEntity(type, level) {
     override val innerBlastRadius get() = 1.0
     init {
         setDamage(200f)
@@ -176,7 +176,64 @@ class PatriotEntity(type: EntityType<*>, level: Level) : VehicleEntity(type, lev
             obb.getOrNull(i)?.getOBB()?.setExtents(Vector3d())
     }
 
+    // SBW normally processes passenger damage before it dismounts the crew.
+    override fun destroy() {
+        if (level() !is ServerLevel || destructionStarted) return
+        destructionStarted = true
+        isWreck = true
+        val pilot = getNthEntity(0) as? net.minecraft.server.level.ServerPlayer
+        if (pilot != null && pilot.isAlive) ejectPilot(pilot)
+        super.destroy()
+    }
+
+    private var destructionStarted = false
+
+    private fun ejectPilot(pilot: net.minecraft.server.level.ServerPlayer) {
+        val world = level()
+        val hatch = position().add(0.0,2.0,0.0)
+        val back = Vec3.directionFromRotation(0f,yRot+180f)
+        val side = Vec3.directionFromRotation(0f,yRot+90f)
+        pilot.stopRiding()
+        // Prefer the rear hatch, then either rear quarter. Leave the normal
+        // dismount untouched if every route is blocked.
+        for (distance in doubleArrayOf(3.5,2.65,2.2)) {
+            for (offset in doubleArrayOf(0.0,-1.2,1.2)) {
+                for (rise in doubleArrayOf(0.0,.6,-.75)) {
+                    val exit = hatch.add(back.scale(distance)).add(side.scale(offset)).add(0.0,rise,0.0)
+                    val box = pilot.getDimensions(net.minecraft.world.entity.Pose.STANDING).makeBoundingBox(exit)
+                    if (!world.worldBorder.isWithinBounds(box) || !world.noCollision(pilot,box)) continue
+                    if (world.clip(net.minecraft.world.level.ClipContext(hatch,exit,
+                            net.minecraft.world.level.ClipContext.Block.COLLIDER,
+                            net.minecraft.world.level.ClipContext.Fluid.NONE,this)).type !=
+                        net.minecraft.world.phys.HitResult.Type.MISS) continue
+                    pilot.teleportTo(exit.x,exit.y,exit.z)
+                    pilot.deltaMovement = back.scale(.42).add(0.0,.23,0.0)
+                    pilot.hurtMarked = true
+                    pilot.fallDistance = 0f
+                    return
+                }
+            }
+        }
+    }
+
+    private var lastGasTick = Long.MIN_VALUE
+    private var gasTicks = 0
+
+    // One exposure clock per chassis, even where different gas sources overlap.
+    fun exposeToGas() {
+        val server = level() as? ServerLevel ?: return
+        val now = server.gameTime
+        if (isWreck || !isAlive || health <= 0f || lastGasTick == now) return
+        if (lastGasTick != now - 1) gasTicks = 0
+        lastGasTick = now
+        if (++gasTicks < com.example.sbwhelldiver.effect.GasEffect.INTERVAL) return
+        gasTicks = 0
+        super.onHurt(com.example.sbwhelldiver.effect.GasEffect.DAMAGE, null, true)
+        if (health <= 0f && !isWreck && !isRemoved) destroy()
+    }
+
     override fun hurt(source: DamageSource, amount: Float): Boolean {
+        if (source.`is`(DamageTypeTags.IS_FIRE)) return false
         val prev = struck
         struck = if (level().isClientSide || isWreck) null else aimedLimb(source)
         val i = struck
@@ -226,6 +283,8 @@ class PatriotEntity(type: EntityType<*>, level: Level) : VehicleEntity(type, lev
             return
         }
         val server = level() as? ServerLevel ?: return
+        val pilot = getNthEntity(0) as? Player
+        if (pilot != null) pilot.removeEffect(com.example.sbwhelldiver.init.ModEffects.GAS)
         val player = trigger?.takeIf { it === getNthEntity(0) && it.isAlive && !it.isSpectator && server.gameTime <= expiry && !isWreck }
         if (player == null) trigger = null
         cooldown = if (cooldown > 0) cooldown-3 else 0

@@ -7,7 +7,9 @@ import net.minecraft.world.entity.EntityType
 import net.minecraft.world.level.Level
 import net.minecraft.world.phys.Vec3
 
-class SentryRocketEntity(type: EntityType<out SmallRocketEntity>, level: Level) : SmallRocketEntity(type, level), StratagemProjectileBlast {
+open class SentryRocketEntity(type: EntityType<out SmallRocketEntity>, level: Level) : SmallRocketEntity(type, level), StratagemProjectileBlast {
+    protected open val innerBlastRadius get() = com.example.sbwhelldiver.config.TurretConfigs.get("rocket_sentry").innerRadius!!.get()
+
     init {
         setDamage(80f)
         setExplosionDamage(20f)
@@ -31,7 +33,7 @@ class SentryRocketEntity(type: EntityType<out SmallRocketEntity>, level: Level) 
     }
 
     override fun explodeStratagem(vec3: Vec3) = SentryExplosion.explode(this, vec3,
-        com.example.sbwhelldiver.config.TurretConfigs.get("rocket_sentry").innerRadius!!.get(), hasExplosionDestroy())
+        innerBlastRadius, hasExplosionDestroy())
     override fun getModelInstance() = ProjectileModelReloadListener.getModel(MODEL)?.createInstance()
 
     companion object {
