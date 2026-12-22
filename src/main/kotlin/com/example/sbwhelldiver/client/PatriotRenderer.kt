@@ -13,7 +13,8 @@ import kotlin.math.*
 class PatriotRenderer(context: EntityRendererProvider.Context) : EntityRenderer<PatriotEntity>(context) {
     override fun getTextureLocation(entity: PatriotEntity) = BeaconModel.WHITE
     override fun render(entity: PatriotEntity, yaw: Float, t: Float, pose: PoseStack, buffers: MultiBufferSource, light: Int) {
-        fun draw(name: String) = MachineMesh.drawNode("patriot",name,pose,buffers,light)
+        val mesh = if (entity.emancipator) "emancipator" else "patriot"
+        fun draw(name: String) = MachineMesh.drawNode(mesh,name,pose,buffers,light)
         val gait = entity.gait
         val bob = gait.sample(0,t)
         val lean = gait.lean(t)
@@ -25,7 +26,7 @@ class PatriotRenderer(context: EntityRendererProvider.Context) : EntityRenderer<
         val mc = net.minecraft.client.Minecraft.getInstance()
         if (mc.player?.vehicle !== entity || !mc.options.cameraType.isFirstPerson || ShaderPackCompat.shadowPass()) {
             draw("hull")
-            MachineMesh.drawNode("patriot","patriot_lamps_armed_light",pose,buffers,light,
+            MachineMesh.drawNode(mesh,"patriot_lamps_armed_light",pose,buffers,light,
                 armedGlow = !entity.isWreck && !ShaderPackCompat.shadowPass())
         }
         pose.translate(0.0,3.28,-.43)
@@ -33,14 +34,16 @@ class PatriotRenderer(context: EntityRendererProvider.Context) : EntityRenderer<
         pose.translate(0.0,-3.28,.43)
         if (entity.limb(0)>0) {
             draw("launcher")
-            for (i in 1..entity.rockets) draw("muzzle_"+i.toString().padStart(2,'0')+"_scale")
+            if (!entity.emancipator) for (i in 1..entity.rockets) draw("muzzle_"+i.toString().padStart(2,'0')+"_scale")
         }
         if (entity.limb(1)>0) {
             draw("gun")
-            pose.translate(-1.38,2.75,0.0)
-            pose.mulPose(Axis.ZP.rotationDegrees(entity.rotor(t)))
-            pose.translate(1.38,-2.75,0.0)
-            draw("spin")
+            if (!entity.emancipator) {
+                pose.translate(-1.38,2.75,0.0)
+                pose.mulPose(Axis.ZP.rotationDegrees(entity.rotor(t)))
+                pose.translate(1.38,-2.75,0.0)
+                draw("spin")
+            }
         }
         pose.popPose()
 

@@ -126,7 +126,7 @@ class PelicanDeliveryRenderer(context: EntityRendererProvider.Context) : EntityR
         if (entity.hasCargo) {
             pose.pushPose()
             pose.translate(0.0, -entity.cargoDrop, 0.0)
-            MachineMesh.draw(if (entity.patriotCargo) "patriot" else if (entity.stormCargo) "storm" else if (entity.bastionCargo) "bastion" else if (entity.flamerCargo) "frv_flamer" else if (entity.supplyCargo) "frv_supply" else "frv", if (entity.supplyCargo) "transport" else "", 0f, pose, buffers, light,
+            MachineMesh.draw(if (entity.emancipatorCargo) "emancipator" else if (entity.patriotCargo) "patriot" else if (entity.stormCargo) "storm" else if (entity.bastionCargo) "bastion" else if (entity.flamerCargo) "frv_flamer" else if (entity.supplyCargo) "frv_supply" else "frv", if (entity.supplyCargo) "transport" else "", 0f, pose, buffers, light,
                 hiddenNodeNames = setOf("gauge_red"))
             pose.popPose()
         }

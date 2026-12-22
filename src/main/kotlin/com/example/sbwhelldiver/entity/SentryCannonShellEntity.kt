@@ -94,3 +94,13 @@ open class SentryCannonShellEntity(type: EntityType<out SmallCannonShellEntity>,
         discard()
     }
 }
+
+class EmancipatorShellEntity(type: EntityType<out SmallCannonShellEntity>, level: Level) :
+    SentryCannonShellEntity(type, level) {
+    override val innerBlastRadius get() = 1.5
+    init {
+        setDamage(50f)
+        setExplosionDamage(25f)
+        setExplosionRadius(4.5f)
+    }
+}

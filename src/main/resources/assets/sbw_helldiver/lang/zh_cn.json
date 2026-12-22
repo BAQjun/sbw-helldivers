@@ -447,5 +447,9 @@
   "key.sbw_helldiver.frv_fire_rate": "切换 FRV 重机枪射速",
   "entity.sbw_helldiver.patriot": "“爱国者”外骨骼装甲",
   "item.sbw_helldiver.patriot_stratagem": "“爱国者”外骨骼装甲",
-  "stratagem.sbw_helldiver.patriot": "“爱国者”外骨骼装甲"
+  "stratagem.sbw_helldiver.patriot": "“爱国者”外骨骼装甲",
+  "entity.sbw_helldiver.emancipator": "“解放者”外骨骼装甲",
+  "entity.sbw_helldiver.emancipator_shell": "解放者机炮弹",
+  "stratagem.sbw_helldiver.emancipator": "“解放者”外骨骼装甲",
+  "item.sbw_helldiver.emancipator_stratagem": "“解放者”外骨骼装甲"
 }

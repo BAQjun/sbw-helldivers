@@ -69,7 +69,7 @@ object SentryExplosion {
             projectile is Eagle500kgBombEntity -> Variant.EAGLE_500KG
             outer <= 0.0 || projectile.getExplosionDamage() <= 0f -> null
             projectile is EagleNapalmBombEntity -> Variant.NAPALM_IMPACT
-            projectile.type === ModEntities.SENTRY_CANNON_SHELL.get() ||
+            (projectile.type === ModEntities.SENTRY_CANNON_SHELL.get() || projectile is EmancipatorShellEntity) ||
                 projectile is SentryRocketEntity || projectile is Eagle110mmRocketEntity -> Variant.CANNON_IMPACT
             projectile.type === ModEntities.MORTAR_SHELL.get() -> Variant.MORTAR_IMPACT
             projectile is EagleBombEntity || projectile is Orbital120ShellEntity -> Variant.BOMB_IMPACT

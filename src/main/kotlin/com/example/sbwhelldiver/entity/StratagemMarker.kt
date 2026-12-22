@@ -236,7 +236,8 @@ class StratagemMarker(type: EntityType<*>, level: Level) : Entity(type, level) {
                 (dropTypeId?.path ?: entityData.get(STRATAGEM)) == "frv_flamer",
                 (dropTypeId?.path ?: entityData.get(STRATAGEM)) == "bastion",
                 (dropTypeId?.path ?: entityData.get(STRATAGEM)) == "storm",
-                (dropTypeId?.path ?: entityData.get(STRATAGEM)) == "patriot")
+                (dropTypeId?.path ?: entityData.get(STRATAGEM)) == "patriot",
+                (dropTypeId?.path ?: entityData.get(STRATAGEM)) == "emancipator")
             if (flight == null || !world.addFreshEntity(flight)) {
                 cancelFrv()
                 return

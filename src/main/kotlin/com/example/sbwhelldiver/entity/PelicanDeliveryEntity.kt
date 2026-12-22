@@ -50,6 +50,7 @@ class PelicanDeliveryEntity(type: EntityType<*>, level: Level) : Entity(type, le
     val bastionCargo get() = entityData.get(BASTION)
     val stormCargo get() = entityData.get(STORM)
     val patriotCargo get() = entityData.get(PATRIOT)
+    val emancipatorCargo get() = entityData.get(EMANCIPATOR)
     val cargoDrop get() = if (patriotCargo) 4.05 else if (bastionCargo) 3.42 else CARGO_DROP
     val hasCargo get() = !entityData.get(RELEASED)
     val departureStart get() = entityData.get(DEPARTURE_START)
@@ -142,6 +143,7 @@ class PelicanDeliveryEntity(type: EntityType<*>, level: Level) : Entity(type, le
         builder.define(BASTION, false)
         builder.define(STORM, false)
         builder.define(PATRIOT, false)
+        builder.define(EMANCIPATOR, false)
         builder.define(FLIGHT_START, 0L)
         builder.define(DEPARTURE_START, -1L)
         builder.define(CLAMP_START, -1L)
@@ -291,7 +293,7 @@ class PelicanDeliveryEntity(type: EntityType<*>, level: Level) : Entity(type, le
     override fun shouldRenderAtSqrDistance(distance: Double) = distance < 320.0 * 320.0
 
     private fun dropVehicle(world: ServerLevel, release: Vec3): Boolean {
-        val frv = (if (patriotCargo) ModEntities.PATRIOT.get() else if (stormCargo) ModEntities.STORM.get() else if (bastionCargo) ModEntities.BASTION.get() else if (flamerCargo) ModEntities.FRV_FLAMER.get() else if (supplyCargo) ModEntities.FRV_SUPPLY.get() else ModEntities.FRV.get()).create(world) ?: return false
+        val frv = (if (emancipatorCargo) ModEntities.EMANCIPATOR.get() else if (patriotCargo) ModEntities.PATRIOT.get() else if (stormCargo) ModEntities.STORM.get() else if (bastionCargo) ModEntities.BASTION.get() else if (flamerCargo) ModEntities.FRV_FLAMER.get() else if (supplyCargo) ModEntities.FRV_SUPPLY.get() else ModEntities.FRV.get()).create(world) ?: return false
         frv.moveTo(release.x, release.y, release.z, yRot, 0f)
         frv.health = frv.getMaxHealth()
         if (frv is FrvEntity && supplyCargo) frv.beginRoofDeployment()
@@ -315,6 +317,7 @@ class PelicanDeliveryEntity(type: EntityType<*>, level: Level) : Entity(type, le
         entityData.set(BASTION, tag.getBoolean("BastionCargo"))
         entityData.set(STORM, tag.getBoolean("StormCargo"))
         entityData.set(PATRIOT, tag.getBoolean("PatriotCargo"))
+        entityData.set(EMANCIPATOR, tag.getBoolean("EmancipatorCargo"))
         if (tag.hasUUID("Deployer")) deployer = tag.getUUID("Deployer")
         ingressDistance = tag.getDouble("IngressDistance")
         resolved = tag.getBoolean("Resolved")
@@ -340,6 +343,7 @@ class PelicanDeliveryEntity(type: EntityType<*>, level: Level) : Entity(type, le
         tag.putBoolean("BastionCargo", bastionCargo)
         tag.putBoolean("StormCargo", stormCargo)
         tag.putBoolean("PatriotCargo", patriotCargo)
+        tag.putBoolean("EmancipatorCargo", emancipatorCargo)
         deployer?.let { tag.putUUID("Deployer", it) }
         tag.putDouble("IngressDistance", ingressDistance)
         tag.putBoolean("Resolved", resolved)
@@ -352,7 +356,7 @@ class PelicanDeliveryEntity(type: EntityType<*>, level: Level) : Entity(type, le
 
     companion object {
         const val STRATAGEM_ID = "fast_recon_vehicle"
-        fun isVehicle(id: String) = id == STRATAGEM_ID || id == "frv_supply" || id == "frv_flamer" || id == "bastion" || id == "storm" || id == "patriot"
+        fun isVehicle(id: String) = id == STRATAGEM_ID || id == "frv_supply" || id == "frv_flamer" || id == "bastion" || id == "storm" || id == "patriot" || id == "emancipator"
         private const val APPROACH_TICKS = 134
         private const val MIN_HOVER_TICKS = 54
         private const val CLAMP_TICKS = 60 // The extracted frv_releases clip is three seconds long.
@@ -384,6 +388,7 @@ class PelicanDeliveryEntity(type: EntityType<*>, level: Level) : Entity(type, le
         private val BASTION = SynchedEntityData.defineId(PelicanDeliveryEntity::class.java, EntityDataSerializers.BOOLEAN)
         private val STORM = SynchedEntityData.defineId(PelicanDeliveryEntity::class.java, EntityDataSerializers.BOOLEAN)
         private val PATRIOT = SynchedEntityData.defineId(PelicanDeliveryEntity::class.java, EntityDataSerializers.BOOLEAN)
+        private val EMANCIPATOR = SynchedEntityData.defineId(PelicanDeliveryEntity::class.java, EntityDataSerializers.BOOLEAN)
         private val FLIGHT_START = SynchedEntityData.defineId(PelicanDeliveryEntity::class.java, EntityDataSerializers.LONG)
         private val DEPARTURE_START = SynchedEntityData.defineId(PelicanDeliveryEntity::class.java, EntityDataSerializers.LONG)
         private val CLAMP_START = SynchedEntityData.defineId(PelicanDeliveryEntity::class.java, EntityDataSerializers.LONG)
@@ -391,7 +396,7 @@ class PelicanDeliveryEntity(type: EntityType<*>, level: Level) : Entity(type, le
         private val CANNON_YAW = SynchedEntityData.defineId(PelicanDeliveryEntity::class.java, EntityDataSerializers.FLOAT)
         private val CANNON_PITCH = SynchedEntityData.defineId(PelicanDeliveryEntity::class.java, EntityDataSerializers.FLOAT)
 
-        fun prepare(world: ServerLevel, beacon: Vec3, heading: Float, deployer: UUID?, supply: Boolean = false, flamer: Boolean = false, bastion: Boolean = false, storm: Boolean = false, patriot: Boolean = false): PelicanDeliveryEntity? {
+        fun prepare(world: ServerLevel, beacon: Vec3, heading: Float, deployer: UUID?, supply: Boolean = false, flamer: Boolean = false, bastion: Boolean = false, storm: Boolean = false, patriot: Boolean = false, emancipator: Boolean = false): PelicanDeliveryEntity? {
             val center = BlockPos.containing(beacon)
             val offsets = (-16..16 step 2).flatMap { dx -> (-16..16 step 2).map { dz -> dx to dz } }
                 .filter { (dx, dz) -> dx * dx + dz * dz <= 16 * 16 }
@@ -403,7 +408,7 @@ class PelicanDeliveryEntity(type: EntityType<*>, level: Level) : Entity(type, le
                 val top = world.getHeight(Heightmap.Types.MOTION_BLOCKING, pos.x, pos.z)
                 if (abs(top - beacon.y) > 8 || top + ceil(APPROACH_HEIGHT).toInt() >= world.maxBuildHeight) continue
                 val ground = Vec3(pos.x + .5, top.toDouble(), pos.z + .5)
-                if (!fitsCargo(world, ground, large = bastion || storm, walker = patriot)) continue
+                if (!fitsCargo(world, ground, large = bastion || storm, walker = patriot || emancipator)) continue
                 for (distance in listOf(INGRESS_DISTANCE, 176.0, 128.0, 96.0, 64.0, 32.0)) {
                     for (bearing in listOf(heading, heading + 90f, heading - 90f, heading + 180f)) {
                         if (!routeClear(world, ground, bearing, distance, true, terrain) ||
@@ -414,7 +419,8 @@ class PelicanDeliveryEntity(type: EntityType<*>, level: Level) : Entity(type, le
                             entityData.set(FLAMER, flamer)
                             entityData.set(BASTION, bastion || storm)
                             entityData.set(STORM, storm)
-                            entityData.set(PATRIOT, patriot)
+                            entityData.set(PATRIOT, patriot || emancipator)
+                            entityData.set(EMANCIPATOR, emancipator)
                             configure(ground, bearing, distance)
                         }
                     }

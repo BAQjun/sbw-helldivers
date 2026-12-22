@@ -16,6 +16,7 @@ object StratagemCooldownConfig {
         "bastion" to 480.0,
         "storm" to 480.0,
         "patriot" to 600.0,
+        "emancipator" to 600.0,
         "hellbomb_backpack" to 300.0,
         "c4_backpack" to 480.0,
         "supply_backpack" to 480.0,
@@ -64,7 +65,7 @@ object StratagemCooldownConfig {
                 .defineInRange("cooldownSeconds", upgradedSeconds(id, base), 0.0, 86400.0)
             if (id.startsWith("eagle_")) uses[id] = builder.comment("独立使用次数；一次重新武装补满所有飞鹰。Uses per rearm, independent for each Eagle stratagem.")
                 .defineInRange("uses", com.example.sbwhelldiver.entity.EagleAttack.fromId(id).defaultUses, 1, 1000)
-            if (id == "patriot") uses[id] = builder.defineInRange("uses", 2, 1, 1000)
+            if (id == "patriot" || id == "emancipator") uses[id] = builder.defineInRange("uses", 2, 1, 1000)
             if(id=="orbital_laser") uses[id]=builder.comment("每位玩家的持久使用次数；关闭冷却可恢复次数。Persistent uses per player; disabling cooldown restores uses.").defineInRange("uses",3,1,1000)
             builder.pop()
         }
