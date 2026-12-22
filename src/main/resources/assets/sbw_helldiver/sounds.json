@@ -10347,5 +10347,161 @@
         "attenuation_distance": 64
       }
     ]
+  },
+  "emancipator_kick": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:vehicles/emancipator/260125392",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "sbw_helldiver:vehicles/emancipator/407687855",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "sbw_helldiver:vehicles/emancipator/816172246",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "sbw_helldiver:vehicles/emancipator/386699084",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "sbw_helldiver:vehicles/emancipator/539166127",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "sbw_helldiver:vehicles/emancipator/662759502",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "emancipator_mech": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:vehicles/emancipator/666000130",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "sbw_helldiver:vehicles/emancipator/891973340",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "sbw_helldiver:vehicles/emancipator/640606470",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "sbw_helldiver:vehicles/emancipator/858271035",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "sbw_helldiver:vehicles/emancipator/789524327",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "sbw_helldiver:vehicles/emancipator/1062854911",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "sbw_helldiver:vehicles/emancipator/567398501",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "sbw_helldiver:vehicles/emancipator/399599120",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "sbw_helldiver:vehicles/emancipator/713403673",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "emancipator_supersonic": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:vehicles/emancipator/791363838",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "sbw_helldiver:vehicles/emancipator/146302657",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "sbw_helldiver:vehicles/emancipator/465438923",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "sbw_helldiver:vehicles/emancipator/4128631",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "sbw_helldiver:vehicles/emancipator/524950127",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "emancipator_transient_close": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:vehicles/emancipator/439872554",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "sbw_helldiver:vehicles/emancipator/619641616",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "sbw_helldiver:vehicles/emancipator/112390178",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "sbw_helldiver:vehicles/emancipator/251494329",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "sbw_helldiver:vehicles/emancipator/490782126",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "sbw_helldiver:vehicles/emancipator/861992546",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "sbw_helldiver:vehicles/emancipator/674684472",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "emancipator_report": {
+    "sounds": [
+      {
+        "name": "sbw_helldiver:vehicles/emancipator/870913540",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "sbw_helldiver:vehicles/emancipator/645737711",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "sbw_helldiver:vehicles/emancipator/80167753",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "sbw_helldiver:vehicles/emancipator/174987865",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "sbw_helldiver:vehicles/emancipator/112775084",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "sbw_helldiver:vehicles/emancipator/344560660",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "sbw_helldiver:vehicles/emancipator/505055181",
+        "attenuation_distance": 64
+      }
+    ]
   }
 }

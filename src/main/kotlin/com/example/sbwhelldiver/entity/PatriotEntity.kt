@@ -38,6 +38,7 @@ class PatriotEntity(type: EntityType<*>, level: Level) : VehicleEntity(type, lev
         private fun intField() = SynchedEntityData.defineId(PatriotEntity::class.java, EntityDataSerializers.INT)
         private val ROCKETS = intField()
         private val AMMO = intField()
+        private val CANNON_LAYERS = arrayOf("emancipator_report", "emancipator_kick", "emancipator_mech", "emancipator_supersonic", "emancipator_transient_close")
         private val SPIN = intField()
         private val PITCH = intField()
         private val STOMP = intField()
@@ -48,14 +49,17 @@ class PatriotEntity(type: EntityType<*>, level: Level) : VehicleEntity(type, lev
 
     override fun defineSynchedData() {
         super.defineSynchedData()
-        entityData.define(ROCKETS,14)
-        entityData.define(AMMO,1350)
+        entityData.define(ROCKETS,leftCapacity)
+        entityData.define(AMMO,rightCapacity)
         entityData.define(SPIN,0)
         entityData.define(PITCH,0)
         entityData.define(STOMP,0)
         for (i in LIMBS.indices) entityData.define(LIMBS[i], if (i < 2) 120f else 90f)
     }
 
+    val emancipator get() = type === ModEntities.EMANCIPATOR.get()
+    val leftCapacity get() = if (emancipator) 100 else 14
+    val rightCapacity get() = if (emancipator) 100 else 1350
     val rockets get() = entityData.get(ROCKETS)
     val rounds get() = entityData.get(AMMO)
     fun limb(i: Int) = entityData.get(LIMBS[i])
@@ -105,7 +109,46 @@ class PatriotEntity(type: EntityType<*>, level: Level) : VehicleEntity(type, lev
     private fun cockpit(t: Float) = point(t, 0.0, 3.27 + gait.sample(0,t), .28)
     private enum class Arm(val speed: Float, val offset: Vec3) {
         ROCKET(5f, Vec3(1.38, 0.0, 1.13)),
-        GUN(14f, Vec3(-1.38, -.53, 1.9))
+        GUN(14f, Vec3(-1.38, -.53, 1.9)),
+        LEFT_TOP(7.5f, Vec3(1.71, -.547, 2.0)),
+        LEFT_BOTTOM(7.5f, Vec3(1.71, -.900, 2.0)),
+        RIGHT_TOP(7.5f, Vec3(-1.71, -.561, 2.0)),
+        RIGHT_BOTTOM(7.5f, Vec3(-1.71, -.914, 2.0))
+    }
+
+    private fun weapon(left: Boolean): Arm {
+        if (!emancipator) return if (left) Arm.ROCKET else Arm.GUN
+        return if (left) {
+            if (rockets % 2 == 0) Arm.LEFT_TOP else Arm.LEFT_BOTTOM
+        } else if (rounds % 2 == 0) Arm.RIGHT_TOP else Arm.RIGHT_BOTTOM
+    }
+
+    // 175 RPM = 48/7 ticks per shot. Carry the remainder only while held.
+    private val cannonDelay = IntArray(2)
+    private fun fireCannons(server: ServerLevel, player: Player?) {
+        var target: Vec3? = null
+        for (side in 0..1) {
+            val left = side == 0
+            val remaining = if (left) rockets else rounds
+            if (cannonDelay[side] > 0) cannonDelay[side] -= 7
+            if (player == null || !(if (left) launch else fire) || remaining <= 0 || limb(side) <= 0) {
+                cannonDelay[side] = maxOf(0, cannonDelay[side])
+                continue
+            }
+            if (cannonDelay[side] > 0) continue
+            val shell = ModEntities.EMANCIPATOR_SHELL.get().create(server) ?: continue
+            val arm = weapon(left)
+            val (tip, d) = shot(arm, 1f, target ?: zero(1f, shoulderAim).also { target = it })
+            shell.owner = player
+            shell.setPos(tip.x, tip.y, tip.z)
+            shell.setCustomGravity(.01f)
+            shell.shoot(d.x, d.y, d.z, arm.speed, 0f)
+            if (!server.addFreshEntity(shell)) continue
+            cannonDelay[side] = 48 + cannonDelay[side]
+            entityData.set(if (left) ROCKETS else AMMO, remaining - 1)
+            for (layer in CANNON_LAYERS) sound(server, tip, layer, .31f)
+            server.sendParticles(ParticleTypes.FLAME, tip.x, tip.y, tip.z, 5, .045, .045, .045, .05)
+        }
     }
 
     private data class Shot(val tip: Vec3, val direction: Vec3, val zero: Vec3)
@@ -117,7 +160,7 @@ class PatriotEntity(type: EntityType<*>, level: Level) : VehicleEntity(type, lev
         val range = 96.0
         val distance = start.distanceTo(EmplacementAimTrace.trace(this, start, axis, range))
         // Do not turn either arm backwards when the cockpit touches a wall.
-        return start.add(axis.scale(if (distance >= range - .0001) 24.0 else maxOf(3.0, distance)))
+        return start.add(axis.scale(if (distance >= range - .0001) (if (emancipator) 20.0 else 24.0) else maxOf(3.0, distance)))
     }
 
     private fun shot(arm: Arm, t: Float, target: Vec3): Shot {
@@ -137,7 +180,7 @@ class PatriotEntity(type: EntityType<*>, level: Level) : VehicleEntity(type, lev
 
     fun reticlePoint(t: Float, rocketRequested: Boolean): Vec3 {
         val rocket = rockets > 0 && limb(0) > 0
-        val arm = if (rocket && (rocketRequested || rounds == 0 || limb(1) <= 0)) Arm.ROCKET else Arm.GUN
+        val arm = weapon(rocket && (rocketRequested || rounds == 0 || limb(1) <= 0))
         val shot = shot(arm,t,zero(t,rearCamera()))
         var pos = shot.tip
         var velocity = shot.direction.scale(arm.speed.toDouble())
@@ -316,6 +359,7 @@ class PatriotEntity(type: EntityType<*>, level: Level) : VehicleEntity(type, lev
             sound(server,position(),"patriot_servo_stop",.22f)
         }
         lastElevation = pitch
+        if (emancipator) return fireCannons(server, player)
         val before = entityData.get(SPIN)
         val spinning = fire && player != null && rounds > 0 && limb(1)>0
         val spin = (before + if (spinning) 1 else -1).coerceIn(0,20)
@@ -375,8 +419,8 @@ class PatriotEntity(type: EntityType<*>, level: Level) : VehicleEntity(type, lev
 
     override fun readAdditionalSaveData(tag: CompoundTag) {
         super.readAdditionalSaveData(tag)
-        if (tag.contains("PatriotRounds")) entityData.set(AMMO,tag.getInt("PatriotRounds").coerceIn(0,1350))
-        if (tag.contains("PatriotRockets")) entityData.set(ROCKETS,tag.getInt("PatriotRockets").coerceIn(0,14))
+        if (tag.contains("PatriotRounds")) entityData.set(AMMO,tag.getInt("PatriotRounds").coerceIn(0,rightCapacity))
+        if (tag.contains("PatriotRockets")) entityData.set(ROCKETS,tag.getInt("PatriotRockets").coerceIn(0,leftCapacity))
         for (i in KEYS.indices) if (tag.contains(KEYS[i])) entityData.set(LIMBS[i],tag.getFloat(KEYS[i]).coerceIn(0f,if(i<2)120f else 90f))
     }
     override fun hasEnergyStorage() = false

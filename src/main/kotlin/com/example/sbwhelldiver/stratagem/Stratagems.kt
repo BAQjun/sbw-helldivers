@@ -34,6 +34,7 @@ object Stratagems {
         StratagemDefinition("bastion", listOf(LEFT, DOWN, RIGHT, DOWN, LEFT, DOWN, UP, DOWN), StratagemCategory.BLUE),
         StratagemDefinition("storm", listOf(LEFT, DOWN, RIGHT, DOWN, LEFT, DOWN, UP, LEFT, RIGHT), StratagemCategory.BLUE),
         StratagemDefinition("patriot", listOf(LEFT, DOWN, RIGHT, UP, LEFT, DOWN, DOWN), StratagemCategory.BLUE),
+        StratagemDefinition("emancipator", listOf(LEFT, DOWN, RIGHT, UP, LEFT, DOWN, UP), StratagemCategory.BLUE),
         StratagemDefinition("mini_missile_silo", listOf(DOWN, UP, RIGHT, DOWN, DOWN), StratagemCategory.BLUE),
         StratagemDefinition("orbital_gas_strike",listOf(RIGHT,RIGHT,DOWN,RIGHT),StratagemCategory.RED),
         StratagemDefinition("orbital_ems_strike",listOf(RIGHT,RIGHT,LEFT,DOWN),StratagemCategory.RED),

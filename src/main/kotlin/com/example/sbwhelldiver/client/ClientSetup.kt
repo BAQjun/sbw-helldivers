@@ -116,6 +116,7 @@ object ClientSetup {
         event.registerEntityRenderer(ModEntities.BASTION.get(), ::BastionRenderer)
         event.registerEntityRenderer(ModEntities.STORM.get(), ::BastionRenderer)
         event.registerEntityRenderer(ModEntities.PATRIOT.get(), ::PatriotRenderer)
+        event.registerEntityRenderer(ModEntities.EMANCIPATOR.get(), ::PatriotRenderer)
         event.registerEntityRenderer(ModEntities.PELICAN_DELIVERY.get(), ::PelicanDeliveryRenderer)
         event.registerEntityRenderer(ModEntities.SILO_MISSILE.get(), ::SiloMissileRenderer)
         event.registerEntityRenderer(ModEntities.HELLBOMB.get(), ::HellbombRenderer)
@@ -198,6 +199,8 @@ object ClientSetup {
         event.registerEntityRenderer(ModEntities.SENTRY_ROCKET.get(), ::SentryRocketRenderer)
         event.registerEntityRenderer<com.atsuishio.superbwarfare.entity.projectile.SmallCannonShellEntity>(
             ModEntities.SENTRY_CANNON_SHELL.get(), ::SentryCannonShellRenderer)
+        event.registerEntityRenderer<com.atsuishio.superbwarfare.entity.projectile.SmallCannonShellEntity>(
+            ModEntities.EMANCIPATOR_SHELL.get(), ::SentryCannonShellRenderer)
 
 
         // 飞行中的信标使用闭合三维球体。

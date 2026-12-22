@@ -62,8 +62,8 @@ internal object BastionHud {
         if (walker != null) {
             val missiles = if (walker.limb(0)>0) walker.rockets else 0
             val rounds = if (walker.limb(1)>0) walker.rounds else 0
-            vertical(-1, missiles/14f, missiles*4 < 14, if (walker.limb(0)>0) missiles.toString() else "×", -1)
-            vertical(1, rounds/1350f, rounds*4 < 1350, if (walker.limb(1)>0) "%,d".format(java.util.Locale.ROOT, rounds) else "×", 3)
+            vertical(-1, missiles/walker.leftCapacity.toFloat(), missiles*4 < walker.leftCapacity, if (walker.limb(0)>0) missiles.toString() else "×", if (walker.emancipator) 1 else -1)
+            vertical(1, rounds/walker.rightCapacity.toFloat(), rounds*4 < walker.rightCapacity, if (walker.limb(1)>0) "%,d".format(java.util.Locale.ROOT, rounds) else "×", if (walker.emancipator) 1 else 3)
             pose.popPose()
             return
         }

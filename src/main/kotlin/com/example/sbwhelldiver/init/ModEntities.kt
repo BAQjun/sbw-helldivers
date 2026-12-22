@@ -44,6 +44,10 @@ object ModEntities {
         EntityType.Builder.of({ t, l -> com.example.sbwhelldiver.entity.PatriotEntity(t, l) }, MobCategory.MISC)
             .sized(3.55f, 3.9f).clientTrackingRange(12).updateInterval(1).build("patriot")
     }
+    val EMANCIPATOR = ENTITIES.register("emancipator") {
+        EntityType.Builder.of({ t, l -> com.example.sbwhelldiver.entity.PatriotEntity(t, l) }, MobCategory.MISC)
+            .sized(3.55f, 3.9f).clientTrackingRange(12).updateInterval(1).build("emancipator")
+    }
     val PELICAN_DELIVERY = ENTITIES.register("pelican_delivery") {
         EntityType.Builder.of({ t, l -> com.example.sbwhelldiver.entity.PelicanDeliveryEntity(t, l) }, MobCategory.MISC)
             .sized(10f, 4f).clientTrackingRange(24).updateInterval(1).build("pelican_delivery")
@@ -305,6 +309,11 @@ object ModEntities {
         ENTITIES.register("sentry_cannon_shell") {
             EntityType.Builder.of({ type, level -> com.example.sbwhelldiver.entity.SentryCannonShellEntity(type, level) }, MobCategory.MISC)
                 .sized(0.1f, 0.1f).clientTrackingRange(8).updateInterval(1).build("sentry_cannon_shell")
+        }
+    val EMANCIPATOR_SHELL: RegistryObject<EntityType<com.example.sbwhelldiver.entity.EmancipatorShellEntity>> =
+        ENTITIES.register("emancipator_shell") {
+            EntityType.Builder.of({ type, level -> com.example.sbwhelldiver.entity.EmancipatorShellEntity(type, level) }, MobCategory.MISC)
+                .sized(0.1f, 0.1f).clientTrackingRange(8).updateInterval(1).build("emancipator_shell")
         }
 
     val SENTRY_BULLET: RegistryObject<EntityType<com.atsuishio.superbwarfare.entity.projectile.ProjectileEntity>> =

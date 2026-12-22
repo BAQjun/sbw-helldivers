@@ -54,6 +54,7 @@ object ModCreativeTabs {
                 output.accept(ModItems.BASTION_STRATAGEM.get())
                 output.accept(ModItems.STORM_STRATAGEM.get())
                 output.accept(ModItems.PATRIOT_STRATAGEM.get())
+                output.accept(ModItems.EMANCIPATOR_STRATAGEM.get())
                 output.accept(ModItems.SUPPLY_BACKPACK_STRATAGEM.get())
                 output.accept(ModItems.SUPPLY_BACKPACK.get())
                 output.accept(ModItems.C4_BACKPACK_STRATAGEM.get())

@@ -447,5 +447,9 @@
   "key.sbw_helldiver.frv_fire_rate": "Cycle FRV machine gun fire rate",
   "entity.sbw_helldiver.patriot": "“Patriot” Exosuit",
   "item.sbw_helldiver.patriot_stratagem": "“Patriot” Exosuit",
-  "stratagem.sbw_helldiver.patriot": "“Patriot” Exosuit"
+  "stratagem.sbw_helldiver.patriot": "“Patriot” Exosuit",
+  "entity.sbw_helldiver.emancipator": "“Emancipator” Exosuit",
+  "entity.sbw_helldiver.emancipator_shell": "Emancipator Autocannon Shell",
+  "stratagem.sbw_helldiver.emancipator": "“Emancipator” Exosuit",
+  "item.sbw_helldiver.emancipator_stratagem": "“Emancipator” Exosuit"
 }
