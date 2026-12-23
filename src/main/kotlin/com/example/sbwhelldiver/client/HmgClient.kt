@@ -332,6 +332,13 @@ object HmgClient {
         val isItemBar = id == VanillaGuiLayers.HOTBAR || id == VanillaGuiLayers.SELECTED_ITEM_NAME ||
             (id.namespace == MOD_ID && id.path == "beacon_quick_slot")
         val mc = Minecraft.getInstance()
+        val survivalBar = id == VanillaGuiLayers.PLAYER_HEALTH || id == VanillaGuiLayers.FOOD_LEVEL ||
+            id == VanillaGuiLayers.EXPERIENCE_BAR || id == VanillaGuiLayers.EXPERIENCE_LEVEL
+        if (survivalBar && (walker() != null || tankSeat() in 0..1 ||
+                FrvEntity.isDriving(mc.player) || mountedFrv() != null)) {
+            event.isCanceled = true
+            return
+        }
         if (isItemBar && (walker() != null || tankSeat() in 0..1)) {
             event.isCanceled = true
             return
