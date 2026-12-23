@@ -11,6 +11,7 @@
     "tacz.TaczEntityUtilMixin",
     "tacz.TaczBulletMixin",
     "tacz.GunsmithHitParticleMixin",
+    "tacz.GunsmithPotionMixin",
     "tacz.TaczExplosionMixin",
     "ProjectileImpactAccess",
     "BallisticShieldBlockMixin",

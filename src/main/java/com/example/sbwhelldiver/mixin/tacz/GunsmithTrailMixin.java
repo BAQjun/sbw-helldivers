@@ -13,7 +13,7 @@ public abstract class GunsmithTrailMixin {
     @Inject(method = "onBulletCreate", at = @At("HEAD"), cancellable = true, require = 0)
     private static void helldivers$trail(@org.spongepowered.asm.mixin.injection.Coerce net.minecraftforge.event.entity.EntityEvent event, CallbackInfo ci) {
         if (event.getEntity() instanceof com.example.sbwhelldiver.compat.TaczBulletAccess bullet
-                && bullet.helldivers$blastRadius() > 0 && "zeta:s11".equals(String.valueOf(bullet.helldivers$gunId()))) {
+                && "zeta:s11".equals(String.valueOf(bullet.helldivers$gunId()))) {
             ci.cancel();
         }
     }
