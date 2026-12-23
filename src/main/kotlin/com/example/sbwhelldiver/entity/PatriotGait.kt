@@ -125,7 +125,7 @@ class PatriotGait {
     // target AABB on both pairs of horizontal axes, even on diagonal strides.
     private fun strike(e: PatriotEntity, at: Vec3, active: Boolean) {
         val driver = e.getNthEntity(0) as? Player ?: return
-        if (!driver.isAlive || driver.isSpectator) return
+        if (!e.operational || !driver.isAlive || driver.isSpectator) return
         val angle = e.yRot*Mth.DEG_TO_RAD
         val c = abs(cos(angle.toDouble()))
         val s = abs(sin(angle.toDouble()))

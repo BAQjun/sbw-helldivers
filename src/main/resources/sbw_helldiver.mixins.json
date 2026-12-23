@@ -4,6 +4,7 @@
   "package": "com.example.sbwhelldiver.mixin",
   "compatibilityLevel": "JAVA_17",
   "mixins": [
+    "PatriotDriverAngleMixin",
     "ArmedHellbombSlotMixin",
     "tacz.TaczEntityUtilMixin",
     "tacz.TaczBulletMixin",
