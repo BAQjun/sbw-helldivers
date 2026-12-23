@@ -203,6 +203,7 @@ class PatriotEntity(type: EntityType<*>, level: Level) : VehicleEntity(type, lev
             val shell = ModEntities.EMANCIPATOR_SHELL.get().create(server) ?: continue
             val arm = weapon(left)
             val (tip, d) = shot(arm, 1f, target ?: zero(1f, shoulderAim).also { target = it })
+            shell.emitterId = id
             shell.owner = player
             shell.setPos(tip.x, tip.y, tip.z)
             shell.setCustomGravity(.01f)
@@ -309,39 +310,11 @@ class PatriotEntity(type: EntityType<*>, level: Level) : VehicleEntity(type, lev
         destructionStarted = true
         isWreck = true
         val pilot = getNthEntity(0) as? net.minecraft.server.level.ServerPlayer
-        if (pilot != null && pilot.isAlive) ejectPilot(pilot)
+        if (pilot != null && pilot.isAlive) CrewProtection.eject(this, pilot, 0)
         super.destroy()
     }
 
     private var destructionStarted = false
-
-    private fun ejectPilot(pilot: net.minecraft.server.level.ServerPlayer) {
-        val world = level()
-        val hatch = position().add(0.0,2.0,0.0)
-        val back = Vec3.directionFromRotation(0f,yRot+180f)
-        val side = Vec3.directionFromRotation(0f,yRot+90f)
-        pilot.stopRiding()
-        // Prefer the rear hatch, then either rear quarter. Leave the normal
-        // dismount untouched if every route is blocked.
-        for (distance in doubleArrayOf(3.5,2.65,2.2)) {
-            for (offset in doubleArrayOf(0.0,-1.2,1.2)) {
-                for (rise in doubleArrayOf(0.0,.6,-.75)) {
-                    val exit = hatch.add(back.scale(distance)).add(side.scale(offset)).add(0.0,rise,0.0)
-                    val box = pilot.getDimensions(net.minecraft.world.entity.Pose.STANDING).makeBoundingBox(exit)
-                    if (!world.worldBorder.isWithinBounds(box) || !world.noCollision(pilot,box)) continue
-                    if (world.clip(net.minecraft.world.level.ClipContext(hatch,exit,
-                            net.minecraft.world.level.ClipContext.Block.COLLIDER,
-                            net.minecraft.world.level.ClipContext.Fluid.NONE,this)).type !=
-                        net.minecraft.world.phys.HitResult.Type.MISS) continue
-                    pilot.teleportTo(exit.x,exit.y,exit.z)
-                    pilot.deltaMovement = back.scale(.42).add(0.0,.23,0.0)
-                    pilot.hurtMarked = true
-                    pilot.fallDistance = 0f
-                    return
-                }
-            }
-        }
-    }
 
     private var lastGasTick = Long.MIN_VALUE
     private var gasTicks = 0
@@ -465,6 +438,7 @@ class PatriotEntity(type: EntityType<*>, level: Level) : VehicleEntity(type, lev
         if (rocketReady) {
             val shell = ModEntities.PATRIOT_ROCKET.get().create(server) ?: return
             val (tip,d) = shot(Arm.ROCKET,1f,target)
+            shell.emitterId = id
             shell.owner = player
             shell.setPos(tip)
             shell.setCustomGravity(.01f)

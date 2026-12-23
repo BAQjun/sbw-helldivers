@@ -13,6 +13,15 @@ import net.minecraft.world.phys.Vec3
 
 open class SentryCannonShellEntity(type: EntityType<out SmallCannonShellEntity>, level: Level) : SmallCannonShellEntity(type, level), StratagemProjectileBlast {
     protected open val configId get() = "autocannon_sentry"
+    internal var emitterId = -1
+
+    // Exclude only the launch hull from swept direct hits, even after the operator dismounts.
+    override fun getHitResult(entity: net.minecraft.world.entity.Entity, startVec: net.minecraft.world.phys.Vec3,
+                              endVec: net.minecraft.world.phys.Vec3): com.atsuishio.superbwarfare.world.phys.EntityResult? {
+        if (emitterId != -1 && entity.id == emitterId) return null
+        return super.getHitResult(entity, startVec, endVec)
+    }
+
     protected open val innerBlastRadius get() = com.example.sbwhelldiver.config.TurretConfigs.get(configId).innerRadius!!.get()
     protected open val explosionParticleType: com.atsuishio.superbwarfare.tools.ParticleTool.ParticleType? get() = null
     init {

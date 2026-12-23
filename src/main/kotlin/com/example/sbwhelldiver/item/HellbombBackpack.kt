@@ -113,7 +113,7 @@ object ArmedHellbombEvents {
         StratagemBackpacks.remove(player, pack)
         pack.shrink(1)
         // The carrier is an eligible blast target, so use the pack as the direct source.
-        SentryExplosion.hellbomb(level, direct, player, center)
+        SentryExplosion.hellbomb(level, direct, player, center, player.vehicle)
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
