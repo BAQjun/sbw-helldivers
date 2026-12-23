@@ -103,6 +103,8 @@ object BeaconNetwork {
             C4RackStatePacket::decode, C4RackStatePacket::handle, Optional.of(PacketDirection.PLAY_TO_CLIENT))
         CHANNEL.registerMessage(34, JumpPackThrustPacket::class.java, JumpPackThrustPacket::encode,
             JumpPackThrustPacket::decode, JumpPackThrustPacket::handle, Optional.of(PacketDirection.PLAY_TO_CLIENT))
+        CHANNEL.registerMessage(47, TorcherPacket::class.java, TorcherPacket::encode,
+            TorcherPacket::decode, TorcherPacket::handle, Optional.of(PacketDirection.PLAY_TO_CLIENT))
         CHANNEL.registerMessage(35, HoverPackInputPacket::class.java, HoverPackInputPacket::encode,
             HoverPackInputPacket::decode, HoverPackInputPacket::handle, Optional.of(PacketDirection.PLAY_TO_SERVER))
         CHANNEL.registerMessage(36, HoverPackStatePacket::class.java, HoverPackStatePacket::encode,

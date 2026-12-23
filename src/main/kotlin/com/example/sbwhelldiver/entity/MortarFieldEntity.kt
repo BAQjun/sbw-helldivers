@@ -25,6 +25,7 @@ import kotlin.math.sqrt
 /** A server-owned circular area; particles are generated locally without per-particle networking. */
 class MortarFieldEntity(type: EntityType<out MortarFieldEntity>,level: Level) : Entity(type,level) {
     enum class Kind(val radius: Double,val lifetime: Int,val effectTicks: Int) { GAS(7.0,300,100), EMS(10.0,140,60), SMOKE(15.0,600,0) }
+    internal var gasAmplifier = 0
     val orbitalEms get()=entityData.get(ORBITAL_EMS)
     val mineCloud get()=entityData.get(MINE_CLOUD)
     val kind get() = Kind.entries[entityData.get(KIND).coerceIn(0,Kind.entries.lastIndex)]
@@ -43,6 +44,7 @@ class MortarFieldEntity(type: EntityType<out MortarFieldEntity>,level: Level) : 
     override fun defineSynchedData(builder: SynchedEntityData.Builder) { builder.define(ORBITAL_EMS,false); builder.define(LIFETIME,0);builder.define(EFFECT_TICKS,-1);builder.define(MINE_CLOUD,false);builder.define(AREA_RADIUS,0f);builder.define(KIND,0);builder.define(REMAINING,300) }
     override fun readAdditionalSaveData(tag: CompoundTag) {
         entityData.set(EFFECT_TICKS,if(tag.contains("EffectTicks")) tag.getInt("EffectTicks").coerceIn(0,1200) else -1)
+        gasAmplifier = tag.getInt("GasAmplifier").coerceIn(0, 1)
         entityData.set(MINE_CLOUD,tag.getBoolean("MineCloud"))
         entityData.set(ORBITAL_EMS,tag.getBoolean("OrbitalEms"))
         entityData.set(KIND,tag.getInt("Kind").coerceIn(0,Kind.entries.lastIndex));entityData.set(AREA_RADIUS,if(tag.contains("Radius"))tag.getDouble("Radius").coerceIn(.1,16.0).toFloat() else 0f)
@@ -50,6 +52,7 @@ class MortarFieldEntity(type: EntityType<out MortarFieldEntity>,level: Level) : 
         entityData.set(REMAINING,tag.getInt("Remaining").coerceIn(0,lifetimeTicks))
     }
     override fun addAdditionalSaveData(tag: CompoundTag) {
+        tag.putInt("GasAmplifier", gasAmplifier)
         tag.putBoolean("OrbitalEms",orbitalEms)
         tag.putInt("Lifetime",lifetimeTicks)
         tag.putInt("EffectTicks",effectTicks);tag.putBoolean("MineCloud",mineCloud);tag.putDouble("Radius",radius);tag.putInt("Kind",kind.ordinal);tag.putInt("Remaining",remainingTicks)
@@ -67,14 +70,14 @@ class MortarFieldEntity(type: EntityType<out MortarFieldEntity>,level: Level) : 
             if (kind == Kind.GAS) {
                 level().getEntitiesOfClass(PatriotEntity::class.java,box) {
                     (it.x-x)*(it.x-x)+(it.z-z)*(it.z-z) <= radius*radius
-                }.forEach { it.exposeToGas() }
+                }.forEach { it.exposeToGas(gasAmplifier) }
             }
             level().getEntitiesOfClass(LivingEntity::class.java,box) {
                 it.isAlive && !it.isSpectator && (it.x-x)*(it.x-x)+(it.z-z)*(it.z-z) <= radius*radius
             }.forEach { target ->
                 if (kind == Kind.GAS) {
                     if (target.vehicle is PatriotEntity) return@forEach
-                    target.addEffect(MobEffectInstance(ModEffects.GAS,effectTicks,0,false,true,true))
+                    target.addEffect(MobEffectInstance(ModEffects.GAS,effectTicks,gasAmplifier,false,true,true))
                     if (target !is Player) target.addEffect(MobEffectInstance(ModEffects.CONFUSION,effectTicks,0,false,true,true))
                 } else target.addEffect(MobEffectInstance(ModEffects.STUN,effectTicks,0,false,true,true))
             }

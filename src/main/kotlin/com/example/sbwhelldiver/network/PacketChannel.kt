@@ -58,7 +58,7 @@ object PacketTargets {
         fun with(player: () -> ServerPlayer) = Target { PacketDistributor.sendToPlayersTrackingEntity(player(), it) }
     }
     object TRACKING_ENTITY_AND_SELF {
-        fun with(player: () -> ServerPlayer) = Target { PacketDistributor.sendToPlayersTrackingEntityAndSelf(player(), it) }
+        fun with(player: () -> net.minecraft.world.entity.Entity) = Target { PacketDistributor.sendToPlayersTrackingEntityAndSelf(player(), it) }
     }
     object DIMENSION {
         fun with(dimension: () -> net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level>) = Target { payload ->

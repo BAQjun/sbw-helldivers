@@ -22,7 +22,7 @@ object FlameJetVisual {
     private const val OUTER=2
     private const val SOOT=3
     private data class Parcel(var p:Vec3,var previous:Vec3,var velocity:Vec3,var age:Double,var life:Double,val kind:Int,val seed:Double,val limit:Double,var travelled:Double=0.0,var smoked:Boolean=false)
-    private data class Emitter(var position:Vec3,var direction:Vec3,var ignition:Int=0,var spraying:Int=0)
+    private data class Emitter(var position:Vec3,var direction:Vec3,var ignition:Int=0,var spraying:Int=0,var lastTick:Int=0)
     private val emitters=WeakHashMap<Entity,Emitter>()
     private val parcels=ArrayList<Parcel>()
     private var world:Level?=null
@@ -40,6 +40,12 @@ object FlameJetVisual {
     fun tick(s: Entity, state: FlameClock.State, muzzle: Vec3, direction: Vec3, range: Double) {
         world(s.level())
         val emitter=emitters.getOrPut(s){Emitter(muzzle,direction)};val rng=s.level().random
+        if (s.tickCount - emitter.lastTick > 2 || emitter.position.distanceToSqr(muzzle) > 9.0) {
+            emitter.position = muzzle
+            emitter.direction = direction
+            emitter.spraying = 0
+        }
+        emitter.lastTick = s.tickCount
         emitter.ignition=if(state==FlameClock.State.IGNITING)emitter.ignition+1 else 0
         emitter.spraying=if(state==FlameClock.State.SPRAYING)emitter.spraying+1 else 0
         fun emit(kind:Int,count:Int,short:Boolean=false) {

@@ -63,6 +63,9 @@ object StatusEffectEvents {
         if (owner !is Player && owner.hasEffect(ModEffects.STUN)) { event.isCanceled = true; return }
         if (wildAttacker.get() === owner) projectile.persistentData.putBoolean(WILD_PROJECTILE,true)
         else if (owner !is Player && disoriented(owner)) event.isCanceled = true
+        if (!event.isCanceled && com.example.sbwhelldiver.entity.GunPack.replaceProjectile(projectile, owner)) {
+            event.isCanceled = true
+        }
     }
     @SubscribeEvent fun tick(event: net.neoforged.neoforge.event.tick.EntityTickEvent.Post) {
         val entity = event.entity as? net.minecraft.world.entity.LivingEntity ?: return

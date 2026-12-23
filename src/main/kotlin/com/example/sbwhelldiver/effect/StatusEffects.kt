@@ -26,7 +26,7 @@ class GasEffect : MobEffect(MobEffectCategory.HARMFUL,0x8CA644) {
         if (entity.level().isClientSide || entity.vehicle is com.example.sbwhelldiver.entity.PatriotEntity || entity.tickCount % INTERVAL != 0) return true
         val key = ResourceKey.create(Registries.DAMAGE_TYPE,ResourceLocation.fromNamespaceAndPath(MOD_ID,"gas"))
         val source = DamageSource(entity.level().registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(key))
-        entity.hurt(source,DAMAGE)
+        entity.hurt(source,DAMAGE * (1 + amplifier.coerceIn(0, 1)))
         return true
     }
 }
