@@ -17,16 +17,22 @@ object TeslaArc {
     fun clear(sentry: SentryHellpodEntity, from: Vec3, to: Vec3) = sentry.level().clip(
         ClipContext(from,to,ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,sentry)
     ).type==HitResult.Type.MISS
-    fun chain(sentry: SentryHellpodEntity, first: LivingEntity): List<LivingEntity> {
+    fun chain(sentry: SentryHellpodEntity, first: LivingEntity, points: MutableList<Vec3> = mutableListOf(first.boundingBox.center)): List<LivingEntity> {
         if(!eligible(first))return emptyList()
         val victims=mutableListOf(first)
         while(victims.size<TeslaClock.MAX_VICTIMS) {
-            val previous=victims.last();val start=previous.boundingBox.center
-            val next=sentry.level().getEntitiesOfClass(LivingEntity::class.java,AABB(start,start).inflate(TeslaClock.JUMP_RANGE)) {
-                eligible(it) && sentry.targetListDecision(it) != false && victims.none { v -> v.uuid==it.uuid } &&
-                    start.distanceToSqr(it.boundingBox.center)<=TeslaClock.JUMP_RANGE*TeslaClock.JUMP_RANGE &&
-                    clear(sentry,start,it.boundingBox.center)
-            }.minWithOrNull(compareBy<LivingEntity> { start.distanceToSqr(it.boundingBox.center) }.thenBy { it.id }) ?: break
+            val start = points.last()
+            val range = TeslaClock.JUMP_RANGE
+            val next = StrikeTargeting.candidates(sentry, start, range)
+                .filter { eligible(it) && sentry.targetListDecision(it) != false && it !in victims }
+                .sortedWith(compareBy<LivingEntity> { StrikeTargeting.distanceSqr(it, start) }.thenBy { it.id })
+                .firstOrNull { mob ->
+                    val end = StrikeTargeting.aim(mob) {
+                        start.distanceToSqr(it) <= range * range && clear(sentry, start, it)
+                    } ?: return@firstOrNull false
+                    points.add(end)
+                    true
+                } ?: break
             victims.add(next)
         }
         return victims

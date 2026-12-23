@@ -123,14 +123,24 @@ class EagleEntity(type:EntityType<*>,level:Level):Entity(type,level),IEntityWith
  private fun rocketLock(release:Vec3) = StrikeTargeting.acquire(this,
   ownerUuid?.let{(level() as? ServerLevel)?.getEntity(it)},target,20.0,release)
  internal fun rocketTarget() = rocketLock(muzzleAt(attack.releaseAge(0)))?.mob
+ private var rocketVictim: net.minecraft.world.entity.LivingEntity? = null
  private var rocketAim:Vec3?=null
  private fun fireRocket(index:Int):Boolean {
   val server=level() as ServerLevel;val shot=ModEntities.EAGLE_110MM_ROCKET.get().create(server)?:return false
   val across=Vec3(-runDirection.z,0.0,runDirection.x)
   val release=muzzleAt(attack.releaseAge(index)).add(across.scale(if(index%2==0)-2.6 else 2.6))
-  // Preserve paired fire unless the other pylon has no clear shot.
-  if(index%2==0 || rocketAim?.let{StrikeTargeting.clear(this,release,it)}!=true)
-   rocketAim=rocketLock(release)?.point?:target
+  // Recheck the current hitboxes from each pylon before releasing its rocket.
+  val previous = if (index % 2 != 0) rocketVictim else null
+  val owner = ownerUuid?.let { server.getEntity(it) }
+  val point = previous?.takeIf { StrikeTargeting.valid(this,owner,it,target,20.0) }?.let { mob ->
+   StrikeTargeting.aim(mob) { (!mob.isMultipartEntity || target.distanceToSqr(it) <= 400.0) &&
+    StrikeTargeting.clear(this,release,it) }
+  }
+  if (point != null) rocketAim = point else {
+   val lock = rocketLock(release)
+   rocketVictim = lock?.mob
+   rocketAim = lock?.point ?: target
+  }
   shot.setPos(release);ownerUuid?.let{shot.owner=server.getEntity(it)}
   val aim=rocketAim!!;val time=release.distanceTo(aim)/35.0
   val v=aim.subtract(release).add(0.0,.084*time*(time-1)/2,0.0).normalize()

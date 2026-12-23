@@ -325,18 +325,19 @@ class SentryHellpodEntity(type: EntityType<*>, level: Level) : AbstractHellpodEn
             entityData.set(DATA_SPINNING, false)
             return
         }
-        aimAt(enemy)
+        val selected = spot(enemy) ?: return
+        aimAt(selected.point)
         val muzzle = getShootPos(WEAPON_NAME, 1f)
         val direction = getShootVec(WEAPON_NAME, 1f).normalize()
         val origin = firingOrigin(enemy, muzzle, direction)
         val aligned = if (profile.isRocket) {
-            val toward = muzzle.vectorTo(enemy.boundingBox.center)
+            val toward = muzzle.vectorTo(selected.point)
             toward.lengthSqr() > .001 && direction.dot(toward.normalize()) >= cos(Math.toRadians(4.0))
-        } else SentryAim.aligned(origin, direction, enemy.boundingBox)
+        } else SentryAim.aligned(origin, direction, selected.aimBox)
         // Once firing, keep sweeping the current barrel direction while tracking a new target.
         // Initial acquisition still requires alignment; losing every valid target stops firing.
         val sweeping = profile.isGatling && gatlingEngaged
-        if (!sweeping && (!aligned || !clearSight(origin, enemy.boundingBox.center))) {
+        if ((!sweeping && !aligned) || !clearSight(origin, selected.point)) {
             tickRotor(false)
             resetFireClock()
             return
@@ -362,7 +363,7 @@ class SentryHellpodEntity(type: EntityType<*>, level: Level) : AbstractHellpodEn
                         firingOrigin(enemy, getShootPos(WEAPON_NAME, 1f), getShootVec(WEAPON_NAME, 1f)), getShootVec(WEAPON_NAME, 1f), data,
                         data.get(GunProp.SPREAD), false,
                         if (profile.isGatling) null else enemy.uuid,
-                        if (profile.isGatling) null else enemy.boundingBox.center))
+                        if (profile.isGatling) null else selected.point))
                     fired = data.ammo.get() < before
                     if (fired && unlimitedAmmo && !profile.isRocket) data.ammo.set(before)
                     entityData.set(DATA_CLIP, data.ammo.get())
@@ -378,14 +379,16 @@ class SentryHellpodEntity(type: EntityType<*>, level: Level) : AbstractHellpodEn
 
     private fun tickTesla() {
         if (level().isClientSide) return
-        // Scan all headings every tick. Tesla has no yaw/pitch drive or alignment gate.
+        // Track in all directions. Tesla has no yaw/pitch drive or alignment gate.
         turretYRot=0f;turretYRotO=0f;turretXRot=0f;turretXRotO=0f
         turretAimYaw=0f;turretAimPitch=0f
-        val enemy=acquireTarget();target=enemy
+        updateTarget(activeTicks % 5 == 0)
+        val enemy=target
         val fire=teslaClock.advance(enemy!=null);syncTesla()
         if(fire && enemy!=null) {
-            val victims=TeslaArc.chain(this,enemy)
-            publishTeslaArc(listOf(teslaOrigin())+victims.map { it.boundingBox.center },true)
+            val points = mutableListOf(teslaOrigin(), spot(enemy)?.point ?: return)
+            val victims=TeslaArc.chain(this,enemy,points)
+            publishTeslaArc(points,true)
             TeslaArc.discharge(this,victims)
             markFired()
         }
@@ -408,7 +411,7 @@ class SentryHellpodEntity(type: EntityType<*>, level: Level) : AbstractHellpodEn
         val muzzle = getShootPos(WEAPON_NAME,1f)
         val direction = getShootVec(WEAPON_NAME,1f).normalize()
         val origin = enemy?.let { firingOrigin(it,muzzle,direction) } ?: muzzle
-        val aligned = enemy != null && SentryAim.aligned(origin,direction,enemy.boundingBox) && clearSight(origin,enemy.boundingBox.center)
+        val aligned = enemy != null && SentryAim.aligned(origin,direction,(spot(enemy)?.aimBox ?: return)) && clearSight(origin,(spot(enemy)?.point ?: return))
         val biome = server.getBiome(blockPosition()).value()
         val cooling = LaserClock.coolingRate(server.dimension()==Level.NETHER,biome.baseTemperature)
         val fire = laserClock.advance(enemy!=null,aligned,cooling)
@@ -434,13 +437,13 @@ class SentryHellpodEntity(type: EntityType<*>, level: Level) : AbstractHellpodEn
         val gun = getGunData(WEAPON_NAME) ?: return
         updateTarget(activeTicks % 10 == 0)
         val enemy = target
-        val aimPoint = enemy?.let(::flameAimPoint)
+        val aimPoint = enemy?.let { spot(it)?.point }
         if(aimPoint != null) aimAt(aimPoint)
         val muzzle = getShootPos(WEAPON_NAME,1f)
         val direction = getShootVec(WEAPON_NAME,1f).normalize()
         val origin = enemy?.let { firingOrigin(it,muzzle,direction) } ?: muzzle
         val aligned = enemy != null && aimPoint != null &&
-            SentryAim.aligned(origin,direction,enemy.boundingBox) && clearSight(origin,aimPoint)
+            SentryAim.aligned(origin,direction,(spot(enemy)?.aimBox ?: return)) && clearSight(origin,aimPoint)
         val fuel = if (unlimitedAmmo) maxOf(gun.ammo.get(), FlameClock.AMMO_PER_JET) else gun.ammo.get()
         val fire = flameClock.advance(server.gameTime,enemy != null,aligned,fuel)
         entityData.set(DATA_FLAME_STATE,flameClock.state.ordinal)
@@ -466,10 +469,10 @@ class SentryHellpodEntity(type: EntityType<*>, level: Level) : AbstractHellpodEn
         // can invalidate it. Keep the fire clock so cover cannot reset cooldown.
         val locked = mortarBurstPoint
         if (locked != null) {
-            val live = target?.takeIf { it.isAlive && !it.isRemoved }?.boundingBox?.center
+            val live = target?.takeIf { it.isAlive && !it.isRemoved }
             val covered = if (command != null && command.target == null) !markPointInRange(locked)
                 else !hasTargetSight(locked)
-            if (covered || (live != null && live != locked && !hasTargetSight(live))) {
+            if (covered || (live != null && spot(live) == null)) {
                 mortarBurstPoint = null
                 mortarShotPoint = null
                 target = null
@@ -482,7 +485,7 @@ class SentryHellpodEntity(type: EntityType<*>, level: Level) : AbstractHellpodEn
             if (target !== previous) { mortarBurstPoint = null; mortarShotPoint = null }
             if (target == null) { mortarBurstPoint = null; mortarShotPoint = null; return }
         }
-        val center = mortarBurstPoint ?: command?.let {TargetMarks.point(server,it)} ?: target?.boundingBox?.center ?: return
+        val center = mortarBurstPoint ?: command?.takeIf { it.target == null }?.let {TargetMarks.point(server,it)} ?: target?.let { spot(it)?.point } ?: return
         if (burstClock.remaining == 0 || mortarBurstPoint==null) {
             // Aim at the volley center once. Subsequent rounds retain this exact bore pose.
             val axis = position().add(0.0, profile.aimHeight, 0.0)
@@ -566,7 +569,25 @@ class SentryHellpodEntity(type: EntityType<*>, level: Level) : AbstractHellpodEn
     private fun seekRange() = turretConfig?.range?.get() ?: data().compute().seekInfo?.maxSeekRange ?: 48.0
     private fun minRange() = (turretConfig?.minimumRange?.get() ?: data().compute().seekInfo?.minSeekRange ?: 0.0).coerceAtMost(seekRange())
     internal fun targetListDecision(candidate: LivingEntity) = TargetingConfig.decision(EntityType.getKey(type), candidate)
-    internal fun validTarget(candidate: LivingEntity, marked:Boolean=false): Boolean {
+    internal fun validTarget(candidate: LivingEntity, marked:Boolean=false) =
+        eligibleTarget(candidate, marked) && spot(candidate) != null
+
+    private val sight = StrikeTargeting.Tracker()
+    private var sightTick = Long.MIN_VALUE
+    private val samples = HashMap<Int, StrikeTargeting.Spot?>()
+    private fun spot(enemy: LivingEntity): StrikeTargeting.Spot? {
+        if (sightTick != level().gameTime) {
+            samples.clear()
+            sightTick = level().gameTime
+        }
+        if (samples.containsKey(enemy.id)) return samples[enemy.id]
+        return sight.find(enemy) { point ->
+            (!enemy.isMultipartEntity || distanceToSqr(point) in minRange().pow(2)..maxOf(seekRange(),
+                if (profile.isLaser && target === enemy) LaserClock.BEAM_RANGE else 0.0).pow(2)) && hasTargetSight(point)
+        }.also { samples[enemy.id] = it }
+    }
+
+    private fun eligibleTarget(candidate: LivingEntity, marked:Boolean=false): Boolean {
         if (profile.isTesla && !TeslaArc.eligible(candidate)) return false
         if (!candidate.isAlive || candidate.isRemoved || candidate is Player || candidate === owner || candidate.isAlliedTo(this)) return false
         if (candidate is TamableAnimal && candidate.isTame) return false
@@ -580,11 +601,11 @@ class SentryHellpodEntity(type: EntityType<*>, level: Level) : AbstractHellpodEn
             if (!allowed) return false
         }
         if (!marked && profile.isGasMortar && candidate.hasEffect(com.example.sbwhelldiver.init.ModEffects.GAS)) return false
-        val distance = distanceToSqr(candidate)
+        val distance = StrikeTargeting.distanceSqr(candidate, position())
         val inRange = if (!marked && profile.isLaser && candidate === target) {
             distance <= LaserClock.BEAM_RANGE.pow(2)
         } else distance in minRange().pow(2)..seekRange().pow(2)
-        return inRange && hasTargetSight(candidate.boundingBox.center)
+        return inRange
     }
 
     private fun hasTargetSight(point: Vec3): Boolean {
@@ -610,34 +631,27 @@ class SentryHellpodEntity(type: EntityType<*>, level: Level) : AbstractHellpodEn
     private fun updateTarget(rescan:Boolean=false){
         val marked=markedTarget()
         if(marked!=null)target=marked
-        else if(target?.let {validTarget(it)}!=true || rescan)target=acquireTarget()
-    }
-    private fun acquireTarget(): LivingEntity? {
-        markedTarget()?.let {return it}
-        var nearest:LivingEntity?=null
-        var best=Double.POSITIVE_INFINITY
-        // A farther candidate cannot replace an already visible nearer target.
-        // Preserve the original iteration order for ties and blocked candidates.
-        for(candidate in level().getEntitiesOfClass(LivingEntity::class.java,boundingBox.inflate(seekRange()))){
-            val distance=distanceToSqr(candidate)
-            if(distance<best&&validTarget(candidate)){nearest=candidate;best=distance}
+        else {
+            val current = target?.takeIf { validTarget(it) }
+            target = if (current == null || rescan) acquireTarget() ?: current else current
         }
-        return nearest
+    }
+    private var nextSearch = Long.MIN_VALUE
+    private fun acquireTarget(): LivingEntity? {
+        if (level().gameTime < nextSearch) return null
+        val found = sight.scan(this, position(), seekRange(), position(), LivingEntity::class.java,
+            { eligibleTarget(it) }, { spot(it) != null })
+        nextSearch = level().gameTime + if (found == null) 4 else 1
+        return found
     }
     private fun clearSight(start: Vec3, end: Vec3) = level().clip(
         ClipContext(start, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this)
     ).type == HitResult.Type.MISS
 
-    private fun flameAimPoint(enemy: LivingEntity): Vec3 {
-        val bounds = enemy.boundingBox
-        val lower = Vec3(bounds.center.x, bounds.minY + minOf(.25, bounds.ysize * .15), bounds.center.z)
-        val axis = position().add(0.0, profile.aimHeight, 0.0)
-        return if (clearSight(axis, lower)) lower else bounds.center
-    }
-    private fun aimAt(enemy: LivingEntity) = aimAt(enemy.boundingBox.center)
+    private fun aimAt(enemy: LivingEntity) { spot(enemy)?.let { aimAt(it.point) } }
     private fun firingOrigin(enemy: LivingEntity, muzzle: Vec3, direction: Vec3): Vec3 {
         if (profile.isRocket || profile.isMortar) return muzzle
-        val origin = SentryAim.firingOrigin(muzzle,direction,profile.muzzleOffsets.first().z,enemy.boundingBox)
+        val origin = SentryAim.firingOrigin(muzzle,direction,profile.muzzleOffsets.first().z,spot(enemy)?.bounds ?: return muzzle)
         // A barrel overlap must never allow a projectile to skip a solid wall.
         val root = muzzle.subtract(direction.normalize().scale(profile.muzzleOffsets.first().z))
         return if (origin == muzzle || clearSight(root,origin)) origin else muzzle

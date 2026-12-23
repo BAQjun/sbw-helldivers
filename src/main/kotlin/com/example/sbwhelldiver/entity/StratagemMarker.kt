@@ -60,15 +60,12 @@ class StratagemMarker(type: EntityType<*>, level: Level) : Entity(type, level) {
     val railTargetId get()=entityData.get(RAIL_TARGET)
     fun orbitalTarget(partial:Float=0f):Vec3 {
         if(!isOrbitalRailcannon)return if(level().isClientSide)position() else Vec3(x,surfaceY+.02,z)
-        if(orbitalFiredAt<0 && level().isClientSide) {
-            val target=level().getEntity(railTargetId) as? net.minecraft.world.entity.LivingEntity
-            if(target?.isAlive==true && !target.isMultipartEntity)return target.getPosition(partial).add(0.0,target.bbHeight*.5,0.0)
-        }
         val at=entityData.get(RAIL_AIM)
         return if(at.contains("X"))Vec3(at.getDouble("X"),at.getDouble("Y"),at.getDouble("Z")) else position()
     }
     fun railBeamActive(partial:Float=0f)=isOrbitalRailcannon && railLockStartedAt>=0 &&
         level().gameTime-railLockStartedAt+partial < railcannonSettings.beamTicks
+    private val railSight by lazy(LazyThreadSafetyMode.NONE) { StrikeTargeting.Tracker() }
     private fun setRailAim(at:Vec3){entityData.set(RAIL_AIM,CompoundTag().also{it.putDouble("X",at.x);it.putDouble("Y",at.y);it.putDouble("Z",at.z)})}
     private fun railOwner()=ownerUuid?.let{(level() as? ServerLevel)?.getEntity(it)}
     private fun railLock()=orbitalOrigin?.let{StrikeTargeting.acquire(this,railOwner(),position(),railcannonSettings.range,it)}
@@ -86,7 +83,10 @@ class StratagemMarker(type: EntityType<*>, level: Level) : Entity(type, level) {
         val target=railTargetUUID?.let(server::getEntity) as? net.minecraft.world.entity.LivingEntity
         val origin=orbitalOrigin?:return
         val point=target?.takeIf{StrikeTargeting.valid(this,railOwner(),it,position(),railcannonSettings.range)}
-            ?.let{mob->StrikeTargeting.aim(mob){StrikeTargeting.clear(this,origin,it)}}
+            ?.let{mob->railSight.find(mob){
+                (!mob.isMultipartEntity || distanceToSqr(it) <= railcannonSettings.range * railcannonSettings.range) &&
+                    StrikeTargeting.clear(this,origin,it)
+            }?.point}
         if(point!=null){entityData.set(RAIL_TARGET,target.id);setRailAim(point)}
         else {
             val next=if(railTargetUUID!=null)railLock() else null

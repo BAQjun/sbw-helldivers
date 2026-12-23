@@ -20,15 +20,15 @@ object FlameJet {
         val end = block.location
         val length=start.distanceTo(end)
         // Each unit intersecting the stream receives one direct hit; solid blocks stop it.
-        level.getEntitiesOfClass(LivingEntity::class.java,AABB(start,end).inflate(radiusAt(range))) {
+        StrikeTargeting.bodies(emitter,AABB(start,end).inflate(radiusAt(range))).asSequence().filter {
             val bounds=it.boundingBox
             val along=bounds.center.subtract(start).dot(axis)
             val halfExtent=(kotlin.math.abs(axis.x)*bounds.xsize+kotlin.math.abs(axis.y)*bounds.ysize+kotlin.math.abs(axis.z)*bounds.zsize)*.5
             it.isAlive && !it.isSpectator &&
                 along-halfExtent<=length && along+halfExtent>=0 &&
                 bounds.inflate(radiusAt(along.coerceAtMost(range))).clip(start,end).isPresent &&
-                level.clip(ClipContext(start,bounds.center,ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,emitter)).type==HitResult.Type.MISS
-        }.forEach { FlameDamage.hit(it,attacker,damage) }
+                level.clip(ClipContext(start,bounds.clip(start,end).orElse(bounds.center),ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,emitter)).type==HitResult.Type.MISS
+        }.mapNotNull(StrikeTargeting::parent).distinctBy { it.id }.forEach { FlameDamage.hit(it,attacker,damage) }
         level.getEntitiesOfClass(AntiPersonnelMineEntity::class.java,AABB(start,end).inflate(radiusAt(range))) {
             val bounds=it.boundingBox;val along=bounds.center.subtract(start).dot(axis)
             !it.isRemoved && along>=-.3 && along<=length+.3 && bounds.inflate(radiusAt(along.coerceAtMost(range))).clip(start,end).isPresent &&

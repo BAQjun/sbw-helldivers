@@ -28,6 +28,7 @@ internal class PelicanCannon(private val aircraft: PelicanDeliveryEntity) {
     private var roundsRemaining = 0
     private var nextBurstAt = 0L
 
+    private val sight = StrikeTargeting.Tracker()
     fun tick(world: ServerLevel, now: Long, displacement: Vec3) {
         val frame = Matrix4d().translate(aircraft.x, aircraft.y, aircraft.z)
             .rotateY(-aircraft.yRot * Mth.DEG_TO_RAD.toDouble())
@@ -39,30 +40,28 @@ internal class PelicanCannon(private val aircraft: PelicanDeliveryEntity) {
         fun allowed(entity: LivingEntity) = entity.isAlive && entity !is Player &&
             !(entity is TamableAnimal && entity.isTame) && CombatHostility.isHostileTo(entity, owner)
 
+        var centerPoint: Vec3? = null
+        fun eligible(mob: LivingEntity) = StrikeTargeting.distanceSqr(mob, mount) <= RANGE * RANGE && allowed(mob)
+        fun lock(mob: LivingEntity): Boolean {
+            centerPoint = sight.find(mob) { mount.distanceToSqr(it) <= RANGE * RANGE && firingArc(inverse, it) && canSee(world, mount, it) }?.point
+            return centerPoint != null
+        }
         target?.let { enemy ->
-            if (!enemy.isAlive || enemy.distanceToSqr(mount) > RANGE * RANGE) {
-                target = null
-            } else if (!canSee(world, mount, enemy.boundingBox.center)) {
-                target = null
-                finishBurst()
-            }
+            if (!eligible(enemy)) target = null
+            else if (!lock(enemy)) { target = null; finishBurst() }
         }
         if (roundsRemaining == 0 && now >= scanAt) {
             scanAt = now + SEARCH_TICKS
-            target = target?.takeIf { allowed(it) && firingArc(inverse, it.boundingBox.center) }
             if (target == null) {
-                target = world.getEntitiesOfClass(LivingEntity::class.java, aircraft.boundingBox.inflate(RANGE)) {
-                    it.distanceToSqr(mount) <= RANGE * RANGE && firingArc(inverse, it.boundingBox.center) && allowed(it)
-                }.sortedBy { it.distanceToSqr(mount) }
-                    .take(MAX_LOS_CHECKS).firstOrNull { canSee(world, mount, it.boundingBox.center) }
+                target = sight.scan(aircraft, mount, RANGE, mount, LivingEntity::class.java, ::eligible, ::lock)
                 lockAt = now + AIM_TICKS
             }
         }
         val enemy = target
-        val center = enemy?.boundingBox?.center?.takeIf { firingArc(inverse, it) }
+        val center = centerPoint
         val lead = if (enemy != null && center != null) {
             center.add(enemy.deltaMovement.subtract(displacement).scale(mount.distanceTo(center) / MUZZLE_SPEED))
-                .takeIf { firingArc(inverse, it) } ?: center
+                .takeIf { firingArc(inverse, it) && canSee(world, mount, it) } ?: center
         } else null
         // Complete the burst on the last aim point if the first round takes out the target.
         val continuing = roundsRemaining > 0
@@ -80,7 +79,7 @@ internal class PelicanCannon(private val aircraft: PelicanDeliveryEntity) {
         val gun = Matrix4d(frame).translate(YAW_PIVOT).rotateY(-yaw * Mth.DEG_TO_RAD.toDouble())
             .translate(PITCH_OFFSET).rotateX(pitch * Mth.DEG_TO_RAD.toDouble())
         val muzzle = worldPoint(gun, MUZZLE_OFFSET)
-        if (!canSee(world, muzzle, center ?: aimPoint)) {
+        if (!canSee(world, muzzle, aimPoint)) {
             target = null
             finishBurst()
             return
@@ -152,7 +151,6 @@ internal class PelicanCannon(private val aircraft: PelicanDeliveryEntity) {
         private const val BURST_ROUNDS = (FIRE_WINDOW_TICKS + SHOT_INTERVAL_TICKS - 1) / SHOT_INTERVAL_TICKS
         private const val AIM_TOLERANCE = .4f
         private const val SEARCH_TICKS = 8
-        private const val MAX_LOS_CHECKS = 8
         private const val MUZZLE_SPEED = 1021f / 20f
         private val YAW_PIVOT = Vector3d(0.0, 20.53085 / 16, (16 + 59.76194) / 16)
         private val PITCH_OFFSET = Vector3d(0.0, (17.18099 - 20.53085) / 16, (55.52456 - 59.76194) / 16)

@@ -14,12 +14,10 @@ object LaserBeam {
         val wall = sentry.level().clip(ClipContext(origin,end,ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,sentry)).location
         var nearest = wall
         var victim: LivingEntity? = null
-        sentry.level().getEntitiesOfClass(LivingEntity::class.java,AABB(origin,wall).inflate(.08)) {
-            it.isAlive && !it.isSpectator
-        }.forEach { candidate ->
+        StrikeTargeting.bodies(sentry,AABB(origin,wall).inflate(.08)).forEach { candidate ->
             val box = candidate.boundingBox.inflate(.05)
             val hit = if (box.contains(origin)) origin else box.clip(origin,wall).orElse(null)
-            if (hit != null && origin.distanceToSqr(hit) <= origin.distanceToSqr(nearest)) { nearest=hit;victim=candidate }
+            if (hit != null && origin.distanceToSqr(hit) <= origin.distanceToSqr(nearest)) { nearest=hit;victim=StrikeTargeting.parent(candidate) }
         }
         var mine: AntiPersonnelMineEntity?=null
         sentry.level().getEntitiesOfClass(AntiPersonnelMineEntity::class.java,AABB(origin,wall).inflate(.08)) { !it.isRemoved }.forEach { candidate ->

@@ -128,6 +128,7 @@ class FrvEntity(type: EntityType<*>, level: Level) : VehicleEntity(type, level) 
     val isSupply get() = type === ModEntities.FRV_SUPPLY.get()
     val cases get() = entityData.get(CASES)
     val refillAt get() = entityData.get(REFILL_AT)
+    private val roofSight = StrikeTargeting.Tracker()
     private var autoTarget: LivingEntity? = null
     private var fireCredit = 1200
 
@@ -863,10 +864,9 @@ class FrvEntity(type: EntityType<*>, level: Level) : VehicleEntity(type, level) 
         val origin = frame.point(Vec3.ZERO)
         val inverse = Matrix4d(frame).invert()
         val driver = getNthEntity(0) as? LivingEntity
-        fun aim(mob: LivingEntity): Vec2? {
-            if (!mob.isAlive || mob.level() !== server || mob.vehicle === this || mob is Player ||
-                mob.distanceToSqr(origin) > 75.0 * 75.0 || !CombatHostility.isHostileTo(mob, driver)) return null
-            val to = mob.boundingBox.center
+        fun eligible(mob: LivingEntity) = mob.isAlive && mob.level() === server && mob.vehicle !== this &&
+            mob !is Player && StrikeTargeting.distanceSqr(mob, origin) <= 75.0 * 75.0 && CombatHostility.isHostileTo(mob, driver)
+        fun solve(to: Vec3): Vec2? {
             val v = inverse.point(to)
             val yaw = -Math.toDegrees(kotlin.math.atan2(v.x, v.z)).toFloat()
             val distance = v.horizontalDistance()
@@ -886,16 +886,21 @@ class FrvEntity(type: EntityType<*>, level: Level) : VehicleEntity(type, level) 
                     ClipContext.Fluid.NONE, this)).type != HitResult.Type.MISS) return null
             return Vec2(yaw, pitch)
         }
-        var angles = autoTarget?.let(::aim)
-        if (angles == null) {
-            autoTarget = null
-            if ((tickCount + id) % 6 == 0) {
-                autoTarget = server.getEntitiesOfClass(net.minecraft.world.entity.Mob::class.java,
-                    boundingBox.inflate(75.0)) { it.isAlive }.sortedBy { it.distanceToSqr(origin) }
-                    .firstOrNull { aim(it) != null }
-                angles = autoTarget?.let(::aim)
-            }
+        var solution: Vec2? = null
+        var selected: Vec3? = null
+        fun lock(mob: LivingEntity): Boolean {
+            selected = roofSight.find(mob) { to ->
+                solution = if (mob.isMultipartEntity && origin.distanceToSqr(to) > 75.0 * 75.0) null else solve(to)
+                solution != null
+            }?.point
+            return selected != null
         }
+        if (autoTarget?.let { eligible(it) && lock(it) } != true) {
+            autoTarget = if ((tickCount + id) % 6 == 0)
+                roofSight.scan(this, origin, 75.0, origin, net.minecraft.world.entity.Mob::class.java, ::eligible, ::lock)
+            else null
+        }
+        val angles = solution
         val currentYaw = entityData.get(GUN_YAW)
         val turn = Mth.wrapDegrees((angles?.x ?: 0f) - currentYaw)
         val yaw = Mth.wrapDegrees(currentYaw + turn.coerceIn(-6.5f, 6.5f))
@@ -908,9 +913,9 @@ class FrvEntity(type: EntityType<*>, level: Level) : VehicleEntity(type, level) 
             return
         }
         if (fireCredit >= 1200) {
-            val target = autoTarget ?: return
+            val point = selected ?: return
             val start = roofPoint(yaw, pitch)
-            val dir = target.boundingBox.center.subtract(start).normalize()
+            val dir = point.subtract(start).normalize()
             val bullet = ModEntities.SENTRY_BULLET.get().create(server) as? SentryBulletEntity ?: return
             bullet.owner = driver ?: this
             bullet.emitterId = id
