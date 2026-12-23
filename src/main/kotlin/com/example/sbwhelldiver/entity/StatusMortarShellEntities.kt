@@ -12,7 +12,6 @@ class GasMortarShellEntity(type: EntityType<out SmallCannonShellEntity>,level: L
         val server=level() as? ServerLevel ?: return
         if (exploded) return
         exploded=true
-        Demolition.blast(server,this,at,0.0,0.0)
         MortarFieldEntity.create(server,at,MortarFieldEntity.Kind.GAS)
     }
 }

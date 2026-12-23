@@ -56,8 +56,9 @@ internal object ArmorRules {
         }
     }
 
-    private fun penetration(s: DamageSource): Int? {
+    private fun penetration(s: DamageSource, victim: Entity): Int? {
         val direct = s.directEntity
+        GunPack.penetration(s, victim)?.let { return it }
         val type = s.typeHolder().unwrapKey().orElse(null)?.location()
         if (type?.namespace == MOD_ID) when (type.path) {
             "hellpod_impact" -> return 10
@@ -131,7 +132,7 @@ internal object ArmorRules {
             "charger","acid_charger","behemoth_charger","bile_titan","dragonroach" -> 4
             else -> return null
         }
-        val ap = penetration(s) ?: return null
+        val ap = penetration(s, target) ?: return null
         val weak = armor >= 2 && weakPoint.get(target.javaClass)?.getBoolean(target) == true
         return scale(ap, if (weak) 0 else armor)
     }
@@ -145,7 +146,7 @@ internal object ArmorRules {
 
     fun vehicle(v: Entity, s: DamageSource, armor: Int, amount: Float): Float {
         if (v.level().isClientSide) return amount
-        if (!fromBug(s)) return penetration(s)?.let { amount * scale(it, armor) } ?: amount
+        if (!fromBug(s)) return penetration(s, v)?.let { amount * scale(it, armor) } ?: amount
         // One cone / stomp can enumerate the vehicle and every passenger on the same tick.
         val tick = v.level().gameTime
         val batch = batches[v]?.takeIf { it.tick == tick } ?: Batch(tick).also { batches[v] = it }

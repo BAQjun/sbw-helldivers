@@ -18,6 +18,20 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(targets = "com.tacz.guns.entity.EntityKineticBullet", remap = false)
 public abstract class TaczBulletMixin implements TaczBulletAccess {
     @Shadow private boolean explosion;
+    @Shadow public abstract net.minecraft.resources.ResourceLocation getGunId();
+
+    @Unique
+    @Override public net.minecraft.resources.ResourceLocation helldivers$gunId() { return getGunId(); }
+
+    @Unique
+    @Override public float helldivers$blastPower() { return explosion ? explosionDamage : 0f; }
+
+    @Unique private Vec3 helldivers$center;
+    @Unique
+    @Override public void helldivers$setBlastCenter(Vec3 center) { helldivers$center = center; }
+    @Unique
+    @Override public Vec3 helldivers$blastCenter() { return helldivers$center; }
+
     @Shadow private float explosionDamage;
     @Shadow private float explosionRadius;
     @Shadow private boolean explosionKnockback;

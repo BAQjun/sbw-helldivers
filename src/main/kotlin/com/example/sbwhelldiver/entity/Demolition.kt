@@ -25,14 +25,14 @@ internal object Demolition {
             else -> 0
         }
         is OrbitalNapalmShellEntity -> 30
-        is Eagle500kgBombEntity, is OrbitalPrecisionShellEntity, is OrbitalLaserEntity -> 50
+        is Eagle500kgBombEntity, is OrbitalPrecisionShellEntity -> 50
         is FrvEntity -> 50 // fuel detonation only
         is C4ChargeEntity, is SiloMissileEntity, is EagleBombEntity, is BastionShellEntity -> 40
         is AntiPersonnelMineEntity -> if (source.kind == AntiPersonnelMineEntity.Kind.ANTI_TANK) 40 else 30
         is SentryHellpodEntity -> 20
-        is AbstractHellpodEntity -> 40
+        is AbstractHellpodEntity -> 0
         is SentryRocketEntity, is SentryCannonShellEntity, is MortarShellEntity, is PatriotEntity -> 30
-        else -> 0
+        else -> GunPack.demolition(source)
     }
 
     fun effective(power: Int, distance: Double, inner: Double, outer: Double, wide: Boolean): Double {
@@ -42,7 +42,7 @@ internal object Demolition {
         return power * (1.0 - if (wide) x * x else sqrt(x))
     }
 
-    fun threshold(heavy: Boolean, inside: Boolean) = if (inside && !heavy) 30 else 40
+    fun threshold(heavy: Boolean, inside: Boolean) = if (inside && !heavy) 20 else 40
 
     private const val VENT = "bug_hole_vent"
     private const val CORE = "bug_hole_core_part"
@@ -56,7 +56,7 @@ internal object Demolition {
 
     // Keep generic terrain destruction from removing the core before the threshold check.
     fun protect(level: ServerLevel, source: Entity?, blocks: MutableList<BlockPos>) {
-        if (source == null || !installed || force(source) == 0) return
+        if (source == null || !installed || (force(source) == 0 && !GunPack.matches(source))) return
         blocks.removeIf { pos ->
             level.hasChunkAt(pos) && when (name(level.getBlockState(pos))) {
                 CORE, VENT, SHELL -> true
@@ -95,9 +95,9 @@ internal object Demolition {
     }
 
     fun blast(level: ServerLevel, source: Entity, at: Vec3, inner: Double, outer: Double, power: Int = force(source)) {
-        if (power < 30 || !installed || !outer.isFinite() || !inner.isFinite()) return
+        if (power < 20 || outer <= 0.0 || !installed || !outer.isFinite() || !inner.isFinite()) return
         val wide = source is Eagle500kgBombEntity || power == 60
-        val reach = (if (power < 40) inner + 5 else outer + 18).coerceAtLeast(1.0)
+        val reach = (if (power < 40) outer + 7 else outer + 18).coerceAtLeast(1.0)
         val min = BlockPos.containing(at.add(-reach, 0.0, -reach))
         val max = BlockPos.containing(at.add(reach, 0.0, reach))
         val vents = mutableListOf<BlockPos>()
