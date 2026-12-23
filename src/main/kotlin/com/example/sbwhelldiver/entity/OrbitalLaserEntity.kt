@@ -154,7 +154,6 @@ class OrbitalLaserEntity(type:EntityType<*>,level:Level):Entity(type,level) {
  fun affect(pulse:Boolean){
   val server=level() as? ServerLevel?:return;val s=settings;val at=position()
   val attacker=sourceUuid?.let(server::getEntity)?:this
-  if(pulse)Demolition.blast(server,this,at,0.0,0.0)
   val affected=hashSetOf<Int>()
   StrikeTargeting.bodies(this,AABB(at,at).inflate(s.radius)).forEach { hit ->
    val m=StrikeTargeting.parent(hit)?:return@forEach

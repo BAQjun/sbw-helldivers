@@ -51,11 +51,15 @@ object CrewProtection {
     // Apply once to the player, never to armor plating, mobs or the projectile's direct hit.
     @SubscribeEvent(priority = EventPriority.HIGH)
     fun reduceBlast(event: net.minecraftforge.event.entity.living.LivingHurtEvent) {
-        if (event.entity !is ServerPlayer || !isBlast(event.source)) return
-        val direct = event.source.directEntity ?: return
-        if (net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(direct.type).namespace == MOD_ID) {
-            event.amount *= .5f
+        if (event.entity !is ServerPlayer) return
+        val direct = event.source.directEntity
+        // Acid spray and a ruptured sac share a damage type. Only the latter is fired on death.
+        val specialBlast = direct != null && when (net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(direct.type).toString()) {
+            "termicraft:bile_spewer_mortar", "termicraft:dragonroach_fireball" -> true
+            "termicraft:bile_spewer", "termicraft:nursing_spewer", "termicraft:acid_charger", "termicraft:bile_spitter" -> !direct.isAlive
+            else -> false
         }
+        if (isBlast(event.source) || specialBlast) event.amount *= .5f
     }
 
     internal fun isBlast(source: net.minecraft.world.damagesource.DamageSource) =
