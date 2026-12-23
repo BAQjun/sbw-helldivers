@@ -8543,43 +8543,7 @@
   "patriot_engine_start": {
     "sounds": [
       {
-        "name": "sbw_helldiver:vehicles/patriot/seat_144565199",
-        "attenuation_distance": 64
-      },
-      {
-        "name": "sbw_helldiver:vehicles/patriot/seat_160913751",
-        "attenuation_distance": 64
-      },
-      {
-        "name": "sbw_helldiver:vehicles/patriot/seat_26690800",
-        "attenuation_distance": 64
-      },
-      {
-        "name": "sbw_helldiver:vehicles/patriot/seat_424392673",
-        "attenuation_distance": 64
-      },
-      {
-        "name": "sbw_helldiver:vehicles/patriot/seat_820494215",
-        "attenuation_distance": 64
-      },
-      {
-        "name": "sbw_helldiver:vehicles/patriot/seat_970962491",
-        "attenuation_distance": 64
-      },
-      {
-        "name": "sbw_helldiver:vehicles/patriot/seat_197146310",
-        "attenuation_distance": 64
-      },
-      {
-        "name": "sbw_helldiver:vehicles/patriot/seat_239046846",
-        "attenuation_distance": 64
-      },
-      {
-        "name": "sbw_helldiver:vehicles/patriot/seat_714191239",
-        "attenuation_distance": 64
-      },
-      {
-        "name": "sbw_helldiver:vehicles/patriot/seat_618493480",
+        "name": "sbw_helldiver:vehicles/patriot/seat_877875178",
         "attenuation_distance": 64
       }
     ]
@@ -8587,23 +8551,7 @@
   "patriot_engine_stop": {
     "sounds": [
       {
-        "name": "sbw_helldiver:vehicles/patriot/seat_529696301",
-        "attenuation_distance": 64
-      },
-      {
-        "name": "sbw_helldiver:vehicles/patriot/seat_78845953",
-        "attenuation_distance": 64
-      },
-      {
-        "name": "sbw_helldiver:vehicles/patriot/seat_178468132",
-        "attenuation_distance": 64
-      },
-      {
-        "name": "sbw_helldiver:vehicles/patriot/seat_626722967",
-        "attenuation_distance": 64
-      },
-      {
-        "name": "sbw_helldiver:vehicles/patriot/seat_832989157",
+        "name": "sbw_helldiver:vehicles/patriot/seat_415224929",
         "attenuation_distance": 64
       }
     ]
