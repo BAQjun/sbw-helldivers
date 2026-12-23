@@ -791,6 +791,8 @@ class GuardDogEntity(type: EntityType<*>, level: Level) : Entity(type, level) {
 
 
 
+    private val sight = StrikeTargeting.Tracker()
+    private var selectedPoint = Vec3.ZERO
     private fun selectTarget(server: ServerLevel, owner: ServerPlayer, origin: Vec3, radius: Double) {
 
         fun hostile(enemy: LivingEntity): Boolean {
@@ -801,23 +803,18 @@ class GuardDogEntity(type: EntityType<*>, level: Level) : Entity(type, level) {
                 null -> CombatHostility.isHostileTo(enemy, owner)
             }
         }
-        fun visible(enemy: LivingEntity) = enemy.distanceToSqr(owner) <= radius * radius &&
-
-            clear(origin, enemy.boundingBox.center)
-
-        if (target?.let { hostile(it) && visible(it) } != true) target = null
-
-        if (target == null && (isGas || (tickCount + id) % 9 == 0)) {
-
-            target = server.getEntitiesOfClass(LivingEntity::class.java, owner.boundingBox.inflate(radius), ::hostile)
-
-                .sortedBy { it.distanceToSqr(this) }.firstOrNull(::visible)
-
+        val center = owner.position()
+        fun eligible(enemy: LivingEntity) = enemy.level() === server && !enemy.isRemoved &&
+            StrikeTargeting.distanceSqr(enemy, center) <= radius * radius && hostile(enemy)
+        fun visible(enemy: LivingEntity): Boolean {
+            selectedPoint = sight.find(enemy) { (!enemy.isMultipartEntity || center.distanceToSqr(it) <= radius * radius) && clear(origin, it) }?.point ?: return false
+            return true
         }
-
+        if (target?.let { eligible(it) && visible(it) } == true) return
+        target = if ((tickCount + id) % (if (isGas) 3 else 9) == 0)
+            sight.scan(this, center, radius, position(), LivingEntity::class.java, ::eligible, ::visible)
+        else null
     }
-
-
 
     private fun tickGas(server: ServerLevel, owner: ServerPlayer, pack: ItemStack) {
 
@@ -843,7 +840,7 @@ class GuardDogEntity(type: EntityType<*>, level: Level) : Entity(type, level) {
 
         }
 
-        val point = enemy.boundingBox.center
+        val point = selectedPoint
 
         pursueSprayer(owner, point, sprayRange, leash)
         val offset = point.subtract(muzzleOrigin())
@@ -914,14 +911,10 @@ class GuardDogEntity(type: EntityType<*>, level: Level) : Entity(type, level) {
                 if (cloud.center.distanceToSqr(contact) <= 4.0 && clear(cloud.center,contact)) suit.exposeToGas()
             }
 
-            for (candidate in server.getEntitiesOfClass(LivingEntity::class.java, box) {
-
-                it.isAlive && !it.isSpectator && it.vehicle !is PatriotEntity && !it.hasEffect(com.example.sbwhelldiver.init.ModEffects.GAS.get())
-
-            }) {
-
-                val bounds = candidate.boundingBox
-
+            for (body in StrikeTargeting.bodies(this, box)) {
+                val candidate = StrikeTargeting.parent(body) ?: continue
+                if (candidate.vehicle is PatriotEntity || candidate.hasEffect(com.example.sbwhelldiver.init.ModEffects.GAS.get())) continue
+                val bounds = body.boundingBox
                 val closest = Vec3(
 
                     cloud.center.x.coerceIn(bounds.minX, bounds.maxX),
@@ -984,7 +977,7 @@ class GuardDogEntity(type: EntityType<*>, level: Level) : Entity(type, level) {
 
         if (enemy == null) patrol(owner) else {
 
-            val point = enemy.boundingBox.center
+            val point = selectedPoint
 
             pursueSprayer(owner, point, sprayRange, leash)
             val toTarget = point.subtract(muzzleOrigin())
@@ -1076,8 +1069,9 @@ class GuardDogEntity(type: EntityType<*>, level: Level) : Entity(type, level) {
 
         }
 
-        val point = enemy.boundingBox.center.add(enemy.deltaMovement.scale(if (isEnergy) 0.0 else enemy.distanceTo(this) / BULLET_SPEED.toDouble()))
-
+        val point = if (isEnergy || enemy.deltaMovement.lengthSqr() < .0001) selectedPoint else
+            selectedPoint.add(enemy.deltaMovement.scale(origin.distanceTo(selectedPoint) / BULLET_SPEED))
+                .takeIf { clear(origin, it) } ?: selectedPoint
         val toTarget = point.subtract(origin)
 
         val yaw = Mth.wrapDegrees(Math.toDegrees(atan2(-toTarget.x, toTarget.z)).toFloat())
@@ -1106,7 +1100,7 @@ class GuardDogEntity(type: EntityType<*>, level: Level) : Entity(type, level) {
 
             if (!clear(origin, muzzle) || !clear(muzzle, point)) return
 
-            val links = GuardDogArc.discharge(this, owner, enemy)
+            val links = GuardDogArc.discharge(this, owner, enemy, point)
 
             if (links.isEmpty()) return
 
@@ -1142,7 +1136,7 @@ class GuardDogEntity(type: EntityType<*>, level: Level) : Entity(type, level) {
 
             if (!clear(origin, muzzle)) { stopBeam(); return }
 
-            val hit = LaserBeam.trace(this, muzzle, Vec3.directionFromRotation(xRot, yRot), range)
+            val hit = LaserBeam.trace(this, muzzle, point.subtract(muzzle).normalize(), range)
 
             entityData.set(BEAM_LENGTH, muzzle.distanceTo(hit.end).toFloat())
 
@@ -1177,9 +1171,8 @@ class GuardDogEntity(type: EntityType<*>, level: Level) : Entity(type, level) {
 
 
 
-        val direction = Vec3.directionFromRotation(xRot, yRot)
-
         val muzzle = muzzleOrigin()
+        val direction = point.subtract(muzzle).normalize()
 
         if (!clear(origin, muzzle) || !clear(muzzle, point)) return
 

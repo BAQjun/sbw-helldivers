@@ -55,8 +55,11 @@ class OrbitalLaserEntity(type:EntityType<*>,level:Level):Entity(type,level) {
  /** Native data exposes refresh rate, not enemy-class scoring. Max-health priority is the MC adaptation. */
  fun selectTarget():LivingEntity? {
   val server=level() as? ServerLevel?:return null
-  return candidates.mapNotNull{server.getEntity(it) as? LivingEntity}.filter(::valid)
-   .minWithOrNull(compareByDescending<LivingEntity>{it.maxHealth}.thenBy{it.distanceToSqr(position())}.thenBy{it.id})
+  for(id in candidates){
+   val mob=server.getEntity(id) as? LivingEntity ?: continue
+   if(valid(mob))return mob
+  }
+  return null
  }
  /** Refuse unloaded terrain rather than forcing chunks while tracing toward the ship. */
  private fun traceStart(at:Vec3):Vec3? {
@@ -64,14 +67,17 @@ class OrbitalLaserEntity(type:EntityType<*>,level:Level):Entity(type,level) {
   for(i in 0..12)if(!level().hasChunkAt(net.minecraft.core.BlockPos.containing(at.lerp(top,i/12.0))))return null
   return top
  }
- /** Prefer the low contact, but allow the exposed torso/head above low cover. */
- private fun visibleAim(m:LivingEntity)=StrikeTargeting.aim(m,true){aim->
+ private val sight = StrikeTargeting.Tracker()
+ private fun visibleAim(m:LivingEntity)=sight.find(m){aim->
+  if(m.isMultipartEntity && center.distanceToSqr(aim)>settings.range*settings.range)return@find false
   val top=traceStart(aim)
   top!=null && level().clip(ClipContext(top,aim,ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,this)).type!=net.minecraft.world.phys.HitResult.Type.BLOCK
- }
- private fun exposed(m:LivingEntity)=visibleAim(m)!=null
+ }?.point
  private fun refresh(server:ServerLevel){
-  candidates.clear();candidates.addAll(StrikeTargeting.candidates(this,center,settings.range).filter{valid(it)&&exposed(it)}.map{it.uuid})
+  candidates.clear()
+  StrikeTargeting.candidates(this,center,settings.range).filter(::valid)
+   .sortedWith(compareByDescending<LivingEntity>{it.maxHealth}.thenBy{it.distanceToSqr(position())}.thenBy{it.id})
+   .mapTo(candidates){it.uuid}
   nextRefresh=server.gameTime+settings.refreshTicks
  }
  override fun lerpTo(x:Double,y:Double,z:Double,yaw:Float,pitch:Float,steps:Int,teleport:Boolean){
@@ -89,6 +95,7 @@ class OrbitalLaserEntity(type:EntityType<*>,level:Level):Entity(type,level) {
   var aim=target?.let(::visibleAim)
   if(aim==null){
    // A cached target may have moved behind cover since the last acquisition refresh.
+   if(target!=null)candidates.remove(target.uuid)
    while(true){
     target=selectTarget();aim=target?.let(::visibleAim)
     if(target==null || aim!=null)break
