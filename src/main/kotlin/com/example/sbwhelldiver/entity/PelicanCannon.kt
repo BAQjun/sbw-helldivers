@@ -39,11 +39,17 @@ internal class PelicanCannon(private val aircraft: PelicanDeliveryEntity) {
         fun allowed(entity: LivingEntity) = entity.isAlive && entity !is Player &&
             !(entity is TamableAnimal && entity.isTame) && CombatHostility.isHostileTo(entity, owner)
 
-        if (target?.let { !it.isAlive || it.distanceToSqr(mount) > RANGE * RANGE } == true) target = null
+        target?.let { enemy ->
+            if (!enemy.isAlive || enemy.distanceToSqr(mount) > RANGE * RANGE) {
+                target = null
+            } else if (!canSee(world, mount, enemy.boundingBox.center)) {
+                target = null
+                finishBurst()
+            }
+        }
         if (roundsRemaining == 0 && now >= scanAt) {
             scanAt = now + SEARCH_TICKS
-            target = target?.takeIf { allowed(it) && firingArc(inverse, it.boundingBox.center) &&
-                canSee(world, mount, it.boundingBox.center) }
+            target = target?.takeIf { allowed(it) && firingArc(inverse, it.boundingBox.center) }
             if (target == null) {
                 target = world.getEntitiesOfClass(LivingEntity::class.java, aircraft.boundingBox.inflate(RANGE)) {
                     it.distanceToSqr(mount) <= RANGE * RANGE && firingArc(inverse, it.boundingBox.center) && allowed(it)
@@ -74,10 +80,7 @@ internal class PelicanCannon(private val aircraft: PelicanDeliveryEntity) {
         val gun = Matrix4d(frame).translate(YAW_PIVOT).rotateY(-yaw * Mth.DEG_TO_RAD.toDouble())
             .translate(PITCH_OFFSET).rotateX(pitch * Mth.DEG_TO_RAD.toDouble())
         val muzzle = worldPoint(gun, MUZZLE_OFFSET)
-        // Only the initial round needs a fresh lock. Later rounds can strike cover that moves into the burst.
-        val clear = if (continuing) isLoadedCannonPath(world, muzzle, aimPoint)
-            else canSee(world, muzzle, center ?: aimPoint)
-        if (!clear) {
+        if (!canSee(world, muzzle, center ?: aimPoint)) {
             target = null
             finishBurst()
             return

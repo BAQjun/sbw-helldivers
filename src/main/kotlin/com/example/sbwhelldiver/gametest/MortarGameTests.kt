@@ -57,7 +57,7 @@ object MortarGameTests {
     }
 
     @JvmStatic @GameTest(template="sentry_test",timeoutTicks=650)
-    fun mortarShootsOverWallKeepsScatteredSalvoAndRetracts(helper: GameTestHelper) {
+    fun mortarRejectsCoverThenKeepsScatteredSalvoAndRetracts(helper: GameTestHelper) {
         for(x in 0..48) for(z in 0..48) helper.setBlock(BlockPos(x,120,z),Blocks.BEDROCK)
         val pos=helper.absolutePos(BlockPos(15,121,15))
         val pod=ModEntities.MORTAR_SENTRY.get().create(helper.level)!!
@@ -97,7 +97,14 @@ object MortarGameTests {
             if(!loaded && pod.phase==AbstractHellpodEntity.Phase.ACTIVE) {
                 helper.assertTrue(pod.clipRemaining==54 && pod.reserveRemaining==0,"Wrong mortar capacity")
                 pod.modifyGunData("Main") { it.ammo.set(4) };loaded=true
-                helper.assertTrue(pod.validTarget(enemy),"Mortar wrongly requires direct line of sight through the wall")
+                helper.assertTrue(!pod.validTarget(enemy) && !pod.validTarget(enemy,true),"Mortar locked through a wall")
+                for(x in 10..20) for(y in 121..125) helper.setBlock(BlockPos(x,y,25),Blocks.AIR)
+                val roof = BlockPos(15,125,35)
+                helper.setBlock(roof,Blocks.GLASS)
+                helper.assertTrue(!pod.validTarget(enemy) && !pod.validTarget(enemy,true),"Mortar locked under glass")
+                helper.assertTrue(!pod.markPointInRange(enemy.position()),"Ground mark bypassed cover")
+                helper.setBlock(roof,Blocks.AIR)
+                helper.assertTrue(pod.validTarget(enemy),"Mortar failed to reacquire in the open")
             }
             if(!firstGone && rounds.isNotEmpty()) { enemy.discard();firstGone=true }
             if(rounds.size in 1..3) helper.assertTrue(kotlin.math.abs(pod.turretYRot-lockedYaw)<1e-5 && kotlin.math.abs(pod.turretXRot-lockedPitch)<1e-5,"Mortar aimed between shots instead of freezing its four-shot barrel pose")

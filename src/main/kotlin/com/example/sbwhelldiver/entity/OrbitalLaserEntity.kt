@@ -9,10 +9,6 @@ import net.minecraft.server.level.ServerLevel
 import net.minecraft.world.entity.Entity
 import net.minecraft.world.entity.EntityType
 import net.minecraft.world.entity.LivingEntity
-import net.minecraft.world.entity.Mob
-import net.minecraft.world.entity.TamableAnimal
-import net.minecraft.world.entity.monster.Enemy
-import net.minecraft.world.entity.player.Player
 import net.minecraft.world.level.Level
 import net.minecraft.world.level.ClipContext
 import net.minecraft.world.phys.AABB
@@ -54,9 +50,7 @@ class OrbitalLaserEntity(type:EntityType<*>,level:Level):Entity(type,level) {
  override fun getAddEntityPacket()=NetworkHooks.getEntitySpawningPacket(this)
  private fun valid(m:LivingEntity):Boolean {
   val owner=sourceUuid?.let{(level() as? ServerLevel)?.getEntity(it)}
-  return m.isAlive && !m.isRemoved && !m.isInvulnerable && !m.isSpectator && m !is Player &&
-   !(m is TamableAnimal && m.isTame) && !m.isAlliedTo(this) && (owner==null || m!=owner && !m.isAlliedTo(owner)) &&
-   (m is Enemy || m is Mob && com.example.sbwhelldiver.config.HelldiversConfig.attackNeutralMobs.get()) && m.distanceToSqr(center)<=settings.range*settings.range
+  return StrikeTargeting.valid(this,owner,m,center,settings.range)
  }
  /** Native data exposes refresh rate, not enemy-class scoring. Max-health priority is the MC adaptation. */
  fun selectTarget():LivingEntity? {
@@ -71,18 +65,13 @@ class OrbitalLaserEntity(type:EntityType<*>,level:Level):Entity(type,level) {
   return top
  }
  /** Prefer the low contact, but allow the exposed torso/head above low cover. */
- private fun visibleAim(m:LivingEntity):Vec3? {
-  val base=m.position()
-  val heights=doubleArrayOf(minOf(.5,m.bbHeight*.25),m.bbHeight*.5,m.eyeY-m.y)
-  for(height in heights){
-   val aim=base.add(0.0,height,0.0);val top=traceStart(aim)?:continue
-   if(level().clip(ClipContext(top,aim,ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,this)).type!=net.minecraft.world.phys.HitResult.Type.BLOCK)return aim
-  }
-  return null
+ private fun visibleAim(m:LivingEntity)=StrikeTargeting.aim(m,true){aim->
+  val top=traceStart(aim)
+  top!=null && level().clip(ClipContext(top,aim,ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,this)).type!=net.minecraft.world.phys.HitResult.Type.BLOCK
  }
  private fun exposed(m:LivingEntity)=visibleAim(m)!=null
  private fun refresh(server:ServerLevel){
-  candidates.clear();candidates.addAll(server.getEntitiesOfClass(LivingEntity::class.java,AABB(center,center).inflate(settings.range)){valid(it)&&exposed(it)}.map{it.uuid})
+  candidates.clear();candidates.addAll(StrikeTargeting.candidates(this,center,settings.range).filter{valid(it)&&exposed(it)}.map{it.uuid})
   nextRefresh=server.gameTime+settings.refreshTicks
  }
  override fun lerpTo(x:Double,y:Double,z:Double,yaw:Float,pitch:Float,steps:Int,teleport:Boolean){
@@ -125,7 +114,7 @@ class OrbitalLaserEntity(type:EntityType<*>,level:Level):Entity(type,level) {
   val block=server.clip(ClipContext(top,cursor,ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,this))
   var contact=if(block.type==net.minecraft.world.phys.HitResult.Type.BLOCK)block.location else cursor
   var distance=top.distanceToSqr(contact)
-  for(m in server.getEntitiesOfClass(LivingEntity::class.java,AABB(top,contact).inflate(.1)){it.isAlive&&!it.isSpectator}){
+  for(m in StrikeTargeting.bodies(this,AABB(top,contact).inflate(.1))){
    val hit=m.boundingBox.clip(top,contact).orElse(null)?:continue
    val d=top.distanceToSqr(hit)
    if(d<distance){distance=d;contact=hit}
@@ -158,13 +147,17 @@ class OrbitalLaserEntity(type:EntityType<*>,level:Level):Entity(type,level) {
  fun affect(pulse:Boolean){
   val server=level() as? ServerLevel?:return;val s=settings;val at=position()
   val attacker=sourceUuid?.let(server::getEntity)?:this
-  server.getEntitiesOfClass(LivingEntity::class.java,AABB(at,at).inflate(s.radius)){it.isAlive && !it.isSpectator}.forEach { m ->
-   val b=m.boundingBox;val nearest=Vec3(at.x.coerceIn(b.minX,b.maxX),at.y.coerceIn(b.minY,b.maxY),at.z.coerceIn(b.minZ,b.maxZ))
+  val affected=hashSetOf<Int>()
+  StrikeTargeting.bodies(this,AABB(at,at).inflate(s.radius)).forEach { hit ->
+   val m=StrikeTargeting.parent(hit)?:return@forEach
+   if(!m.isAlive || m.isSpectator || m.id in affected)return@forEach
+   val b=hit.boundingBox;val nearest=Vec3(at.x.coerceIn(b.minX,b.maxX),at.y.coerceIn(b.minY,b.maxY),at.z.coerceIn(b.minZ,b.maxZ))
    if(nearest.distanceToSqr(at)>s.radius*s.radius)return@forEach
    // Local terrain can stop the beam; do not burn entities through the roof at the impact.
-   val end=nearest.lerp(m.boundingBox.center,.01)
+   val end=nearest.lerp(b.center,.01)
    if(server.clip(ClipContext(at.add(0.0,.02,0.0),end,ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,this)).type==net.minecraft.world.phys.HitResult.Type.BLOCK)return@forEach
-   if(pulse)m.hurt(FlameDamage.source(m,"laser_beam",attacker),s.damage)
+   affected.add(m.id)
+   if(pulse)hit.hurt(FlameDamage.source(m,"laser_beam",attacker),s.damage)
    FlameDamage.ignite(m,attacker)
   }
  }

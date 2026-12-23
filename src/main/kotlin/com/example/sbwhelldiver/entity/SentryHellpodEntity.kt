@@ -400,7 +400,7 @@ class SentryHellpodEntity(type: EntityType<*>, level: Level) : AbstractHellpodEn
 
     private fun tickLaser() {
         val server = level() as? ServerLevel ?: return
-        // Retain the current target until death/loss of the full beam range; acquisition is 50m.
+        // The extended tracking range still requires an unobstructed line of sight.
         updateTarget()
         val enemy = target
         if (enemy != null && laserClock.state != LaserClock.State.OVERLOADED) aimAt(enemy)
@@ -461,6 +461,19 @@ class SentryHellpodEntity(type: EntityType<*>, level: Level) : AbstractHellpodEn
             mortarMarkSerial=command?.serial;mortarBurstPoint=null;mortarShotPoint=null;target=null
         }
         if(command?.target!=null)target=TargetMarks.resolve(server,command) as? LivingEntity
+        // A volley keeps its original aim, but a moving enemy or new cover
+        // can invalidate it. Keep the fire clock so cover cannot reset cooldown.
+        val locked = mortarBurstPoint
+        if (locked != null) {
+            val live = target?.takeIf { it.isAlive && !it.isRemoved }?.boundingBox?.center
+            val covered = if (command != null && command.target == null) !markPointInRange(locked)
+                else !hasTargetSight(locked)
+            if (covered || (live != null && live != locked && !hasTargetSight(live))) {
+                mortarBurstPoint = null
+                mortarShotPoint = null
+                target = null
+            }
+        }
         if (burstClock.remaining > 0 && burstClock.cooldownTicks(server.gameTime) > 0.0) return
         if (command==null && (burstClock.remaining == 0 || mortarBurstPoint==null)) {
             val previous = target
@@ -567,11 +580,27 @@ class SentryHellpodEntity(type: EntityType<*>, level: Level) : AbstractHellpodEn
         }
         if (!marked && profile.isGasMortar && candidate.hasEffect(com.example.sbwhelldiver.init.ModEffects.GAS.get())) return false
         val distance = distanceToSqr(candidate)
-        if (!marked && profile.isLaser && candidate === target) return distance <= LaserClock.BEAM_RANGE.pow(2)
-        return distance in minRange().pow(2)..seekRange().pow(2) &&
-            (profile.isMortar || clearSight(position().add(0.0, profile.aimHeight, 0.0), candidate.boundingBox.center))
+        val inRange = if (!marked && profile.isLaser && candidate === target) {
+            distance <= LaserClock.BEAM_RANGE.pow(2)
+        } else distance in minRange().pow(2)..seekRange().pow(2)
+        return inRange && hasTargetSight(candidate.boundingBox.center)
     }
-    internal fun markPointInRange(point:Vec3):Boolean = distanceToSqr(point) in minRange().pow(2)..seekRange().pow(2)
+
+    private fun hasTargetSight(point: Vec3): Boolean {
+        val pivot = position().add(0.0, profile.aimHeight, 0.0)
+        if (!clearSight(pivot, point)) return false
+        if (!profile.isMortar) return true
+        // Stop at the highest non-air block. Collision shapes, not sky light,
+        // determine whether glass, slabs or overhangs block the incoming round.
+        val top = level().getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE,
+            floor(point.x).toInt(), floor(point.z).toInt())
+        return top <= point.y || clearSight(point, Vec3(point.x, top + 1.0, point.z))
+    }
+
+    internal fun markPointInRange(point: Vec3): Boolean =
+        distanceToSqr(point) in minRange().pow(2)..seekRange().pow(2) &&
+            hasTargetSight(point.add(0.0, .01, 0.0))
+
     private fun markedTarget():LivingEntity? {
         val server=level() as? ServerLevel ?: return null
         val m=TargetMarks.preferred(this) ?: return null

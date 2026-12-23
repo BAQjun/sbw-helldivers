@@ -121,22 +121,17 @@ class EagleEntity(type:EntityType<*>,level:Level):Entity(type,level),IEntityAddi
   if(!server.addFreshEntity(shot)){shot.discard();return false}
   trackOrdnance(shot);return true
  }
- internal fun rocketTarget():net.minecraft.world.entity.LivingEntity? {
-  val owner=ownerUuid?.let{(level() as? ServerLevel)?.getEntity(it)}
-  return level().getEntitiesOfClass(net.minecraft.world.entity.LivingEntity::class.java,net.minecraft.world.phys.AABB(target,target).inflate(20.0)) {e->
-   e.isAlive&&!e.isRemoved&&e !is net.minecraft.world.entity.player.Player&&e!==owner&&
-   (e !is net.minecraft.world.entity.TamableAnimal||!e.isTame)&&!e.isAlliedTo(this)&&
-   (owner==null||!e.isAlliedTo(owner))&&
-   (e is net.minecraft.world.entity.monster.Enemy||e is net.minecraft.world.entity.Mob&&com.example.sbwhelldiver.config.HelldiversConfig.attackNeutralMobs.get())&&e.distanceToSqr(target)<=400
-  }.sortedWith(compareByDescending<net.minecraft.world.entity.LivingEntity>{it.maxHealth}.thenBy{it.distanceToSqr(target)}.thenBy{it.id}).firstOrNull()
- }
+ private fun rocketLock(release:Vec3) = StrikeTargeting.acquire(this,
+  ownerUuid?.let{(level() as? ServerLevel)?.getEntity(it)},target,20.0,release)
+ internal fun rocketTarget() = rocketLock(muzzleAt(attack.releaseAge(0)))?.mob
  private var rocketAim:Vec3?=null
  private fun fireRocket(index:Int):Boolean {
   val server=level() as ServerLevel;val shot=ModEntities.EAGLE_110MM_ROCKET.get().create(server)?:return false
-  // One targeting solution per pair, selected anew for each group in case the previous target died.
-  if(index%2==0||rocketAim==null)rocketAim=rocketTarget()?.boundingBox?.center?:target
   val across=Vec3(-runDirection.z,0.0,runDirection.x)
   val release=muzzleAt(attack.releaseAge(index)).add(across.scale(if(index%2==0)-2.6 else 2.6))
+  // Preserve paired fire unless the other pylon has no clear shot.
+  if(index%2==0 || rocketAim?.let{StrikeTargeting.clear(this,release,it)}!=true)
+   rocketAim=rocketLock(release)?.point?:target
   shot.setPos(release);ownerUuid?.let{shot.owner=server.getEntity(it)}
   val aim=rocketAim!!;val time=release.distanceTo(aim)/35.0
   val v=aim.subtract(release).add(0.0,.084*time*(time-1)/2,0.0).normalize()
