@@ -173,6 +173,7 @@ object ShieldInterception {
     fun blast(event: ExplosionEvent.Detonate) {
         val level = event.level as? ServerLevel ?: return
         val explosion = event.explosion
+        Demolition.protect(level, explosion.directSourceEntity, event.affectedBlocks)
         if (explosion is CustomExplosion && explosion.directSourceEntity is C4ChargeEntity && explosion.damage == 0f) {
             // SentryExplosion already resolved the C4 blast, including shield interception.
             event.affectedEntities.clear()

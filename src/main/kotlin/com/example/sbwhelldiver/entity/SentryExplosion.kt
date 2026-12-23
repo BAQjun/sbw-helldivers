@@ -176,6 +176,7 @@ object SentryExplosion {
                             confirmHit: Boolean = false, knockbackScale: Double = 1.0, cabin: Entity? = null): Boolean {
         var hit = false
         val fullDamageRadius = inner.coerceIn(0.0, outer.coerceAtLeast(0.0))
+        if (direct != null && damage > 0) Demolition.blast(level, direct, origin, fullDamageRadius, outer)
         if (outer > 0 && damage > 0) {
             // Snapshot before any death or ejection. Resolve internal damage exactly once,
             // without attributing it to a teammate on servers with friendly fire disabled.
