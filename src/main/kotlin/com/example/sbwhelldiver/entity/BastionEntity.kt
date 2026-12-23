@@ -38,6 +38,19 @@ class BastionShellEntity(type: EntityType<out com.atsuishio.superbwarfare.entity
 }
 
 class BastionEntity(type: EntityType<*>, level: Level, val storm: Boolean = false) : VehicleEntity(type, level) {
+    private var destructionStarted = false
+
+    override fun destroy() {
+        if (level() !is ServerLevel || destructionStarted) return
+        destructionStarted = true
+        isWreck = true
+        // Dismount before SBW applies destruction damage to occupied seats.
+        passengers.filterIsInstance<ServerPlayer>().filter { it.isAlive }.forEachIndexed { index, player ->
+            CrewProtection.eject(this, player, index)
+        }
+        super.destroy()
+    }
+
     companion object {
         private fun <T> field(serializer: EntityDataSerializer<T>) =
             SynchedEntityData.defineId(BastionEntity::class.java, serializer)
@@ -507,6 +520,7 @@ class BastionEntity(type: EntityType<*>, level: Level, val storm: Boolean = fals
         val d = bore(1f)
         if (cannon && loaded) {
             val shell = ModEntities.BASTION_SHELL.get().create(server) ?: return
+            shell.emitterId = id
             shell.owner = p
             shell.setPos(tip)
             shell.setCustomGravity(.01f)

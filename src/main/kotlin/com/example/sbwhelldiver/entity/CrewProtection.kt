@@ -1,0 +1,83 @@
+package com.example.sbwhelldiver.entity
+
+import com.example.sbwhelldiver.MOD_ID
+import net.minecraftforge.event.entity.living.LivingAttackEvent
+import net.minecraftforge.eventbus.api.SubscribeEvent
+import net.minecraftforge.fml.common.Mod
+import net.minecraftforge.eventbus.api.EventPriority
+import com.atsuishio.superbwarfare.init.ModDamageTypes
+import net.minecraft.server.level.ServerPlayer
+import net.minecraft.tags.DamageTypeTags
+import net.minecraft.world.entity.Entity
+import net.minecraft.world.phys.Vec3
+import java.util.WeakHashMap
+
+@Mod.EventBusSubscriber(modid = MOD_ID)
+object CrewProtection {
+    private data class Exit(val tick: Long, val vehicleId: Int)
+    private val exits = WeakHashMap<ServerPlayer, Exit>()
+
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    fun protect(event: LivingAttackEvent) {
+        val player = event.entity as? ServerPlayer ?: return
+        val source = event.source
+        if (!isBlast(source) || source is SentryExplosion.CabinBlast) return
+        val vehicle = player.vehicle
+        if (vehicle !is BastionEntity && vehicle !is PatriotEntity) {
+            // An explosion can destroy the hull before it iterates the crew.
+            // SBW also schedules the wreck's own explosion one tick later.
+            val exit = exits[player] ?: return
+            val age = player.level().gameTime - exit.tick
+            if (age != 0L && !(age == 1L && source.directEntity?.id == exit.vehicleId)) return
+        }
+        event.isCanceled = true
+    }
+
+    // Apply once to the player, never to armor plating, mobs or the projectile's direct hit.
+    @SubscribeEvent(priority = EventPriority.HIGH)
+    fun reduceBlast(event: net.minecraftforge.event.entity.living.LivingHurtEvent) {
+        if (event.entity !is ServerPlayer || !isBlast(event.source)) return
+        val direct = event.source.directEntity ?: return
+        if (net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(direct.type).namespace == MOD_ID) {
+            event.amount *= .5f
+        }
+    }
+
+    private fun isBlast(source: net.minecraft.world.damagesource.DamageSource) =
+        source.`is`(DamageTypeTags.IS_EXPLOSION) || SentryExplosion.bypassesShields(source) ||
+            source.`is`(ModDamageTypes.PROJECTILE_EXPLOSION) || source.`is`(ModDamageTypes.CUSTOM_EXPLOSION) ||
+            source.`is`(ModDamageTypes.VEHICLE_EXPLOSION)
+
+    fun eject(vehicle: Entity, pilot: ServerPlayer, index: Int) {
+        exits[pilot] = Exit(vehicle.level().gameTime, vehicle.id)
+        val tank = vehicle is BastionEntity
+        val distances = if (tank) doubleArrayOf(5.0, 4.4, 3.9) else doubleArrayOf(3.5, 2.65, 2.2)
+        val offsets = if (tank) doubleArrayOf(-.55, .55, -1.65, 1.65) else doubleArrayOf(0.0, -1.2, 1.2)
+        val world = vehicle.level()
+        val hatch = vehicle.position().add(0.0,2.0,0.0)
+        val back = Vec3.directionFromRotation(0f,vehicle.yRot+180f)
+        val side = Vec3.directionFromRotation(0f,vehicle.yRot+90f)
+        pilot.stopRiding()
+        // Prefer the rear hatch, then either rear quarter. Leave the normal
+        // dismount untouched if every route is blocked.
+        for (distance in distances) {
+            for (i in offsets.indices) {
+                val offset = offsets[(index + i) % offsets.size]
+                for (rise in doubleArrayOf(0.0,.6,-.75)) {
+                    val exit = hatch.add(back.scale(distance)).add(side.scale(offset)).add(0.0,rise,0.0)
+                    val box = pilot.getDimensions(net.minecraft.world.entity.Pose.STANDING).makeBoundingBox(exit)
+                    if (!world.worldBorder.isWithinBounds(box) || !world.noCollision(pilot,box)) continue
+                    if (world.clip(net.minecraft.world.level.ClipContext(hatch,exit,
+                            net.minecraft.world.level.ClipContext.Block.COLLIDER,
+                            net.minecraft.world.level.ClipContext.Fluid.NONE,vehicle)).type !=
+                        net.minecraft.world.phys.HitResult.Type.MISS) continue
+                    pilot.teleportTo(exit.x,exit.y,exit.z)
+                    pilot.deltaMovement = back.scale(.42).add(0.0,.23,0.0)
+                    pilot.hurtMarked = true
+                    pilot.fallDistance = 0f
+                    return
+                }
+            }
+        }
+    }
+}

@@ -145,12 +145,17 @@ object SentryExplosion {
         }
     }
 
-    fun hellbomb(level: ServerLevel, bomb: Entity, owner: Entity?, origin: Vec3) {
+    // Only a worn pack supplies a cabin. A thrown pack keeps its owner but never inherits their vehicle.
+    internal class CabinBlast(level: ServerLevel, bomb: Entity) : DamageSource(
+        level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(GIANT_EXPLOSION), bomb, null)
+
+    fun hellbomb(level: ServerLevel, bomb: Entity, owner: Entity?, origin: Vec3, cabin: Entity? = null) {
         val outer = 25.0
         val variant = if (bomb is ArmedHellbombBackpackEntity) Variant.PORTABLE_HELLBOMB
                       else Variant.FIXED_HELLBOMB
         sendBlastVisual(level, bomb, origin, variant)
-        applyDamage(level, bomb, owner, giantSource(level, bomb, owner), origin, HELLBOMB_DAMAGE, 17.0, outer, BlastClass.GIANT)
+        applyDamage(level, bomb, owner, giantSource(level, bomb, owner), origin, HELLBOMB_DAMAGE, 17.0, outer, BlastClass.GIANT,
+            cabin = cabin?.takeIf { it is FrvEntity || it is BastionEntity || it is PatriotEntity })
         HellbombAudio.withCustomBlast(level, origin) {
             CustomExplosion.Builder(bomb).attacker(owner).damage(0f)
                 .radius(outer.toFloat()).position(origin).withParticleType(ParticleTool.ParticleType.HUGE)
@@ -168,11 +173,14 @@ object SentryExplosion {
 
     private fun applyDamage(level: ServerLevel, direct: Entity?, owner: Entity?, source: DamageSource, origin: Vec3,
                             damage: Float, inner: Double, outer: Double, blastClass: BlastClass,
-                            confirmHit: Boolean = false, knockbackScale: Double = 1.0): Boolean {
+                            confirmHit: Boolean = false, knockbackScale: Double = 1.0, cabin: Entity? = null): Boolean {
         var hit = false
         val fullDamageRadius = inner.coerceIn(0.0, outer.coerceAtLeast(0.0))
         if (outer > 0 && damage > 0) {
-            val targets = level.getEntities(direct, AABB(origin, origin).inflate(outer)) { !it.isRemoved && !it.ignoreExplosion() }
+            // Snapshot before any death or ejection. Resolve internal damage exactly once,
+            // without attributing it to a teammate on servers with friendly fire disabled.
+            val inside = if (cabin == null) emptyList() else cabin.passengers + cabin
+            val targets = level.getEntities(direct, AABB(origin, origin).inflate(outer)) { it !in inside && !it.isRemoved && !it.ignoreExplosion() }
             val bypassRadius = when (blastClass) {
                 BlastClass.GIANT -> outer
                 BlastClass.GIANT_INNER -> fullDamageRadius
@@ -214,6 +222,7 @@ object SentryExplosion {
                     }
                 }
             }
+            if (inside.isNotEmpty() && direct != null) damageTargets(inside, CabinBlast(level, direct))
             damageTargets(unshielded, piercingSource)
             damageTargets(covered, source)
         }
