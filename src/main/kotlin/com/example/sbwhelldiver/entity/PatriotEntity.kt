@@ -39,6 +39,9 @@ class PatriotEntity(type: EntityType<*>, level: Level) : VehicleEntity(type, lev
         private val ROCKETS = intField()
         private val AMMO = intField()
         private const val FIRST_RECOIL = 114
+        private const val START_SOUND: Byte = 118
+        private const val STOP_SOUND: Byte = 119
+        private const val BOARD_TICKS = 40
         private val CANNON_LAYERS = arrayOf("emancipator_report", "emancipator_kick", "emancipator_mech", "emancipator_supersonic", "emancipator_transient_close")
         private val SPIN = intField()
         private val PITCH = intField()
@@ -80,6 +83,22 @@ class PatriotEntity(type: EntityType<*>, level: Level) : VehicleEntity(type, lev
     val gait = PatriotGait()
     internal val seatMotion = WalkerSeat()
 
+    internal val operational get() = !isWreck && entityData.get(SEAT_CHANGE) == WalkerSeat.READY
+    internal var seatSoundSequence = 0
+        private set
+
+    override fun canAddPassenger(passenger: Entity): Boolean {
+        if (!super.canAddPassenger(passenger) || isWreck || passenger !is Player) return false
+        return isAtRearHatch(passenger)
+    }
+
+    fun isAtRearHatch(passenger: Player): Boolean {
+        // A narrow rear cone clipped to the width of the hatch, in hull coordinates.
+        val local = passenger.position().subtract(position()).yRot(yRot * Mth.DEG_TO_RAD)
+        val lateral = kotlin.math.abs(local.x)
+        return local.z < 0.0 && lateral <= 1.0 && lateral <= -local.z * .577350269
+    }
+
     private fun updateSeat() {
         val stamp = entityData.get(SEAT_CHANGE)
         val server = level() as? ServerLevel
@@ -91,11 +110,8 @@ class PatriotEntity(type: EntityType<*>, level: Level) : VehicleEntity(type, lev
         if (occupied != (stamp > 0)) {
             val now = server.gameTime.toInt().coerceAtLeast(1)
             entityData.set(SEAT_CHANGE, if (occupied) now else -now)
-            if (!isWreck) sound(server, position(),
-                if (occupied) "patriot_engine_start" else "patriot_engine_stop", .55f)
-        } else if (occupied && stamp != WalkerSeat.READY &&
-            (server.gameTime - stamp >= 40 || stompAge >= 0 ||
-                deltaMovement.horizontalDistanceSqr() > .0004 || (trigger != null && (launch || fire)))) {
+            if (!isWreck) server.broadcastEntityEvent(this, if (occupied) START_SOUND else STOP_SOUND)
+        } else if (occupied && stamp != WalkerSeat.READY && server.gameTime - stamp >= BOARD_TICKS) {
             entityData.set(SEAT_CHANGE, WalkerSeat.READY)
         }
     }
@@ -152,6 +168,13 @@ class PatriotEntity(type: EntityType<*>, level: Level) : VehicleEntity(type, lev
     private val recoilStart = IntArray(4) { -100 }
 
     override fun handleEntityEvent(id: Byte) {
+        if (id == START_SOUND || id == STOP_SOUND) {
+            if (level().isClientSide) {
+                seatSoundSequence++
+                com.example.sbwhelldiver.client.PatriotServo.seatSound(this, id == START_SOUND)
+            }
+            return
+        }
         val barrel = id.toInt() - FIRST_RECOIL
         if (emancipator && barrel in recoilStart.indices) recoilStart[barrel] = tickCount
         else super.handleEntityEvent(id)
@@ -252,7 +275,7 @@ class PatriotEntity(type: EntityType<*>, level: Level) : VehicleEntity(type, lev
 
     override fun travel() {
         val driver = getNthEntity(0) as? Player
-        if (driver == null || isWreck) {
+        if (driver == null || !operational) {
             deltaMovement = deltaMovement.multiply(.6,1.0,.6)
             return
         }
@@ -265,7 +288,7 @@ class PatriotEntity(type: EntityType<*>, level: Level) : VehicleEntity(type, lev
         val x = leftInputDown.compareTo(rightInputDown).toDouble()
         val z = forwardInputDown.compareTo(backInputDown).toDouble()
         val target = WalkerMotion.target(x,z).yRot(-yRot*Mth.DEG_TO_RAD)
-        // LocomotionComponentData acceleration/deceleration, converted to blocks/tick².
+        // LocomotionComponentData acceleration/deceleration, converted to blocks/tick虏.
         val current = deltaMovement.multiply(1.0,0.0,1.0)
         val limit = if (target.dot(current) < current.lengthSqr()) 30.0/400 else 10.0/400
         val change = target.subtract(current)
@@ -367,13 +390,13 @@ class PatriotEntity(type: EntityType<*>, level: Level) : VehicleEntity(type, lev
     }
 
     private var shoulderAim = false
-    private var weaponsReadyAt = 0L
     private var releaseMountButton = false
 
     override fun addPassenger(passenger: Entity) {
         super.addPassenger(passenger)
         if (level().isClientSide || passenger !is Player) return
-        weaponsReadyAt = level().gameTime + 10L
+        // A same-tick pilot change must start a fresh boarding cycle.
+        entityData.set(SEAT_CHANGE, 0)
         releaseMountButton = true
         trigger = null
         launch = false
@@ -382,6 +405,8 @@ class PatriotEntity(type: EntityType<*>, level: Level) : VehicleEntity(type, lev
 
     fun controls(player: Player, primary: Boolean, secondary: Boolean, rear: Boolean, stomp: Boolean) {
         if (player !== getNthEntity(0) || !player.isAlive || player.isSpectator || isWreck) return
+        if (!secondary) releaseMountButton = false
+        if (!operational) return
         if (stomp && stompAge < 0 && onGround() && limb(2)>0 && limb(3)>0) {
             stomper = player
             entityData.set(STOMP,level().gameTime.toInt().let { if (it == 0) 1 else it })
@@ -389,11 +414,8 @@ class PatriotEntity(type: EntityType<*>, level: Level) : VehicleEntity(type, lev
         shoulderAim = rear
         trigger = player
         expiry = level().gameTime + 4
-        // Discard locked inputs. Holding the mount click must not fire on unlock.
-        if (!secondary) releaseMountButton = false
-        val armed = level().gameTime >= weaponsReadyAt
-        launch = armed && primary
-        fire = armed && !releaseMountButton && secondary
+        launch = primary
+        fire = !releaseMountButton && secondary
     }
 
     override fun baseTick() {
@@ -414,7 +436,7 @@ class PatriotEntity(type: EntityType<*>, level: Level) : VehicleEntity(type, lev
         val server = level() as? ServerLevel ?: return
         val pilot = getNthEntity(0) as? Player
         if (pilot != null) pilot.removeEffect(com.example.sbwhelldiver.init.ModEffects.GAS)
-        val player = trigger?.takeIf { it === getNthEntity(0) && it.isAlive && !it.isSpectator && server.gameTime <= expiry && !isWreck }
+        val player = trigger?.takeIf { operational && it === getNthEntity(0) && it.isAlive && !it.isSpectator && server.gameTime <= expiry && !isWreck }
         if (player == null) trigger = null
         cooldown = if (cooldown > 0) cooldown-3 else 0
         val pitch = entityData.get(PITCH)/100f

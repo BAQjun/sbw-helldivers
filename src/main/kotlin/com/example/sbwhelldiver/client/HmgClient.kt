@@ -112,7 +112,6 @@ object HmgClient {
 
     // Only a new gameplay press can start a weapon. Polling can only stop it.
     private var inputSuit: PatriotEntity? = null
-    private var readyTick = 0
     private var leftHeld = false
     private var rightHeld = false
 
@@ -133,7 +132,7 @@ object HmgClient {
     fun mechMouse(event: InputEvent.MouseButton.Pre) {
         val suit = walker() ?: return
         val down = event.action == GLFW.GLFW_PRESS && inputSuit === suit &&
-            suit.tickCount >= readyTick && canControl(Minecraft.getInstance())
+            suit.operational && canControl(Minecraft.getInstance())
         when (event.button) {
             GLFW.GLFW_MOUSE_BUTTON_LEFT -> leftHeld = down
             GLFW.GLFW_MOUSE_BUTTON_RIGHT -> rightHeld = down
@@ -145,9 +144,8 @@ object HmgClient {
         if (inputSuit !== suit) {
             clearTriggers()
             inputSuit = suit
-            readyTick = (suit?.tickCount ?: 0) + 10
         }
-        if (suit == null || !canControl(mc)) return clearTriggers()
+        if (suit == null || !suit.operational || !canControl(mc)) return clearTriggers()
         val window = mc.window.window
         if (GLFW.glfwGetMouseButton(window, GLFW.GLFW_MOUSE_BUTTON_LEFT) == GLFW.GLFW_RELEASE) leftHeld = false
         if (GLFW.glfwGetMouseButton(window, GLFW.GLFW_MOUSE_BUTTON_RIGHT) == GLFW.GLFW_RELEASE) rightHeld = false
@@ -172,7 +170,7 @@ object HmgClient {
             mc.options.keySwapOffhand.matches(event.key,event.scanCode)) {
             // Consume vanilla swap clicks, including keyboard repeat, only while piloting.
             while (mc.options.keySwapOffhand.consumeClick()) { }
-            if (event.action == GLFW.GLFW_PRESS) pendingStomp = mech
+            if (event.action == GLFW.GLFW_PRESS && mech.operational) pendingStomp = mech
             return
         }
         if (event.action == GLFW.GLFW_REPEAT) return

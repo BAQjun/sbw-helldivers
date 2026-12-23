@@ -32,6 +32,17 @@ open class SentryRocketEntity(type: EntityType<out SmallRocketEntity>, level: Le
         super.onHit(result)
     }
 
+    override fun afterHitBlock(result: net.minecraft.world.phys.BlockHitResult) {
+        if (level().isClientSide) return
+        // SBW also breaks the impact block independently of its explosion.
+        if (com.example.sbwhelldiver.config.HelldiversConfig.stratagemExplosionBlockDamage.get()) {
+            super.afterHitBlock(result)
+        } else {
+            causeExplode(result.location)
+            discard()
+        }
+    }
+
     override fun explodeStratagem(vec3: Vec3) = SentryExplosion.explode(this, vec3,
         innerBlastRadius, hasExplosionDestroy())
     override fun getModelInstance() = ProjectileModelReloadListener.getModel(MODEL)?.createInstance()

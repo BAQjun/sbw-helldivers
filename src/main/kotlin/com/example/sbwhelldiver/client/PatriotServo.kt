@@ -36,6 +36,36 @@ internal object PatriotServo {
         loop.lastPitch = pitch
     }
 
+    fun seatSound(suit: PatriotEntity, starting: Boolean) {
+        val mc = Minecraft.getInstance()
+        if (audible(mc, suit)) mc.soundManager.play(SeatSound(suit, starting))
+    }
+
+    private class SeatSound(val suit: PatriotEntity, starting: Boolean) :
+        AbstractTickableSoundInstance(ModSounds.EVENTS.getValue(
+            if (starting) "patriot_engine_start" else "patriot_engine_stop"
+        ).get(), SoundSource.NEUTRAL, RandomSource.create()) {
+        private val sequence = suit.seatSoundSequence
+        init {
+            // combat_walker_enter and combat_walker_player_exit containers: -9 dB.
+            volume = .3548134f
+            locate()
+        }
+        private fun locate() {
+            x = suit.x
+            y = suit.y + 2.9 + suit.seatMotion.sample(1, 1f)
+            z = suit.z
+        }
+        override fun tick() {
+            if (suit.isRemoved || suit.isWreck) return stop()
+            if (sequence != suit.seatSoundSequence) {
+                volume -= .12f
+                if (volume <= 0f) return stop()
+            }
+            locate()
+        }
+    }
+
     private class Loop(val suit: PatriotEntity, var lastPitch: Float) :
         AbstractTickableSoundInstance(ModSounds.EVENTS.getValue("patriot_servo_loop").get(), SoundSource.NEUTRAL, RandomSource.create()) {
         var started = false
