@@ -33,6 +33,11 @@ object HelldiversConfig {
         "Automatically retract deployed stratagems when ammunition or operating time runs out.")
         .translation("config.sbw_helldiver.auto_retract")
         .define("autoRetract", true)
+    val resupplyAmmoBoxOnly = builder.comment(
+        "补给仅填充 TaCZ 弹药盒和卓越前线备弹。未装入的弹药不会进入物品栏或掉落。",
+        "Only fill TaCZ ammo boxes and SBW reserves. Do not give or drop loose ammunition.")
+        .translation("config.sbw_helldiver.resupply_ammo_box_only")
+        .define("resupplyAmmoBoxOnly", false)
     val infiniteTurretAmmo = builder.comment(
         "炮台与人员操作型炮位不消耗弹药或燃料；火箭仍需装填，激光过热与工作时限不受影响。",
         "Unlimited turret ammunition/fuel. Rocket reloads, laser heat and autonomous sentry lifetimes still apply.")
