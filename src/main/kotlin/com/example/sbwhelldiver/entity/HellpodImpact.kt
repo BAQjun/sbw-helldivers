@@ -16,6 +16,7 @@ object HellpodImpact {
     private val TYPE=ResourceKey.create(Registries.DAMAGE_TYPE,ResourceLocation.fromNamespaceAndPath(MOD_ID,"hellpod_impact"))
     fun apply(pod:Entity,surfaceY:Double) {
         val world=pod.level() as? ServerLevel?:return
+        Demolition.blast(world,pod,net.minecraft.world.phys.Vec3(pod.x,surfaceY,pod.z),HULL_RADIUS,HULL_RADIUS,40)
         val source=DamageSource(world.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(TYPE),pod)
         val bounds=AABB(pod.x-HULL_RADIUS*2,surfaceY-.5,pod.z-HULL_RADIUS*2,
             pod.x+HULL_RADIUS*2,surfaceY+AbstractHellpodEntity.ORIGIN_ABOVE_BOTTOM,pod.z+HULL_RADIUS*2)

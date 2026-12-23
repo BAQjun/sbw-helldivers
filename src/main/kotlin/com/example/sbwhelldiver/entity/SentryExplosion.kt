@@ -176,6 +176,7 @@ object SentryExplosion {
                             confirmHit: Boolean = false, knockbackScale: Double = 1.0, cabin: Entity? = null): Boolean {
         var hit = false
         val fullDamageRadius = inner.coerceIn(0.0, outer.coerceAtLeast(0.0))
+        if (direct != null && damage > 0) Demolition.blast(level, direct, origin, fullDamageRadius, outer)
         if (outer > 0 && damage > 0) {
             val blast=net.minecraft.world.level.Explosion(level,direct,origin.x,origin.y,origin.z,outer.toFloat(),false,net.minecraft.world.level.Explosion.BlockInteraction.KEEP)
             // Snapshot before any death or ejection. Resolve internal damage exactly once,

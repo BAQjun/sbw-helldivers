@@ -308,6 +308,7 @@ class PatriotEntity(type: EntityType<*>, level: Level) : VehicleEntity(type, lev
     override fun destroy() {
         if (level() !is ServerLevel || destructionStarted) return
         destructionStarted = true
+        Demolition.blast(level() as ServerLevel, this, boundingBox.center, 1.0, 3.0)
         isWreck = true
         val pilot = getNthEntity(0) as? net.minecraft.server.level.ServerPlayer
         if (pilot != null && pilot.isAlive) CrewProtection.eject(this, pilot, 0)

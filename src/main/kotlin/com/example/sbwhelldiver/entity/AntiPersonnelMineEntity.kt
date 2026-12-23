@@ -131,6 +131,7 @@ class AntiPersonnelMineEntity(type: EntityType<AntiPersonnelMineEntity>,level: L
     private fun resolveExplosion() {
         val world=level() as? ServerLevel ?: return
         val at=position().add(0.0,.1,0.0);val owner=ownerId?.let(world::getEntity) as? LivingEntity
+        Demolition.blast(world,this,at,kind.innerRadius,kind.blastRadius)
         val source=world.damageSources().explosion(this,owner);discard()
         val blast=net.minecraft.world.level.Explosion(world,this,at.x,at.y,at.z,kind.blastRadius.toFloat(),false,net.minecraft.world.level.Explosion.BlockInteraction.KEEP)
         val victims=if(kind.blastDamage>0)world.getEntities(this,AABB(at,at).inflate(kind.blastRadius)) { !it.isRemoved && !it.ignoreExplosion(blast) } else mutableListOf()
