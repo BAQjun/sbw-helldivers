@@ -8,6 +8,7 @@ import com.tacz.guns.api.item.IGun
 import com.tacz.guns.api.item.IAmmoBox
 import com.tacz.guns.api.item.builder.AmmoItemBuilder
 import com.tacz.guns.config.sync.SyncConfig
+import com.tacz.guns.resource.pojo.data.gun.FeedType
 import com.tacz.guns.util.AttachmentDataUtils
 import net.minecraft.resources.ResourceLocation
 import net.minecraft.server.level.ServerPlayer
@@ -26,7 +27,14 @@ object TaczResupply {
             val ammo = data.ammoId ?: continue
             if (ammo == DefaultAssets.EMPTY_AMMO_ID || data.reloadData?.isInfinite == true) continue
             val magazine = AttachmentDataUtils.getAmmoCountWithAttachment(stack, data)
-            val amount = ResupplyAmmo.grantSize(magazine) ?: continue
+            if (ResupplyAmmo.grantSize(magazine) == null) continue
+            // Count inventory items for a complete reload, including scripted partial feeds.
+            val itemsPerReload = when (data.script?.toString()) {
+                "zeta:ac8_logic" -> (magazine + 4) / 5
+                "zeta:gl21_logic", "zeta:m105_reload_logic" -> 5
+                else -> if (data.reloadData?.type == FeedType.FUEL) 1 else magazine
+            }
+            val amount = itemsPerReload * ResupplyAmmo.MAGAZINES_PER_GUN
             amounts[ammo] = maxOf(amounts[ammo] ?: 0, amount)
         }
         for ((ammo, amount) in amounts) {
