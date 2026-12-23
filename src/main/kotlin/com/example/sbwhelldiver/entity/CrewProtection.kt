@@ -21,8 +21,13 @@ object CrewProtection {
     fun protect(event: LivingAttackEvent) {
         val player = event.entity as? ServerPlayer ?: return
         val source = event.source
-        if (!isBlast(source) || source is SentryExplosion.CabinBlast) return
         val vehicle = player.vehicle
+        if ((vehicle is BastionEntity || vehicle is PatriotEntity) && ArmorRules.fromBug(source)) {
+            event.isCanceled = true
+            vehicle.hurt(source, event.amount)
+            return
+        }
+        if (!isBlast(source) || source is SentryExplosion.CabinBlast) return
         if (vehicle !is BastionEntity && vehicle !is PatriotEntity) {
             // An explosion can destroy the hull before it iterates the crew.
             // SBW also schedules the wreck's own explosion one tick later.
@@ -31,6 +36,16 @@ object CrewProtection {
             if (age != 0L && !(age == 1L && source.directEntity?.id == exit.vehicleId)) return
         }
         event.isCanceled = true
+    }
+
+    @SubscribeEvent(priority = EventPriority.HIGH)
+    fun bugArmor(event: net.minecraftforge.event.entity.living.LivingHurtEvent) {
+        val factor = ArmorRules.againstBug(event.entity, event.source) ?: return
+        if (factor == 0f) {
+            event.isCanceled = true
+            return
+        }
+        event.amount *= factor
     }
 
     // Apply once to the player, never to armor plating, mobs or the projectile's direct hit.
@@ -43,7 +58,7 @@ object CrewProtection {
         }
     }
 
-    private fun isBlast(source: net.minecraft.world.damagesource.DamageSource) =
+    internal fun isBlast(source: net.minecraft.world.damagesource.DamageSource) =
         source.`is`(DamageTypeTags.IS_EXPLOSION) || SentryExplosion.bypassesShields(source) ||
             source.`is`(ModDamageTypes.PROJECTILE_EXPLOSION) || source.`is`(ModDamageTypes.CUSTOM_EXPLOSION) ||
             source.`is`(ModDamageTypes.VEHICLE_EXPLOSION)

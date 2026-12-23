@@ -198,6 +198,7 @@ open class HmgEmplacementEntity(type: EntityType<*>, level: Level): AbstractHell
         val barrel=shotSerial and 1
         val muzzle=muzzlePosition(barrel);val direction=firingDirection(barrel)
         val bullet=ModEntities.SENTRY_BULLET.get().create(server) as? SentryBulletEntity ?: return false
+        bullet.emitterId = id
         bullet.owner=player;bullet.setPos(muzzle);bullet.setDamage(turretConfig?.damage?.get()?.toFloat() ?: DAMAGE);bullet.setCustomGravity(.01f)
         bullet.shoot(direction.x,direction.y,direction.z,12f,.12f)
         if(!server.addFreshEntity(bullet))return false

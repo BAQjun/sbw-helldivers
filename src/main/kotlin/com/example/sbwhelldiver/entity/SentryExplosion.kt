@@ -198,7 +198,8 @@ object SentryExplosion {
             fun damageTargets(group: List<Entity>, damageSource: DamageSource) {
                 group.forEach { target ->
                     if (target.isRemoved) return@forEach
-                    val amount = damageAt(distanceToBody(origin, target.boundingBox), damage, fullDamageRadius, outer)
+                    val distance = distanceToBody(origin, target.boundingBox)
+                    val amount = damageAt(distance, damage, fullDamageRadius, outer)
                     if (amount <= 0f) return@forEach
                     // Each blast and the preceding direct hit must settle independently, as SBW projectiles do.
                     val cooldown = target.invulnerableTime
@@ -208,7 +209,9 @@ object SentryExplosion {
                     val absorptionBefore = livingTarget?.absorptionAmount ?: 0f
                     val damaged = try {
                         target.invulnerableTime = 0
-                        target.forceHurt(damageSource, amount)
+                        ArmorRules.blast(damageSource, distance > fullDamageRadius) {
+                            target.forceHurt(damageSource, amount)
+                        }
                     } finally {
                         target.invulnerableTime = cooldown
                     }

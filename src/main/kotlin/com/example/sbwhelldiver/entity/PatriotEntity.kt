@@ -340,7 +340,9 @@ class PatriotEntity(type: EntityType<*>, level: Level) : VehicleEntity(type, lev
         val i = struck
         val before = i?.let(::limb)
         return try {
-            super.hurt(source,amount) || (i != null && before != null && limb(i) < before)
+            val damage = ArmorRules.vehicle(this, source, if (i == null) 4 else 3, amount)
+            if (damage <= 0f) return false
+            super.hurt(source,damage) || (i != null && before != null && limb(i) < before)
         } finally {
             struck = prev
         }
