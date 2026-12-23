@@ -70,6 +70,9 @@
     "tacz.TaczInputMixin",
     "tacz.TaczCameraMixin",
     "tacz.TaczShieldOpticMixin",
+    "tacz.TorcherMuzzleMixin",
+    "tacz.TorcherThirdPersonMixin",
+    "tacz.GunsmithTrailMixin",
     "tacz.TaczCrosshairMixin"
   ],
   "injectors": {

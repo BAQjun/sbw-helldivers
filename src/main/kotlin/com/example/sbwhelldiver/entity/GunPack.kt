@@ -22,11 +22,12 @@ internal object GunPack {
         return true
     }
 
-    // GunsmithLib is optional. Suppress only its discarded-arrow cloud, retaining on-hit effects.
-    private val cloudSetter by lazy {
+    // Optional GunsmithLib stores both the direct-hit effects and cloud payload on the arrow.
+    private val poisonSetters by lazy {
         runCatching {
-            Class.forName("mod.chloeprime.gunsmithlib.common.internal.EnhancedKineticBullet")
-                .getMethod("gunsmithlib\$setPotionCloudDuration", Integer.TYPE)
+            val api = Class.forName("mod.chloeprime.gunsmithlib.common.internal.EnhancedKineticBullet")
+            api.getMethod("gunsmithlib\$setPotionCloudDuration", Integer.TYPE) to
+                api.getMethod("gunsmithlib\$setPotionEffects", List::class.java)
         }.getOrNull()
     }
 
@@ -37,7 +38,14 @@ internal object GunPack {
         val id = bullet.`helldivers$gunId`() ?: return false
         if (id.namespace != "zeta") return false
         when (id.path) {
-            "s11" -> cloudSetter?.takeIf { it.declaringClass.isInstance(projectile) }?.invoke(projectile, 0)
+            "s11" -> if (bullet.`helldivers$blastRadius`() > 0f) {
+                poisonSetters?.let { (cloud, effects) ->
+                    if (cloud.declaringClass.isInstance(projectile)) {
+                        cloud.invoke(projectile, 0)
+                        effects.invoke(projectile, emptyList<Any>())
+                    }
+                }
+            }
             "flam66" -> {
                 val level = projectile.level() as? ServerLevel ?: return false
                 val start = owner.eyePosition
