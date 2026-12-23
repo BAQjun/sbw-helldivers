@@ -6,6 +6,7 @@
   "mixins": [
     "CrewDamageMixin",
     "TerminidHealthMixin",
+    "TerminidPatrolMixin",
     "BileAttackGoalMixin",
     "BileSprayMixin",
     "BileMortarMixin",
