@@ -18,11 +18,13 @@ object TaczResupply {
         for (stack in stacks) {
             val gun = IGun.getIGunOrNull(stack) ?: continue
             val data = TimelessAPI.getCommonGunIndex(gun.getGunId(stack)).orElse(null)?.gunData ?: continue
-            val amount = (AttachmentDataUtils.getAmmoCountWithAttachment(stack, data).coerceAtLeast(0).toLong() * com.example.sbwhelldiver.survival.ResupplyAmmo.MAGAZINES_PER_GUN).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+            val magazine = AttachmentDataUtils.getAmmoCountWithAttachment(stack, data)
+            val amount = ResupplyAmmo.grantSize(magazine) ?: continue
             amounts[data.ammoId] = maxOf(amounts[data.ammoId] ?: 0, amount)
         }
         for ((ammo, amount) in amounts) {
             val index = TimelessAPI.getCommonAmmoIndex(ammo).orElse(null) ?: continue
+            if (index.stackSize <= 0) continue
             var remaining = amount
             // Fill matching boxes first, so empty universal boxes stay useful for other calibres.
             for (matching in listOf(true, false)) for (stack in stacks) {

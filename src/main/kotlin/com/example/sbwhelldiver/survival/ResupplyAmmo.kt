@@ -15,6 +15,16 @@ import net.minecraft.world.item.ItemStack
 /** One grant per ammunition type, using the largest carried magazine of that type. */
 object ResupplyAmmo {
     const val MAGAZINES_PER_GUN = 6
+    // Some packs encode unlimited energy magazines as Int.MAX_VALUE.
+    // Reject them before combining guns of the same calibre or filling boxes.
+    private const val MAX_MAGAZINE = 4096
+    private const val MAX_STACKS_PER_GRANT = 128
+
+    fun grantSize(magazine: Int, loadAmount: Int = 1): Int? {
+        if (magazine !in 1..MAX_MAGAZINE || loadAmount <= 0) return null
+        return 1 + (magazine * MAGAZINES_PER_GUN - 1) / loadAmount
+    }
+
     /** Both attached and loose cases use the verified native supply-box interaction event. */
     fun playPickupSound(level: net.minecraft.world.level.Level, x: Double, y: Double, z: Double) {
         if (!level.isClientSide) level.playSound(null, x, y, z,
@@ -44,7 +54,7 @@ object ResupplyAmmo {
             if (!consumer.initialized()) consumer.init()
             val magazine = gun.get(GunProp.MAGAZINE).coerceAtLeast(0)
             val loadAmount = consumer.loadAmount.coerceAtLeast(1)
-            val amount = ((magazine.toLong() * MAGAZINES_PER_GUN + loadAmount - 1) / loadAmount).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+            val amount = grantSize(magazine, loadAmount) ?: continue
             when (consumer.type) {
                 AmmoConsumer.AmmoConsumeType.PLAYER_AMMO -> consumer.playerAmmoType?.let { reserves[it] = maxOf(reserves[it] ?: 0, amount) }
                 AmmoConsumer.AmmoConsumeType.ITEM -> {
@@ -72,11 +82,16 @@ object ResupplyAmmo {
     }
 
     fun give(player: ServerPlayer, template: ItemStack, amount: Int) {
-        if (template.isEmpty) return
+        if (template.isEmpty || amount !in 1..(MAX_MAGAZINE * MAGAZINES_PER_GUN)) return
+        val size = template.maxStackSize
+        if (size <= 0) return
         var left = amount
-        while (left > 0) {
-            val stack = template.copyWithCount(minOf(left, template.maxStackSize.coerceAtLeast(1)))
-            left -= stack.count
+        repeat(MAX_STACKS_PER_GRANT) {
+            if (left <= 0) return
+            val count = minOf(left, size)
+            val stack = template.copyWithCount(count)
+            if (stack.isEmpty || stack.count != count) return
+            left -= count
             player.inventory.add(stack)
             if (!stack.isEmpty) player.drop(stack, false)
         }
