@@ -22,15 +22,6 @@ internal object GunPack {
         return true
     }
 
-    // Optional GunsmithLib stores both the direct-hit effects and cloud payload on the arrow.
-    private val poisonSetters by lazy {
-        runCatching {
-            val api = Class.forName("mod.chloeprime.gunsmithlib.common.internal.EnhancedKineticBullet")
-            api.getMethod("gunsmithlib\$setPotionCloudDuration", Integer.TYPE) to
-                api.getMethod("gunsmithlib\$setPotionEffects", List::class.java)
-        }.getOrNull()
-    }
-
     const val TORCH_RANGE = 18.0
     fun replaceProjectile(projectile: net.minecraft.world.entity.projectile.Projectile,
                           owner: net.minecraft.world.entity.LivingEntity): Boolean {
@@ -38,19 +29,11 @@ internal object GunPack {
         val id = bullet.`helldivers$gunId`() ?: return false
         if (id.namespace != "zeta") return false
         when (id.path) {
-            "s11" -> if (bullet.`helldivers$blastRadius`() > 0f) {
-                poisonSetters?.let { (cloud, effects) ->
-                    if (cloud.declaringClass.isInstance(projectile)) {
-                        cloud.invoke(projectile, 0)
-                        effects.invoke(projectile, emptyList<Any>())
-                    }
-                }
-            }
             "flam66" -> {
                 val level = projectile.level() as? ServerLevel ?: return false
                 val start = owner.eyePosition
                 val direction = projectile.deltaMovement.takeIf { it.lengthSqr() > 1e-8 }?.normalize() ?: owner.lookAngle
-                FlameJet.spray(level, owner, start, direction, TORCH_RANGE, bullet.`helldivers$shieldDamage`(start))
+                FlameJet.spray(level, owner, start, direction, TORCH_RANGE, FlameClock.DIRECT_DAMAGE_PER_JET * 0.25f)
                 com.example.sbwhelldiver.network.TorcherPacket.send(owner, direction)
                 return true
             }

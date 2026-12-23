@@ -16,8 +16,7 @@ public abstract class GunsmithHitParticleMixin {
     @Inject(method = "onAmmoHitAnything(Lnet/minecraft/world/entity/projectile/Projectile;Lnet/minecraft/world/phys/HitResult;Lnet/minecraft/resources/ResourceLocation;)V",
             at = @At("HEAD"), cancellable = true, require = 0)
     private static void helldivers$gas(Projectile bullet, HitResult hit, ResourceLocation id, CallbackInfo ci) {
-        if (bullet instanceof com.example.sbwhelldiver.compat.TaczBulletAccess access
-                && access.helldivers$blastRadius() > 0 && "zeta:s11".equals(String.valueOf(access.helldivers$gunId()))) {
+        if ("zeta:s11".equals(String.valueOf(id))) {
             ci.cancel();
         }
     }
