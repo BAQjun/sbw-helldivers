@@ -33,11 +33,40 @@ object FlameJetVisual {
         val up=side.cross(axis).normalize();val a=rng.nextDouble()*PI*2;val radius=tan(Math.toRadians(degrees))*sqrt(rng.nextDouble())
         return axis.add(side.scale(cos(a)*radius)).add(up.scale(sin(a)*radius)).normalize()
     }
+    // Keep the custom depth-copy, glow FBO and instanced GL pass out of Oculus jet rendering.
+    private val particleJets by lazy {
+        System.getProperty("sbw_helldiver.particleJets")?.toBooleanStrictOrNull()
+            ?: net.minecraftforge.fml.ModList.get().isLoaded("oculus")
+    }
+
+    private fun particleStream(s: Entity, state: FlameClock.State, muzzle: Vec3, direction: Vec3, range: Double) {
+        if (state != FlameClock.State.SPRAYING && state != FlameClock.State.IGNITING) return
+        val level = s.level()
+        if (Minecraft.getInstance().gameRenderer.mainCamera.position.distanceToSqr(muzzle) > 128.0 * 128.0) return
+        val axis = direction.normalize()
+        val reach = if (state == FlameClock.State.IGNITING) .45 else range
+        val hit = level.clip(ClipContext(muzzle, muzzle.add(axis.scale(reach)),
+            ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, s))
+        val length = muzzle.distanceTo(hit.location)
+        val count = ceil(length * 1.5).toInt().coerceIn(1, 32)
+        val rng = level.random
+        repeat(count) { i ->
+            val d = length * (i + rng.nextDouble()) / count
+            val spread = min(.35, .02 * d)
+            val point = muzzle.add(axis.scale(d)).add((rng.nextDouble() - .5) * spread,
+                (rng.nextDouble() - .5) * spread, (rng.nextDouble() - .5) * spread)
+            val v = axis.scale(min(.08, (length - d) * .04))
+            level.addParticle(net.minecraft.core.particles.ParticleTypes.FLAME,
+                point.x, point.y, point.z, v.x, v.y, v.z)
+        }
+    }
+
     fun tick(s:SentryHellpodEntity) {
         val state=if(s.phase==AbstractHellpodEntity.Phase.ACTIVE)s.flameState else FlameClock.State.OFF
         tick(s,state,s.getShootPos("Main",1f),s.getShootVec("Main",1f).normalize(),FlameClock.RANGE)
     }
     fun tick(s: Entity, state: FlameClock.State, muzzle: Vec3, direction: Vec3, range: Double) {
+        if (particleJets) return particleStream(s, state, muzzle, direction, range)
         world(s.level())
         val emitter=emitters.getOrPut(s){Emitter(muzzle,direction)};val rng=s.level().random
         if (s.tickCount - emitter.lastTick > 2 || emitter.position.distanceToSqr(muzzle) > 9.0) {
@@ -81,7 +110,6 @@ object FlameJetVisual {
     fun bounds(s:SentryHellpodEntity):AABB?=null
     @SubscribeEvent fun advance(event:TickEvent.ClientTickEvent) {
         if(event.phase != TickEvent.Phase.END) return
-        if(event.phase!=TickEvent.Phase.END)return
         val mc=Minecraft.getInstance();world(mc.level)
         val level=world?:return;if(mc.isPaused)return
         val born=ArrayList<Parcel>();val it=parcels.iterator()
