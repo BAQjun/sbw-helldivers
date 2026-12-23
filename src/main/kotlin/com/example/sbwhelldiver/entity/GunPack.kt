@@ -10,6 +10,46 @@ import net.minecraft.world.phys.Vec3
  * Damage lives in the pack. AP and demolition are unscaled HD2 attack levels.
  */
 internal object GunPack {
+    @JvmStatic
+    fun burn(id: net.minecraft.resources.ResourceLocation?, target: Entity, owner: Entity?): Boolean {
+        if (id?.namespace != "zeta") return false
+        when (id.path) {
+            "r4", "ar2", "las_5", "las98" -> StrikeTargeting.parent(target)?.let {
+                com.example.sbwhelldiver.effect.FlameDamage.ignite(it, owner)
+            }
+            else -> return false
+        }
+        return true
+    }
+
+    // GunsmithLib is optional. Suppress only its discarded-arrow cloud, retaining on-hit effects.
+    private val cloudSetter by lazy {
+        runCatching {
+            Class.forName("mod.chloeprime.gunsmithlib.common.internal.EnhancedKineticBullet")
+                .getMethod("gunsmithlib\$setPotionCloudDuration", Integer.TYPE)
+        }.getOrNull()
+    }
+
+    const val TORCH_RANGE = 18.0
+    fun replaceProjectile(projectile: net.minecraft.world.entity.projectile.Projectile,
+                          owner: net.minecraft.world.entity.LivingEntity): Boolean {
+        val bullet = projectile as? TaczBulletAccess ?: return false
+        val id = bullet.`helldivers$gunId`() ?: return false
+        if (id.namespace != "zeta") return false
+        when (id.path) {
+            "s11" -> cloudSetter?.takeIf { it.declaringClass.isInstance(projectile) }?.invoke(projectile, 0)
+            "flam66" -> {
+                val level = projectile.level() as? ServerLevel ?: return false
+                val start = owner.eyePosition
+                val direction = projectile.deltaMovement.takeIf { it.lengthSqr() > 1e-8 }?.normalize() ?: owner.lookAngle
+                FlameJet.spray(level, owner, start, direction, TORCH_RANGE, bullet.`helldivers$shieldDamage`(start))
+                com.example.sbwhelldiver.network.TorcherPacket.send(owner, direction)
+                return true
+            }
+        }
+        return false
+    }
+
     private data class Profile(val direct: Int, val innerAp: Int = 0,
         val outerAp: Int = 0, val blast: Int = 0, val inner: Double = 0.0, val outer: Double = 0.0)
 
@@ -116,7 +156,15 @@ internal object GunPack {
     fun blast(level: ServerLevel, source: Entity?, origin: Vec3) {
         val p = profile(source) ?: return
         // TaCZ posts Detonate before hurt, while the bullet can still be at the start of its tick.
-        (source as? TaczBulletAccess)?.`helldivers$setBlastCenter`(origin)
-        if (source != null && p.blast >= 20) Demolition.blast(level, source, origin, p.inner, p.outer, p.blast)
+        val bullet = source as? TaczBulletAccess ?: return
+        if (bullet.`helldivers$blastCenter`() == null && bullet.`helldivers$gunId`()?.toString() == "zeta:s11") {
+            val radius = bullet.`helldivers$blastRadius`().toDouble()
+            if (radius > 0.0) {
+                MortarFieldEntity.create(level, origin, MortarFieldEntity.Kind.GAS, radius.coerceAtMost(16.0),
+                    lifetimeTicks = 200).gasAmplifier = if (radius > 5.0) 1 else 0
+            }
+        }
+        bullet.`helldivers$setBlastCenter`(origin)
+        if (p.blast >= 20) Demolition.blast(level, source, origin, p.inner, p.outer, p.blast)
     }
 }

@@ -321,7 +321,7 @@ class PatriotEntity(type: EntityType<*>, level: Level) : VehicleEntity(type, lev
     private var gasTicks = 0
 
     // One exposure clock per chassis, even where different gas sources overlap.
-    fun exposeToGas() {
+    fun exposeToGas(amplifier: Int = 0) {
         val server = level() as? ServerLevel ?: return
         val now = server.gameTime
         if (isWreck || !isAlive || health <= 0f || lastGasTick == now) return
@@ -329,7 +329,7 @@ class PatriotEntity(type: EntityType<*>, level: Level) : VehicleEntity(type, lev
         lastGasTick = now
         if (++gasTicks < com.example.sbwhelldiver.effect.GasEffect.INTERVAL) return
         gasTicks = 0
-        super.onHurt(com.example.sbwhelldiver.effect.GasEffect.DAMAGE, null, true)
+        super.onHurt(com.example.sbwhelldiver.effect.GasEffect.DAMAGE * (1 + amplifier), null, true)
         if (health <= 0f && !isWreck && !isRemoved) destroy()
     }
 

@@ -10,6 +10,7 @@
     "ArmedHellbombSlotMixin",
     "tacz.TaczEntityUtilMixin",
     "tacz.TaczBulletMixin",
+    "tacz.GunsmithHitParticleMixin",
     "tacz.TaczExplosionMixin",
     "ProjectileImpactAccess",
     "BallisticShieldBlockMixin",

@@ -18,6 +18,26 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(targets = "com.tacz.guns.entity.EntityKineticBullet", remap = false)
 public abstract class TaczBulletMixin implements TaczBulletAccess {
     @Shadow private boolean explosion;
+    @Shadow private boolean igniteEntity;
+    @Unique private boolean helldivers$burningRound;
+
+    @Unique
+    @Override public float helldivers$blastRadius() { return explosion ? explosionRadius : 0f; }
+
+    // After TaCZ's cancellable hit event. Remember ignition for subsequent pierced entities.
+    @Inject(method = "onHitEntity", at = @At(value = "FIELD",
+            target = "Lcom/tacz/guns/entity/EntityKineticBullet;igniteEntity:Z",
+            opcode = org.objectweb.asm.Opcodes.GETFIELD), require = 0)
+    private void helldivers$burn(TacHitResult hit, Vec3 from, Vec3 to, CallbackInfo ci) {
+        if (!igniteEntity && !helldivers$burningRound) return;
+        Projectile bullet = (Projectile) (Object) this;
+        if (bullet.level().isClientSide() || !com.tacz.guns.config.common.AmmoConfig.IGNITE_ENTITY.get()) return;
+        if (com.example.sbwhelldiver.entity.GunPack.burn(getGunId(), hit.getEntity(), bullet.getOwner())) {
+            igniteEntity = false;
+            helldivers$burningRound = true;
+        }
+    }
+
     @Shadow public abstract net.minecraft.resources.ResourceLocation getGunId();
 
     @Unique

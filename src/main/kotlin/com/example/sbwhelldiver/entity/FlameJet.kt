@@ -28,7 +28,7 @@ object FlameJet {
                 along-halfExtent<=length && along+halfExtent>=0 &&
                 bounds.inflate(radiusAt(along.coerceAtMost(range))).clip(start,end).isPresent &&
                 level.clip(ClipContext(start,bounds.clip(start,end).orElse(bounds.center),ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,emitter)).type==HitResult.Type.MISS
-        }.mapNotNull(StrikeTargeting::parent).distinctBy { it.id }.forEach { FlameDamage.hit(it,attacker,damage) }
+        }.mapNotNull(StrikeTargeting::parent).distinctBy { it.id }.forEach { if (it !== emitter && it !== attacker) FlameDamage.hit(it,attacker,damage) }
         level.getEntitiesOfClass(AntiPersonnelMineEntity::class.java,AABB(start,end).inflate(radiusAt(range))) {
             val bounds=it.boundingBox;val along=bounds.center.subtract(start).dot(axis)
             !it.isRemoved && along>=-.3 && along<=length+.3 && bounds.inflate(radiusAt(along.coerceAtMost(range))).clip(start,end).isPresent &&

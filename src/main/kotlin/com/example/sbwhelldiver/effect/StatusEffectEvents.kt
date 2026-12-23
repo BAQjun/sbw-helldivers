@@ -62,6 +62,9 @@ object StatusEffectEvents {
         if (owner !is Player && owner.hasEffect(ModEffects.STUN.get())) { event.isCanceled = true; return }
         if (wildAttacker.get() === owner) projectile.persistentData.putBoolean(WILD_PROJECTILE,true)
         else if (owner !is Player && disoriented(owner)) event.isCanceled = true
+        if (!event.isCanceled && com.example.sbwhelldiver.entity.GunPack.replaceProjectile(projectile, owner)) {
+            event.isCanceled = true
+        }
     }
     @SubscribeEvent fun tick(event: LivingEvent.LivingTickEvent) {
         val entity = event.entity
