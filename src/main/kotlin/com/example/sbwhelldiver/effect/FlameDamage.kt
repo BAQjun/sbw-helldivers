@@ -15,9 +15,9 @@ import net.minecraft.world.entity.player.Player
 
 object FlameDamage {
     private const val OWNER = "HelldiverFlameOwner"
-    fun source(target: LivingEntity, id: String, attacker: Entity? = null): DamageSource {
+    fun source(target: LivingEntity, id: String, attacker: Entity? = null, direct: Entity? = attacker): DamageSource {
         val key = ResourceKey.create(Registries.DAMAGE_TYPE,ResourceLocation.fromNamespaceAndPath(MOD_ID,id))
-        return DamageSource(target.level().registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(key),attacker)
+        return DamageSource(target.level().registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(key),direct,attacker)
     }
     fun ignite(target: LivingEntity, attacker: Entity? = null) {
         if (target.vehicle is VehicleEntity) return

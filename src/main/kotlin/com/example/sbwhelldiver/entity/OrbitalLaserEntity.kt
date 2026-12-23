@@ -163,7 +163,7 @@ class OrbitalLaserEntity(type:EntityType<*>,level:Level):Entity(type,level) {
    val end=nearest.lerp(b.center,.01)
    if(server.clip(ClipContext(at.add(0.0,.02,0.0),end,ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,this)).type==net.minecraft.world.phys.HitResult.Type.BLOCK)return@forEach
    affected.add(m.id)
-   if(pulse)hit.hurt(FlameDamage.source(m,"laser_beam",attacker),s.damage)
+   if(pulse)hit.hurt(FlameDamage.source(m,"laser_beam",attacker,this),s.damage)
    FlameDamage.ignite(m,attacker)
   }
  }

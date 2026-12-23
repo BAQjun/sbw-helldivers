@@ -139,10 +139,11 @@ class AntiPersonnelMineEntity(type: EntityType<AntiPersonnelMineEntity>,level: L
             SentryExplosion.damageAt(distance, kind.blastDamage, kind.innerRadius, kind.blastRadius)
         }
         for(target in victims) {
-            val damage=SentryExplosion.damageAt(SentryExplosion.distanceToBody(at,target.boundingBox),kind.blastDamage,kind.innerRadius,kind.blastRadius)
+            val distance = SentryExplosion.distanceToBody(at, target.boundingBox)
+            val damage=SentryExplosion.damageAt(distance,kind.blastDamage,kind.innerRadius,kind.blastRadius)
             if(damage<=0)continue
             val cooldown=target.invulnerableTime
-            try { target.invulnerableTime=0;target.forceHurt(source,damage) }
+            try { target.invulnerableTime=0;ArmorRules.blast(source, distance > kind.innerRadius) { target.forceHurt(source, damage) } }
             finally { target.invulnerableTime=cooldown }
         }
         when(kind) {

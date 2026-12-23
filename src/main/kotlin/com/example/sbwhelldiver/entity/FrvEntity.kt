@@ -250,12 +250,15 @@ class FrvEntity(type: EntityType<*>, level: Level) : VehicleEntity(type, level) 
         if (level().isClientSide || isWreck || !amount.isFinite() || amount <= 0f || isInvulnerableTo(source)) {
             return super.hurt(source, amount)
         }
-        val wheel = aimedWheel(source)?.takeUnless(::tireIsFlat) ?: return super.hurt(source, amount)
+        val wheel = aimedWheel(source)?.takeUnless(::tireIsFlat)
+        val damage = ArmorRules.vehicle(this, source, if (wheel == null) 3 else 0, amount)
+        if (damage <= 0f) return false
+        if (wheel == null) return super.hurt(source, damage)
         val before = tireHealth(wheel)
         val lastWheel = struckWheel
         struckWheel = wheel
         return try {
-            super.hurt(source, amount) || tireHealth(wheel) < before
+            super.hurt(source, damage) || tireHealth(wheel) < before
         } finally {
             struckWheel = lastWheel
         }

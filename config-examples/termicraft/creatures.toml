@@ -1,0 +1,109 @@
+# Termicraft 0.1.0 / NeoForge 1.21.1. Replace the [creatures] section only.
+[creatures]
+globalHealthMultiplier = 1.0
+globalPartHealthMultiplier = 1.0
+globalDamageMultiplier = 1.0
+
+[creatures.scavager]
+maxHealth = 9.6
+attackDamage = 6.4
+
+[creatures.pouncer]
+maxHealth = 9.6
+attackDamage = 6.4
+
+[creatures.bile_spitter]
+maxHealth = 9.6
+acidSpitDamage = 2.4
+deathExplosionDamage = 13.6
+
+[creatures.hunter]
+maxHealth = 20.8
+clawOrLeapDamage = 5.6
+tongueDamage = 4.8
+
+[creatures.hive_guard]
+maxHealth = 80.0
+slashDamage = 8.8
+
+[creatures.nursing_spewer]
+maxHealth = 120.0
+acidSprayDamage = 8.0
+tailExplosionDamage = 48.0
+
+[creatures.bile_spewer]
+maxHealth = 120.0
+acidSprayDamage = 8.0
+tailExplosionDamage = 48.0
+mortarDirectDamage = 80.0
+mortarSplashDamage = 32.0
+
+[creatures.warrior]
+maxHealth = 40.0
+clawDamage = 8.8
+
+[creatures.alpha_warrior]
+maxHealth = 52.0
+clawDamage = 8.8
+
+[creatures.alpha_commander]
+maxHealth = 160.0
+headHealth = 40.0
+clawDamage = 8.8
+chargeDamage = 11.2
+
+[creatures.stalker]
+maxHealth = 128.0
+slashDamage = 8.8
+tongueDamage = 5.6
+
+[creatures.charger]
+maxHealth = 384.0
+headHealth = 192.0
+tailHealth = 152.0
+slamDirectDamage = 56.0
+slamShockwaveDamage = 24.0
+chargeDamage = 14.4
+
+[creatures.acid_charger]
+maxHealth = 384.0
+headHealth = 192.0
+tailHealth = 152.0
+slamDirectDamage = 56.0
+slamShockwaveDamage = 24.0
+chargeDamage = 14.4
+deathExplosionDamage = 48.0
+
+[creatures.behemoth_charger]
+maxHealth = 480.0
+headHealth = 256.0
+tailHealth = 152.0
+slamDirectDamage = 56.0
+slamShockwaveDamage = 24.0
+chargeDamage = 14.4
+
+[creatures.bile_titan]
+maxHealth = 1040.0
+headHealth = 240.0
+acidSacsHealth = 120.0
+acidSprayDamage = 9.6
+flurryStompDamage = 160.0
+singleStompDamage = 160.0
+corpseImpactDamage = 24.0
+
+[creatures.dragonroach]
+maxHealth = 1040.0
+headHealth = 240.0
+acidSacsHealth = 120.0
+foreWingHealth = 240.0
+hindWingHealth = 240.0
+sunOrbGatherHealth = 80.0
+sunOrbActiveHealth = 160.0
+breathDamage = 9.6
+denialFireDamage = 4.48
+flamePillarDamage = 8.0
+swoopSlamDamage = 28.8
+ultInfernoDamage = 32.0
+normalFireballDamage = 25.6
+largeFireballDamage = 38.4
+emberFireballDamage = 17.6

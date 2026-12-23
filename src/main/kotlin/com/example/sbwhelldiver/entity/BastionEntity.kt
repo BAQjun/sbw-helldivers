@@ -38,6 +38,11 @@ class BastionShellEntity(type: EntityType<out com.atsuishio.superbwarfare.entity
 }
 
 class BastionEntity(type: EntityType<*>, level: Level, val storm: Boolean = false) : VehicleEntity(type, level) {
+    override fun hurt(source: net.minecraft.world.damagesource.DamageSource, amount: Float): Boolean {
+        val damage = ArmorRules.vehicle(this, source, 4, amount)
+        return damage > 0f && super.hurt(source, damage)
+    }
+
     private var destructionStarted = false
 
     override fun destroy() {
