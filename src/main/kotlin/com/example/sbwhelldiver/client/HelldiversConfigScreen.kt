@@ -6,6 +6,7 @@ import com.example.sbwhelldiver.config.ClientModelConfig
 import com.example.sbwhelldiver.config.HelldiversConfig
 import com.example.sbwhelldiver.network.ExplosionBlockDamageRequestPacket
 import com.example.sbwhelldiver.network.InfiniteAmmoRequestPacket
+import com.example.sbwhelldiver.network.AmmoBoxOnlyRequestPacket
 import com.example.sbwhelldiver.network.AutoRetractRequestPacket
 import com.example.sbwhelldiver.network.BeaconNetwork
 import net.minecraft.client.gui.GuiGraphics
@@ -25,9 +26,13 @@ class HelldiversConfigScreen(private val parent: Screen) : Screen(Component.tran
     private var autoRetractEditable = false
     private var autoRetractButton:Button? = null
     private var infiniteAmmo = if (HelldiversConfig.SPEC.isLoaded) HelldiversConfig.infiniteTurretAmmo.get() else false
+    private var ammoBoxOnly = if (HelldiversConfig.SPEC.isLoaded) HelldiversConfig.resupplyAmmoBoxOnly.get() else false
     private var originalInfiniteAmmo = infiniteAmmo
+    private var originalAmmoBoxOnly = ammoBoxOnly
     private var infiniteAmmoButton: Button? = null
+    private var ammoBoxOnlyButton: Button? = null
     private var infiniteAmmoEditable = false
+    private var ammoBoxOnlyEditable = false
     private var blockDamage = if(HelldiversConfig.SPEC.isLoaded) HelldiversConfig.blockDamageMode() else BlockDamageMode.PARTIAL
     private var originalBlockDamage = blockDamage
     private var blockDamageButton:Button? = null
@@ -58,6 +63,11 @@ class HelldiversConfigScreen(private val parent: Screen) : Screen(Component.tran
         }.bounds(left,height/2+8,300,20)
             .tooltip(Tooltip.create(Component.translatable(if(minecraft?.level==null) "config.sbw_helldiver.infinite_turret_ammo.enter_world" else "config.sbw_helldiver.infinite_turret_ammo.tooltip")))
             .build()).also { it.active = infiniteAmmoEditable }
+        ammoBoxOnlyButton = addRenderableWidget(Button.builder(ammoBoxOnlyLabel()) { button ->
+            ammoBoxOnly = !ammoBoxOnly; button.message = ammoBoxOnlyLabel()
+        }.bounds(left,height/2+56,300,20)
+            .tooltip(Tooltip.create(Component.translatable(if(minecraft?.level==null) "config.sbw_helldiver.resupply_ammo_box_only.enter_world" else "config.sbw_helldiver.resupply_ammo_box_only.tooltip")))
+            .build()).also { it.active = ammoBoxOnlyEditable }
         blockDamageButton = addRenderableWidget(Button.builder(blockDamageLabel()) { button ->
             blockDamage = blockDamage.next()
             button.message = blockDamageLabel()
@@ -68,11 +78,12 @@ class HelldiversConfigScreen(private val parent: Screen) : Screen(Component.tran
             BeaconNetwork.CHANNEL.sendToServer(ExplosionBlockDamageRequestPacket(null))
             BeaconNetwork.CHANNEL.sendToServer(AutoRetractRequestPacket(null))
             BeaconNetwork.CHANNEL.sendToServer(InfiniteAmmoRequestPacket(null))
+            BeaconNetwork.CHANNEL.sendToServer(AmmoBoxOnlyRequestPacket(null))
         }
         addRenderableWidget(Button.builder(Component.translatable("config.sbw_helldiver.save")) { apply() }
-            .bounds(left, height / 2 + 80, 145, 20).build())
+            .bounds(left, height / 2 + 94, 145, 20).build())
         addRenderableWidget(Button.builder(CommonComponents.GUI_CANCEL) { onClose() }
-            .bounds(left + 155, height / 2 + 80, 145, 20).build())
+            .bounds(left + 155, height / 2 + 94, 145, 20).build())
     }
 
     fun autoRetractReceived(enabled:Boolean,editable:Boolean) {
@@ -85,6 +96,13 @@ class HelldiversConfigScreen(private val parent: Screen) : Screen(Component.tran
         infiniteAmmoButton?.let {
             it.message = infiniteAmmoLabel(); it.active = editable && !applying
             it.setTooltip(Tooltip.create(Component.translatable(if(editable) "config.sbw_helldiver.infinite_turret_ammo.tooltip" else "config.sbw_helldiver.auto_retract.permission")))
+        }
+    }
+    fun resupplyAmmoBoxOnlyReceived(enabled: Boolean, editable: Boolean) {
+        originalAmmoBoxOnly = enabled; ammoBoxOnly = enabled; ammoBoxOnlyEditable = editable
+        ammoBoxOnlyButton?.let {
+            it.message = ammoBoxOnlyLabel(); it.active = editable && !applying
+            it.setTooltip(Tooltip.create(Component.translatable(if(editable) "config.sbw_helldiver.resupply_ammo_box_only.tooltip" else "config.sbw_helldiver.auto_retract.permission")))
         }
     }
     fun explosionBlockDamageReceived(mode: BlockDamageMode, editable: Boolean) {
@@ -101,6 +119,9 @@ class HelldiversConfigScreen(private val parent: Screen) : Screen(Component.tran
 
     private fun infiniteAmmoLabel() = Component.translatable("config.sbw_helldiver.infinite_turret_ammo.value",
         Component.translatable(if(infiniteAmmo) "options.on" else "options.off"))
+
+    private fun ammoBoxOnlyLabel() = Component.translatable("config.sbw_helldiver.resupply_ammo_box_only.value",
+        Component.translatable(if(ammoBoxOnly) "options.on" else "options.off"))
 
     private fun autoRetractLabel()=Component.translatable("config.sbw_helldiver.auto_retract.value",
         Component.translatable(if(autoRetract)"options.on" else "options.off"))
@@ -120,6 +141,8 @@ class HelldiversConfigScreen(private val parent: Screen) : Screen(Component.tran
             BeaconNetwork.CHANNEL.sendToServer(AutoRetractRequestPacket(autoRetract))
         if (infiniteAmmoEditable && infiniteAmmo != originalInfiniteAmmo)
             BeaconNetwork.CHANNEL.sendToServer(InfiniteAmmoRequestPacket(infiniteAmmo))
+        if (ammoBoxOnlyEditable && ammoBoxOnly != originalAmmoBoxOnly)
+            BeaconNetwork.CHANNEL.sendToServer(AmmoBoxOnlyRequestPacket(ammoBoxOnly))
         if(blockDamageEditable && blockDamage!=originalBlockDamage)
             BeaconNetwork.CHANNEL.sendToServer(ExplosionBlockDamageRequestPacket(blockDamage))
         val previous = ClientModelConfig.lowQualityModels.get()
@@ -159,7 +182,7 @@ class HelldiversConfigScreen(private val parent: Screen) : Screen(Component.tran
             failed -> "config.sbw_helldiver.failed"
             else -> "config.sbw_helldiver.hint"
         }
-        gui.drawCenteredString(font, Component.translatable(message), width / 2, height / 2 + 63,
+        gui.drawCenteredString(font, Component.translatable(message), width / 2, height / 2 + 81,
             if (failed) 0xFF7777 else 0xAAAAAA)
     }
 }

@@ -151,6 +151,8 @@ object BeaconNetwork {
         CHANNEL.registerMessage(22,ExplosionBlockDamageStatePacket::class.java,{p,b->p.encode(b)},ExplosionBlockDamageStatePacket::decode,ExplosionBlockDamageStatePacket::handle,Optional.of(NetworkDirection.PLAY_TO_CLIENT))
         CHANNEL.registerMessage(19,InfiniteAmmoRequestPacket::class.java,{p,b->p.encode(b)},InfiniteAmmoRequestPacket::decode,InfiniteAmmoRequestPacket::handle,Optional.of(NetworkDirection.PLAY_TO_SERVER))
         CHANNEL.registerMessage(20,InfiniteAmmoStatePacket::class.java,{p,b->p.encode(b)},InfiniteAmmoStatePacket::decode,InfiniteAmmoStatePacket::handle,Optional.of(NetworkDirection.PLAY_TO_CLIENT))
+        CHANNEL.registerMessage(45,AmmoBoxOnlyRequestPacket::class.java,{p,b->p.encode(b)},AmmoBoxOnlyRequestPacket::decode,AmmoBoxOnlyRequestPacket::handle,Optional.of(NetworkDirection.PLAY_TO_SERVER))
+        CHANNEL.registerMessage(46,AmmoBoxOnlyStatePacket::class.java,{p,b->p.encode(b)},AmmoBoxOnlyStatePacket::decode,AmmoBoxOnlyStatePacket::handle,Optional.of(NetworkDirection.PLAY_TO_CLIENT))
         CHANNEL.registerMessage(18,DestroyerFirePacket::class.java,{p,b->p.encode(b)},DestroyerFirePacket::decode,DestroyerFirePacket::handle,Optional.of(NetworkDirection.PLAY_TO_CLIENT))
         CHANNEL.registerMessage(17,DestroyerWarpPacket::class.java,{p,b->p.encode(b)},DestroyerWarpPacket::decode,DestroyerWarpPacket::handle,Optional.of(NetworkDirection.PLAY_TO_CLIENT))
         CHANNEL.registerMessage(15,AutoRetractRequestPacket::class.java,{p,b->p.encode(b)},AutoRetractRequestPacket::decode,AutoRetractRequestPacket::handle,Optional.of(NetworkDirection.PLAY_TO_SERVER))

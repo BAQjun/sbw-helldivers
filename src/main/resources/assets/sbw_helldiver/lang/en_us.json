@@ -1,4 +1,8 @@
 {
+  "config.sbw_helldiver.resupply_ammo_box_only": "Ammo boxes only",
+  "config.sbw_helldiver.resupply_ammo_box_only.value": "Ammo boxes only %s",
+  "config.sbw_helldiver.resupply_ammo_box_only.tooltip": "Only fill TaCZ ammo boxes and Superb Warfare reserves. No loose ammo goes into inventory or drops on the ground.",
+  "config.sbw_helldiver.resupply_ammo_box_only.enter_world": "Enter a world to change this setting.",
   "entity.sbw_helldiver.bastion": "Bastion MK XVI",
   "entity.sbw_helldiver.storm": "Storm Vortex",
   "item.sbw_helldiver.bastion_stratagem": "Bastion MK XVI",

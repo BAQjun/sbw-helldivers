@@ -82,6 +82,7 @@ object ResupplyAmmo {
     }
 
     fun give(player: ServerPlayer, template: ItemStack, amount: Int) {
+        if (com.example.sbwhelldiver.config.HelldiversConfig.resupplyAmmoBoxOnly.get()) return
         if (template.isEmpty || amount !in 1..(MAX_MAGAZINE * MAGAZINES_PER_GUN)) return
         val size = template.maxStackSize
         if (size <= 0) return

@@ -1,4 +1,8 @@
 {
+  "config.sbw_helldiver.resupply_ammo_box_only": "仅填充弹药盒",
+  "config.sbw_helldiver.resupply_ammo_box_only.value": "仅填充弹药盒 %s",
+  "config.sbw_helldiver.resupply_ammo_box_only.tooltip": "只补充 TaCZ 弹药盒和卓越前线备弹。没有弹药盒或弹药盒已满时，不会发放散装弹药。",
+  "config.sbw_helldiver.resupply_ammo_box_only.enter_world": "进入世界后可调整此选项。",
   "entity.sbw_helldiver.bastion": "堡垒 MK XVI",
   "entity.sbw_helldiver.storm": "风暴漩涡",
   "item.sbw_helldiver.bastion_stratagem": "堡垒 MK XVI",
