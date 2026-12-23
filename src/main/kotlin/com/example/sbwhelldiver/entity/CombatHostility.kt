@@ -14,10 +14,21 @@ import net.minecraft.world.entity.ai.memory.MemoryStatus
 import net.minecraft.world.entity.monster.Enemy
 
 object CombatHostility {
+    // These bugs are registered as creatures and don't implement Enemy. Keep
+    // the list explicit so neither projectiles nor future allies are included.
+    private val bugs = setOf("behemoth_charger", "charger", "acid_charger", "bile_titan",
+        "stalker", "alpha_commander", "alpha_warrior", "warrior", "scavager",
+        "pouncer", "bile_spitter", "dragonroach")
+
+    private fun isHostileBug(mob: Mob): Boolean {
+        val id = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(mob.type)
+        return id.namespace == "termicraft" && id.path in bugs
+    }
+
     fun isHostileTo(candidate: LivingEntity, owner: LivingEntity?, includeNeutral: Boolean = false): Boolean {
         if (owner != null && (candidate === owner || candidate.isAlliedTo(owner) || owner.isAlliedTo(candidate))) return false
         // Keep the original enemy classification alongside the deployer-specific AI checks.
-        if (candidate is Enemy || (includeNeutral && candidate is Mob)) return true
+        if (candidate is Enemy || (candidate is Mob && (includeNeutral || isHostileBug(candidate)))) return true
         if (owner == null) return false
         if (candidate !is Mob || candidate.isNoAi || !candidate.canAttackType(owner.type)) return false
         if (owner is ServerPlayer && owner.isCreative) {

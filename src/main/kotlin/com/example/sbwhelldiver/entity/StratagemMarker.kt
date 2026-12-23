@@ -62,7 +62,7 @@ class StratagemMarker(type: EntityType<*>, level: Level) : Entity(type, level) {
         if(!isOrbitalRailcannon)return if(level().isClientSide)position() else Vec3(x,surfaceY+.02,z)
         if(orbitalFiredAt<0 && level().isClientSide) {
             val target=level().getEntity(railTargetId) as? net.minecraft.world.entity.LivingEntity
-            if(target?.isAlive==true)return target.getPosition(partial).add(0.0,target.bbHeight*.5,0.0)
+            if(target?.isAlive==true && !target.isMultipartEntity)return target.getPosition(partial).add(0.0,target.bbHeight*.5,0.0)
         }
         val at=entityData.get(RAIL_AIM)
         return if(at.contains("X"))Vec3(at.getDouble("X"),at.getDouble("Y"),at.getDouble("Z")) else position()
@@ -70,16 +70,9 @@ class StratagemMarker(type: EntityType<*>, level: Level) : Entity(type, level) {
     fun railBeamActive(partial:Float=0f)=isOrbitalRailcannon && railLockStartedAt>=0 &&
         level().gameTime-railLockStartedAt+partial < railcannonSettings.beamTicks
     private fun setRailAim(at:Vec3){entityData.set(RAIL_AIM,CompoundTag().also{it.putDouble("X",at.x);it.putDouble("Y",at.y);it.putDouble("Z",at.z)})}
-    /** Match Eagle rocket targeting; neutral mobs retain the existing user-configured policy. */
-    fun selectRailTarget():net.minecraft.world.entity.LivingEntity? {
-        val owner=ownerUuid?.let{(level() as? ServerLevel)?.getEntity(it)}
-        val range=railcannonSettings.range
-        return level().getEntitiesOfClass(net.minecraft.world.entity.LivingEntity::class.java,net.minecraft.world.phys.AABB(position(),position()).inflate(range)) {
-            it.isAlive && !it.isRemoved && !it.isInvulnerable && it !is net.minecraft.world.entity.player.Player && it!=owner &&
-            !(it is net.minecraft.world.entity.TamableAnimal && it.isTame) && !it.isAlliedTo(this) && (owner==null || !it.isAlliedTo(owner)) &&
-            (it is net.minecraft.world.entity.monster.Enemy || it is net.minecraft.world.entity.Mob && com.example.sbwhelldiver.config.HelldiversConfig.attackNeutralMobs.get()) && it.distanceToSqr(position())<=range*range
-        }.minWithOrNull(compareByDescending<net.minecraft.world.entity.LivingEntity>{it.maxHealth}.thenBy{it.distanceToSqr(position())}.thenBy{it.id})
-    }
+    private fun railOwner()=ownerUuid?.let{(level() as? ServerLevel)?.getEntity(it)}
+    private fun railLock()=orbitalOrigin?.let{StrikeTargeting.acquire(this,railOwner(),position(),railcannonSettings.range,it)}
+    fun selectRailTarget()=railLock()?.mob
     private fun tickRailLock(server:ServerLevel) {
         if(orbitalFiredAt>=0 || elapsedTicks<railcannonSettings.callTicks)return
         if(railLockStartedAt<0){
@@ -91,8 +84,16 @@ class StratagemMarker(type: EntityType<*>, level: Level) : Entity(type, level) {
             updateCooldown()
         }
         val target=railTargetUUID?.let(server::getEntity) as? net.minecraft.world.entity.LivingEntity
-        if(target?.isAlive==true){entityData.set(RAIL_TARGET,target.id);setRailAim(target.boundingBox.center)}
-        else {entityData.set(RAIL_TARGET,-1);setRailAim(Vec3(x,surfaceY+.02,z))}
+        val origin=orbitalOrigin?:return
+        val point=target?.takeIf{StrikeTargeting.valid(this,railOwner(),it,position(),railcannonSettings.range)}
+            ?.let{mob->StrikeTargeting.aim(mob){StrikeTargeting.clear(this,origin,it)}}
+        if(point!=null){entityData.set(RAIL_TARGET,target.id);setRailAim(point)}
+        else {
+            val next=if(railTargetUUID!=null)railLock() else null
+            railTargetUUID=next?.mob?.uuid
+            entityData.set(RAIL_TARGET,next?.mob?.id?:-1)
+            setRailAim(next?.point?:Vec3(x,surfaceY+.02,z))
+        }
     }
     val isOrbitalGatling get()=(dropTypeId?.path ?: entityData.get(STRATAGEM))=="orbital_gatling_barrage"
     val isOrbitalField get()=(dropTypeId?.path ?: entityData.get(STRATAGEM)) in com.example.sbwhelldiver.config.OrbitalFieldSettings.ids
