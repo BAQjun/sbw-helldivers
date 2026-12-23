@@ -1,6 +1,8 @@
 package com.example.sbwhelldiver.compat
 
 import com.example.sbwhelldiver.survival.ResupplyAmmo
+import com.tacz.guns.api.DefaultAssets
+import com.tacz.guns.api.item.IAmmo
 import com.tacz.guns.api.TimelessAPI
 import com.tacz.guns.api.item.IGun
 import com.tacz.guns.api.item.IAmmoBox
@@ -13,18 +15,26 @@ import net.minecraft.world.item.ItemStack
 
 /** Loaded only when TaCZ is present; no TaCZ types escape this adapter. */
 object TaczResupply {
-    fun refill(player: ServerPlayer, stacks: List<ItemStack>) {
+    fun refill(player: ServerPlayer, stacks: List<ItemStack>, blacklist: Set<String>) {
         val amounts = linkedMapOf<ResourceLocation, Int>()
         for (stack in stacks) {
             val gun = IGun.getIGunOrNull(stack) ?: continue
-            val data = TimelessAPI.getCommonGunIndex(gun.getGunId(stack)).orElse(null)?.gunData ?: continue
+            val gunId = gun.getGunId(stack)
+            if (gunId.toString() in blacklist || gun.useDummyAmmo(stack)) continue
+            val data = TimelessAPI.getCommonGunIndex(gunId).orElse(null)?.gunData ?: continue
+            // Even single-shot guns can use a real calibre as a placeholder for infinite reloads.
+            val ammo = data.ammoId ?: continue
+            if (ammo == DefaultAssets.EMPTY_AMMO_ID || data.reloadData?.isInfinite == true) continue
             val magazine = AttachmentDataUtils.getAmmoCountWithAttachment(stack, data)
             val amount = ResupplyAmmo.grantSize(magazine) ?: continue
-            amounts[data.ammoId] = maxOf(amounts[data.ammoId] ?: 0, amount)
+            amounts[ammo] = maxOf(amounts[ammo] ?: 0, amount)
         }
         for ((ammo, amount) in amounts) {
             val index = TimelessAPI.getCommonAmmoIndex(ammo).orElse(null) ?: continue
             if (index.stackSize <= 0) continue
+            val template = AmmoItemBuilder.create().setId(ammo).build()
+            if (template.isEmpty || template.maxStackSize <= 0 ||
+                (template.item as? IAmmo)?.getAmmoId(template) != ammo) continue
             var remaining = amount
             // Fill matching boxes first, so empty universal boxes stay useful for other calibres.
             for (matching in listOf(true, false)) for (stack in stacks) {
@@ -39,7 +49,7 @@ object TaczResupply {
                     box.setAmmoId(stack, ammo); box.setAmmoCount(stack, current + inserted); remaining -= inserted
                 }
             }
-            ResupplyAmmo.give(player, AmmoItemBuilder.create().setId(ammo).build(), remaining)
+            if (remaining > 0) ResupplyAmmo.give(player, template, remaining)
         }
     }
 }

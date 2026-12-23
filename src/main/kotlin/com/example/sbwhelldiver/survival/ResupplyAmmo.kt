@@ -46,10 +46,12 @@ object ResupplyAmmo {
 
     fun refill(player: ServerPlayer) {
         val stacks = (0 until player.inventory.containerSize).map { player.inventory.getItem(it) }
+        val blacklist = com.example.sbwhelldiver.config.HelldiversConfig.resupplyWeaponBlacklist.get().toHashSet()
         val reserves = linkedMapOf<Ammo, Int>()
         val items = mutableListOf<Pair<ItemStack, Int>>()
         for (stack in stacks) {
             val gun = stack.toGunData() ?: continue
+            if (net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.item).toString() in blacklist) continue
             val consumer = gun.selectedAmmoConsumer()
             com.example.sbwhelldiver.compat.SuperbWarfareApi.prepareAmmoConsumer(consumer)
             val magazine = gun.get(GunProp.MAGAZINE).coerceAtLeast(0)
@@ -76,7 +78,7 @@ object ResupplyAmmo {
             give(player, ammo.getItemStack(), amount - accepted)
         }
         for ((ammo, amount) in items) give(player, ammo, amount)
-        if (net.neoforged.fml.ModList.get().isLoaded("tacz")) com.example.sbwhelldiver.compat.TaczResupply.refill(player, stacks)
+        if (net.neoforged.fml.ModList.get().isLoaded("tacz")) com.example.sbwhelldiver.compat.TaczResupply.refill(player, stacks, blacklist)
         player.inventory.setChanged()
         player.containerMenu.broadcastChanges()
     }

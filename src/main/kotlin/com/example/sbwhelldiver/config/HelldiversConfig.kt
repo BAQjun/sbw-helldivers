@@ -33,6 +33,14 @@ object HelldiversConfig {
         "Automatically retract deployed stratagems when ammunition or operating time runs out.")
         .translation("config.sbw_helldiver.auto_retract")
         .define("autoRetract", true)
+    val resupplyWeaponBlacklist = builder.comment(
+        "不参与补给的武器 ID。TaCZ 填枪械 ID，卓越前线填物品 ID。设为 [] 可清空名单。",
+        "Skip these TaCZ gun IDs or Superb Warfare item IDs when calculating ammunition grants.")
+        .defineListAllowEmpty("resupplyWeaponBlacklist", listOf("zeta:mgx42", "zeta:eat411"), { "zeta:mgx42" }) {
+            it is String && ':' in it && net.minecraft.resources.ResourceLocation.tryParse(it)?.let { id ->
+                id.namespace.isNotEmpty() && id.path.isNotEmpty()
+            } == true && !it.startsWith(':')
+        }
     val resupplyAmmoBoxOnly = builder.comment(
         "补给仅填充 TaCZ 弹药盒和卓越前线备弹。未装入的弹药不会进入物品栏或掉落。",
         "Only fill TaCZ ammo boxes and SBW reserves. Do not give or drop loose ammunition.")
