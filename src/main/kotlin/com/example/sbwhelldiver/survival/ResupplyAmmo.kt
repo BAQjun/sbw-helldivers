@@ -45,6 +45,7 @@ object ResupplyAmmo {
     }
 
     fun refill(player: ServerPlayer) {
+        com.example.sbwhelldiver.item.StimContainer.refill(player)
         val stacks = (0 until player.inventory.containerSize).map { player.inventory.getItem(it) }
         val blacklist = com.example.sbwhelldiver.config.HelldiversConfig.resupplyWeaponBlacklist.get().toHashSet()
         val reserves = linkedMapOf<Ammo, Int>()

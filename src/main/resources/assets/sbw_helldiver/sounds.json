@@ -1,4 +1,5 @@
 {
+  "sfx_stim_inject": {"sounds": [{"name": "sbw_helldiver:original/stim/inject_998323735", "stream": false, "attenuation_distance": 16}]},
   "storm_up": {
     "sounds": [
       {

@@ -95,6 +95,10 @@ object BeaconNetwork {
             FrvWindowAimPacket::decode, FrvWindowAimPacket::handle, Optional.of(PacketDirection.PLAY_TO_SERVER))
         CHANNEL.registerMessage(43, SiloFirePacket::class.java, SiloFirePacket::encode,
             SiloFirePacket::decode, SiloFirePacket::handle, Optional.of(PacketDirection.PLAY_TO_SERVER))
+        CHANNEL.registerMessage(48, StimRequest::class.java, StimRequest::encode,
+            StimRequest::decode, StimRequest::handle, Optional.of(PacketDirection.PLAY_TO_SERVER))
+        CHANNEL.registerMessage(49, StimAnimation::class.java, StimAnimation::encode,
+            StimAnimation::decode, StimAnimation::handle, Optional.of(PacketDirection.PLAY_TO_CLIENT))
         CHANNEL.registerMessage(40, C4ActionPacket::class.java, C4ActionPacket::encode,
             C4ActionPacket::decode, C4ActionPacket::handle, Optional.of(PacketDirection.PLAY_TO_SERVER))
         CHANNEL.registerMessage(41, C4StatePacket::class.java, C4StatePacket::encode,

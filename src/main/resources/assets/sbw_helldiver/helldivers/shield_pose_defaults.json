@@ -1,4 +1,145 @@
 {
+  "stimIdle": {
+    "duration": 0.05,
+    "middleTime": 0.5,
+    "startRightPosition": [
+      0.37,
+      -0.26,
+      -0.53
+    ],
+    "startRightRotation": [
+      2,
+      13,
+      -10
+    ],
+    "startLeftPosition": [
+      -0.37,
+      -0.63,
+      -0.52
+    ],
+    "startLeftRotation": [
+      -6,
+      -18,
+      -8
+    ],
+    "middleRightPosition": [
+      0.37,
+      -0.26,
+      -0.53
+    ],
+    "middleRightRotation": [
+      2,
+      13,
+      -10
+    ],
+    "middleLeftPosition": [
+      -0.37,
+      -0.63,
+      -0.52
+    ],
+    "middleLeftRotation": [
+      -6,
+      -18,
+      -8
+    ],
+    "endRightPosition": [
+      0.37,
+      -0.26,
+      -0.53
+    ],
+    "endRightRotation": [
+      2,
+      13,
+      -10
+    ],
+    "endLeftPosition": [
+      -0.37,
+      -0.63,
+      -0.52
+    ],
+    "endLeftRotation": [
+      -6,
+      -18,
+      -8
+    ]
+  },
+  "stimInject": {
+    "duration": 0.9,
+    "middleTime": 0.5,
+    "startRightPosition": [
+      0.37,
+      -0.26,
+      -0.53
+    ],
+    "startRightRotation": [
+      2,
+      13,
+      -10
+    ],
+    "startLeftPosition": [
+      -0.37,
+      -0.63,
+      -0.52
+    ],
+    "startLeftRotation": [
+      -6,
+      -18,
+      -8
+    ],
+    "middleRightPosition": [
+      0.19,
+      -0.19,
+      -0.32
+    ],
+    "middleRightRotation": [
+      -14,
+      23,
+      -32
+    ],
+    "middleLeftPosition": [
+      -0.18,
+      -0.24,
+      -0.39
+    ],
+    "middleLeftRotation": [
+      4,
+      -39,
+      -12
+    ],
+    "endRightPosition": [
+      0.37,
+      -0.26,
+      -0.53
+    ],
+    "endRightRotation": [
+      2,
+      13,
+      -10
+    ],
+    "endLeftPosition": [
+      -0.37,
+      -0.63,
+      -0.52
+    ],
+    "endLeftRotation": [
+      -6,
+      -18,
+      -8
+    ]
+  },
+  "stimMount": {
+    "rightPosition": [
+      -0.11,
+      0.02,
+      -0.065
+    ],
+    "rightRotation": [
+      0,
+      0,
+      -34
+    ],
+    "rightScale": 1.72
+  },
   "frvPassenger": {
     "seatedLift": 0.12,
     "leaningLift": 0.12

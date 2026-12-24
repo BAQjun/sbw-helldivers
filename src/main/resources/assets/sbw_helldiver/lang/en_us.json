@@ -1,4 +1,8 @@
 {
+  "item.sbw_helldiver.stim_container": "Stim Container",
+  "curios.identifier.sbw_stim_container": "Stim Container",
+  "key.sbw_helldiver.stim": "Quick Stim",
+  "tooltip.sbw_helldiver.stim": "Stims %s/%s · +2 per resupply",
   "config.sbw_helldiver.resupply_ammo_box_only": "Ammo boxes only",
   "config.sbw_helldiver.resupply_ammo_box_only.value": "Ammo boxes only %s",
   "config.sbw_helldiver.resupply_ammo_box_only.tooltip": "Only fill TaCZ ammo boxes and Superb Warfare reserves. No loose ammo goes into inventory or drops on the ground.",

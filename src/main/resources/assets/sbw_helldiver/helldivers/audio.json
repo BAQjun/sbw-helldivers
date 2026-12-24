@@ -1,5 +1,6 @@
 {
   "effects": {
+    "sfx_stim_inject": {"kind": "one_shot", "audible": true, "fade_in": 0, "fade_out": 0, "duration": 2.431, "stop_effects": []},
     "sfx_hellpod_retro_start": {
       "kind": "one_shot",
       "audible": true,

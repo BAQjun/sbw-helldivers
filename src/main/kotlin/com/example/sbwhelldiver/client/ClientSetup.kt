@@ -95,6 +95,7 @@ object ClientSetup {
     @SubscribeEvent
     fun guardDogKeys(event: net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent) {
         event.register(GuardDogVisual.key)
+        event.register(StimVisual.key)
         event.register(HmgClient.frvFireRateKey)
     }
 
