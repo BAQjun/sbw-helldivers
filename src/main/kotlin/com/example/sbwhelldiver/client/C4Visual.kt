@@ -138,8 +138,8 @@ object C4Visual {
         return true
     }
 
-    private fun drawHand(player: LocalPlayer, renderer: PlayerRenderer, grip: C4PoseSettings.Grip,
-                         mount: C4PoseSettings.Mount, left: Boolean, showItem: Boolean, pose: PoseStack, buffers: MultiBufferSource, light: Int) {
+    internal fun drawHand(player: LocalPlayer, renderer: PlayerRenderer, grip: C4PoseSettings.Grip,
+                         mount: C4PoseSettings.Mount, left: Boolean, showItem: Boolean, pose: PoseStack, buffers: MultiBufferSource, light: Int, mesh: String = if (left) "c4_charge" else "c4_remote") {
         val arm = if (left) renderer.model.leftArm else renderer.model.rightArm
         val sleeve = if (left) renderer.model.leftSleeve else renderer.model.rightSleeve
         val sleevePart = if (left) PlayerModelPart.LEFT_SLEEVE else PlayerModelPart.RIGHT_SLEEVE
@@ -160,7 +160,7 @@ object C4Visual {
             pose.translate(mount.position.x, mount.position.y, mount.position.z)
             pose.mulPose(ShieldPoseSettings.rotation(mount.rotation))
             pose.scale(mount.scale, mount.scale, mount.scale)
-            MachineMesh.draw(if (left) "c4_charge" else "c4_remote", "", 0f, pose, buffers, light)
+            MachineMesh.draw(mesh, "", 0f, pose, buffers, light)
         }
         pose.popPose()
     }

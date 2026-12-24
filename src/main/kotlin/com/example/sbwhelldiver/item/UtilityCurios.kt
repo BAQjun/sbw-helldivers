@@ -13,11 +13,13 @@ import top.theillusivec4.curios.api.event.CurioEquipEvent
 
 enum class UtilitySlot(val id: String) {
     BEACON("sbw_stratagem_beacon"),
-    SAMPLES("sbw_sample_container");
+    SAMPLES("sbw_sample_container"),
+    STIM("sbw_stim_container");
 
     fun accepts(stack: ItemStack) = !stack.isEmpty && when (this) {
         BEACON -> stack.item is BeaconItem
         SAMPLES -> stack.item is SampleContainerItem
+        STIM -> stack.item is StimContainer
     }
 
     fun equipped(player: Player): ItemStack? =

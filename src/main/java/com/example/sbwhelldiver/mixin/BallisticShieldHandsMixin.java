@@ -29,7 +29,8 @@ public abstract class BallisticShieldHandsMixin {
             ci.cancel();
             return;
         }
-        if (C4Visual.drawHands(player, partial, pose, buffers, light)) {
+        if (com.example.sbwhelldiver.client.StimVisual.drawHands(player, partial, pose, buffers, light)
+                || C4Visual.drawHands(player, partial, pose, buffers, light)) {
             buffers.endBatch();
             ci.cancel();
             return;

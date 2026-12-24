@@ -1,4 +1,8 @@
 {
+  "item.sbw_helldiver.stim_container": "治疗剂容器",
+  "curios.identifier.sbw_stim_container": "治疗剂容器",
+  "key.sbw_helldiver.stim": "快速使用治疗剂",
+  "tooltip.sbw_helldiver.stim": "治疗剂 %s/%s · 每次补给获得 2 支",
   "config.sbw_helldiver.resupply_ammo_box_only": "仅填充弹药盒",
   "config.sbw_helldiver.resupply_ammo_box_only.value": "仅填充弹药盒 %s",
   "config.sbw_helldiver.resupply_ammo_box_only.tooltip": "只补充 TaCZ 弹药盒和卓越前线备弹。没有弹药盒或弹药盒已满时，不会发放散装弹药。",

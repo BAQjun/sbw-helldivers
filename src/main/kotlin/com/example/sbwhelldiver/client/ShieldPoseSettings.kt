@@ -136,6 +136,11 @@ internal object ShieldPoseSettings {
     class Profile(private val overrides: JsonObject, private val defaults: JsonObject) {
         private fun group(name: String) = Values(overrides.getAsJsonObject(name), defaults.getAsJsonObject(name))
         val c4 = C4PoseSettings.Profile(::group)
+        val stimIdle = C4PoseSettings.Clip(group("stimIdle"), 1).startFrame
+        val stimInject = C4PoseSettings.Clip(group("stimInject"), 30)
+        val stimMount = group("stimMount").let {
+            C4PoseSettings.Mount(it.vector("rightPosition"), it.vector("rightRotation"), it.number("rightScale").coerceIn(.5f, 3f))
+        }
         val silo = SiloPose(::group)
         val frvGun = FrvGunHands.Profile(::group)
         val frvPassenger = FrvPassengerPose(group("frvPassenger"))

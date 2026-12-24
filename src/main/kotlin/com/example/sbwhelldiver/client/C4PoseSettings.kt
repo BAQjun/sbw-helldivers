@@ -19,7 +19,7 @@ internal object C4PoseSettings {
     class Clip(values: ShieldPoseSettings.Values, maxTicks: Int, start: Frame? = null, end: Frame? = null) {
         private val duration = (values.number("duration") * 20f).coerceIn(1f, maxTicks.toFloat())
         val ticks = duration.roundToInt()
-        private val midpoint = values.number("middleTime").coerceIn(.05f, .95f)
+        val midpoint = values.number("middleTime").coerceIn(.05f, .95f)
         val startFrame = start ?: frame(values, "start")
         private val middle = frame(values, "middle")
         val endFrame = end ?: frame(values, "end")

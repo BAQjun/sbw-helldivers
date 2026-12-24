@@ -4,6 +4,7 @@
   ],
   "slots": [
     "sbw_stratagem_beacon",
-    "sbw_sample_container"
+    "sbw_sample_container",
+    "sbw_stim_container"
   ]
 }
